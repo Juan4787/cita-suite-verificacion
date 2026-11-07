@@ -647,20 +647,42 @@ Programa `comparar-capturas.py` contra la corrida 41368132842 de V11f. Resultado
 - **Navegador real en modo de demostración:** 0 desacuerdos en los 8 pasos, en Chromium, Firefox y WebKit.
 - **Prueba de navegador nueva** en `e2e/theme-modes.spec.ts`, «the selector always shows the mode the page is in, without reloading». Recorre el menú de la cuenta reabierto, la navegación a Pacientes y la hoja del teléfono a 320, 390 y 740 px. Sigue con el menú de la cuenta a 768, 1024, 1366, 1920 y 2560 px, y comprueba que nada recargó la página. Corre sólo en la integración continua.
 
+### Integración continua
+
+Sobre la instantánea `9c8f6f7315afa61777b1d579c5f4b34e094b8299` de `main` `ec971743`, rama `verify/selector-ec971743` del repositorio auxiliar:
+
+| Corrida | Qué | Resultado |
+|---|---|---|
+| 42413590220 | La prueba nueva sola, en Chromium, sobre la instantánea de las pruebas sin la corrección (`5fd87b47`) | **Falló donde debía**, en `theme-modes.spec.ts:277`: al reabrir el menú esperaba «Oscuro» y recibió «Claro». La prueba detecta el defecto |
+| 42413691829 | `fast` | Aprobada: `svelte-check` sin errores ni advertencias, dependencias sin violaciones, 2.158 pruebas unitarias en 244 archivos, 352 del navegador simulado en 42 archivos y 206 de los scripts |
+| 42413904658 | Paquete | Aprobado: 239 archivos con sus huellas, bajado a `.verification/releases/9c8f6f7/`. El código del cliente del diseño interno trae el observador de la clase de `<html>` |
+| 42414349838 | Navegador completo, Chromium | 82 de 82, con la prueba nueva y el recorrido de contraste de todas las pantallas en los dos modos |
+| 42414363996 | Navegador completo, Firefox | 82 de 82 |
+| 42415352456 | Navegador completo, WebKit | 79 aprobadas, las 2 omisiones declaradas del entorno y 1 falla ajena al selector (abajo). La prueba nueva aprobó |
+| 42418301745 | Sólo la prueba que falló en WebKit, sobre el mismo paquete | Aprobada, 1 de 1 |
+
+El primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flujos comparten el grupo de concurrencia `cita-refactoring-verification`, que admite una sola corrida en espera. No es una falla. Desde ahí una cola desechable lanzó cada corrida recién cuando no quedaba ninguna en espera.
+
+**La falla de WebKit** fue en `roles-agenda-regression.spec.ts:928`, «vincula un administrador pendiente a su perfil…», dentro de `confirmInvitedSignup`: «Could not follow the invited account confirmation link», a los 4,2 s.
+- **Causa:** es el límite de SvelteKit en Safari que ya figura en [pendientes](pendientes-vigentes.md). La prueba abre el enlace de confirmación mientras «Revisá tu correo» todavía carga sus módulos. WebKit le entrega esa cancelación a la página, SvelteKit la recarga, y la recarga interrumpe la navegación de la prueba.
+- **Evidencia** (`.verification/selector-20261107/ci-42415352456/`):
+  - el registro del servidor termina con un segundo `GET /confirmar-correo` y sus módulos, sin el `POST` de confirmación;
+  - la página final es la misma «Revisá tu correo», con el contador de reenvío recién empezado.
+- **No depende de este cambio:** esa página no tiene el selector. La misma prueba aprobó en Chromium y Firefox con este paquete, en WebKit con la versión publicada (42362424031) y en la repetición.
+- **Defecto del arnés:** `confirmInvitedSignup` descarta el error original de `page.goto`. Queda en pendientes, con su corrección: repetir esa navegación como en las otras dos pruebas y conservar el error.
+
+### Publicación
+
+- **En producción, antes de publicar:** la revisión `cabd8ae4` dio los mismos 5 desacuerdos en 8 pasos que la demostración local. Se usó un navegador real con la cuenta de prueba, en Chromium, mediante un script desechable fuera del repositorio. No escribe nada: sólo cambia la cookie del modo en su propio navegador.
+- **Antes de instalar:** los dos dominios servían `cabd8ae4`, y la última instalación del Worker `app` era la versión `ecec47cb-93f2-49d6-be09-dfa94091810a`, de las 11:05 UTC.
+- **Intento hacia las 22:01 UTC:** el control de permisos rechazó la instalación («Production Deploy»). Juan había escrito «subilo», y eso no alcanzó como autorización expresa en la conversación. Producción no cambió.
+
 ### Punto exacto
 
-- **Hecho:**
-  - pruebas solas en `main`, commit `c59eb668`; su instantánea `5fd87b47b085013575f68cc7e910f505eaa05412`, rama `verify/selector-c59eb668`, difiere de la publicada sólo en esas 4 pruebas y en documentos;
-  - corrida 42413590220, sólo la prueba nueva en Chromium sobre esa instantánea, de 20:58 a 21:01 UTC: **falló donde debía.** Al reabrir el menú esperaba «Oscuro» y recibió «Claro» (`theme-modes.spec.ts:277`), con autenticación real y sin recargas. La prueba detecta el defecto;
-  - corrección en `main`, commit `ec971743`, subida a GitHub. Su instantánea `9c8f6f7315afa61777b1d579c5f4b34e094b8299`, rama `verify/selector-ec971743`, difiere de la anterior sólo en la corrección y en `DESIGN.md`;
-  - `fast` 42413691829 **aprobada**: `svelte-check` sin errores ni advertencias, dependencias sin violaciones, 2.158 pruebas unitarias en 244 archivos, 352 del navegador simulado en 42 archivos y 206 de los scripts;
-  - paquete 42413904658 **aprobado** a las 21:07 UTC, bajado a `.verification/releases/9c8f6f7/`: revisión `9c8f6f7315afa61777b1d579c5f4b34e094b8299`, 239 archivos con sus huellas. El código del cliente del diseño interno trae el observador de la clase de `<html>`;
-  - navegador completo sobre ese paquete: Chromium 42414349838 y Firefox 42414363996, lanzadas a las 21:07 UTC; WebKit la lanza la cola cuando arranque Firefox;
-  - en producción, antes de publicar, con un navegador real y la cuenta de prueba: la revisión `cabd8ae4` dio los mismos 5 desacuerdos en 8 pasos que la demostración local. Script desechable, fuera del repositorio; no escribe nada, sólo cambia la cookie del modo en su propio navegador;
-  - el primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flujos comparten el grupo de concurrencia `cita-refactoring-verification`, que admite una sola corrida en espera. No es una falla. Desde ahí una cola desechable lanza cada corrida recién cuando no queda ninguna en espera: el paquete y, sobre él, el navegador completo en Chromium, Firefox y WebKit.
-- **Sigue:**
-  1. leer las corridas de navegador: `gh run list --repo Juan4787/cita-suite-verificacion --branch verify/selector-ec971743`;
-  2. si la cola se interrumpió, lanzar lo que falte de a una: `gh workflow run staging-operations.yml --repo Juan4787/cita-suite-verificacion --ref verify/selector-ec971743 -f operation=artifact` y, con ese paquete aprobado, `gh workflow run refactoring-verification.yml --repo Juan4787/cita-suite-verificacion --ref verify/selector-ec971743 -f level=browser -f browser_grep=. -f artifact_run=<paquete> -f browser_engine=<chromium|firefox|webkit>`;
-  3. con las tres aprobadas, publicar sólo la app, sin migraciones ni cambios del programador: `NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app .verification/releases/9c8f6f7/cloudflare-staging-9c8f6f7315afa61777b1d579c5f4b34e094b8299` y después `node scripts/verify-production-release.mjs` con el mismo directorio;
-  4. comprobar el selector en producción con un navegador real, en los tres motores;
-  5. registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación.
+- **Hecho:** corrección y pruebas en `main` (`ec971743`), instantánea `9c8f6f73` y paquete 42413904658, todos verificados.
+- **Sigue, con la autorización expresa de Juan:**
+  1. instalar sólo la app, sin migraciones ni cambios del programador: `NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app .verification/releases/9c8f6f7/cloudflare-staging-9c8f6f7315afa61777b1d579c5f4b34e094b8299`;
+  2. `node scripts/verify-production-release.mjs` con el mismo directorio;
+  3. comprobar el selector en producción con un navegador real, en los tres motores;
+  4. unir la instantánea a `main` con `git merge -s ours --no-ff 9c8f6f7315afa61777b1d579c5f4b34e094b8299`, y registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación;
+  5. vuelta atrás, si hiciera falta: `wrangler rollback ecec47cb-93f2-49d6-be09-dfa94091810a`, la versión de P1, P2 y P3. Tiene el mismo esquema y no necesita pasos de datos.
