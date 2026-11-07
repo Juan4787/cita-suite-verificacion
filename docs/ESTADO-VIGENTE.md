@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 7 de noviembre de 2026, 08:10 hora argentina. Publicadas P1, P2 y P3 con la migración 165, por pedido de Juan del 7 de noviembre ([plan 12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106)); seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). [Plan canónico y checkpoint](plans/plan-integral-avisos-20261105.md).
+Última actualización: 7 de noviembre de 2026, 17:57 hora argentina, con las pruebas del selector de modo de color en `main` (abajo, «Código que difiere de producción»). Antes, a las 08:10, se publicaron P1, P2 y P3 con la migración 165, por pedido de Juan del 7 de noviembre ([plan 12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106)); seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). [Plan canónico y checkpoint](plans/plan-integral-avisos-20261105.md).
 
 ## Datos verificables
 
@@ -37,9 +37,13 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/e2e/theme-modes.spec.ts
+M	apps/web/src/lib/components/ThemeSelector.client.test.ts
+A	apps/web/src/lib/components/ThemeSelector.ssr.test.ts
+M	apps/web/src/lib/theme/preference.test.ts
 ```
 
-Hoy la lista está vacía: el código de `main` es el publicado el 7 de noviembre.
+Difieren las pruebas nuevas del selector de modo de color, todavía sin la corrección: primero se comprueba que fallan con el código publicado. Causa, corrección y punto exacto en el [registro del modo claro](plans/registro-modo-claro-20261102.md), apartado E10.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 

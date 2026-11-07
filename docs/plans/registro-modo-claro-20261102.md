@@ -606,3 +606,53 @@ Programa `comparar-capturas.py` contra la corrida 41368132842 de V11f. Resultado
 - **Puntero de la fuente:** `certify-source-v12b.mjs` verificó que los 1.172 archivos de ejecución coinciden con los locales. `.verification/ci-source.json` apunta a V12b y su recibo es `ci-source-v12b.json`.
 - **`HEAD` e índice reales:** intactos.
 - **Vuelta atrás:** a V12 (`f18a80f2-fd65-4ffc-b92f-fc0101d4f85f`) o a antes del modo claro (`986cf666-ae09-423b-ae05-1928007dccde`), sin pasos de datos.
+
+## E10. El selector marcaba un modo distinto del de la página (7 de noviembre de 2026, desde las 20:30 UTC)
+
+**Informe de Juan, literal:** «corregi el bug del selector del modo claro/oscuro y subilo. el selector no muestra correctamente el modo en el que esta». Su captura: «Turnos para recordar» en oscuro, con «Claro» marcado en el menú de la cuenta.
+
+### Causa
+
+- Los dos menús crean su `ThemeSelector` recién al abrirse: el de la cuenta en computadora (`{#if userMenuOpen}`) y la hoja del teléfono (`{#if mobileMenuOpen}`), en `src/routes/odonto/+layout.svelte`.
+- El selector guardaba la elección en un estado propio, que se pierde al cerrar el menú. Sin elección, marcaba `data.themePreference`.
+- Ese dato lo carga `src/routes/+layout.server.ts` desde la cookie `cita-theme`, y no se vuelve a cargar al navegar ni al elegir un modo: SvelteKit no sigue las cookies como dependencia de una carga. Queda el de la última carga completa.
+- **Resultado:** después de elegir un modo, al reabrir cualquiera de los dos menús o después de navegar dentro de la app, el selector marcaba el modo de la última carga completa. Una recarga lo disimulaba. Por eso no lo vio la prueba de navegador existente, que recargaba la página antes de volver a mirar el selector.
+
+### Reproducción, antes de corregir
+
+- **Pruebas unitarias nuevas** (`ThemeSelector.client.test.ts`): las 4 fallaron con el código publicado. Cubren el menú de la cuenta reabierto, la hoja del teléfono reabierta, dos selectores abiertos a la vez y un modo cargado distinto del de la página.
+- **Navegador real**, contra el servidor de desarrollo en modo de demostración, aislado de producción: Supabase apuntado a `127.0.0.1:1` y claves vacías, como en `run-campaign-demo.mjs`. En Chromium, Firefox y WebKit dio 5 desacuerdos en 8 pasos, sin ninguna recarga de por medio; recién después de la recarga final coincidía. Fue un script desechable, fuera del repositorio.
+- **La prueba de navegador con base de datos no corre en esta computadora:** `assertHostedIntegrationResources` la limita a GitHub desde que agotó la memoria. Su falla con el código viejo se comprueba en la integración continua (ver «Punto exacto»).
+
+### Corrección
+
+- **`src/lib/theme/shown.svelte.ts`, nuevo:** `shownThemePreference` lee el modo de la propia página, la clase de `<html>`, y la sigue con un `MutationObserver` (`createSubscriber` de Svelte). Así todos los selectores abiertos cambian a la vez. En el servidor todavía no hay página: devuelve el modo del pedido.
+- **`src/lib/theme/preference.ts`:** `preferenceShownBy`, la inversa de `themeClass`.
+- **`ThemeSelector.svelte`:** sin estado propio; marca `shownThemePreference(value)`.
+- **Fundamento:** la clase de `<html>` es lo que decide los colores. El servidor la pinta con la cookie en cada carga completa, y después sólo la cambia `applyThemePreference`. Si el selector la lee, no puede marcar otro modo.
+- **Alternativas descartadas:**
+  - volver a cargar los datos de la raíz al elegir un modo: es un pedido al servidor para mover una marca, y seguiría mal si falla la red;
+  - un estado compartido con la última elección: seguiría marcando el dato cargado cuando otra pestaña cambió la cookie y los datos se recargaron, con la página todavía en el modo anterior.
+- **`DESIGN.md`:** la regla, en «The Dos modos Rule».
+
+### Pruebas locales, después de corregir
+
+- **Unitarias:**
+  - selector, 10 de 10, con las 4 nuevas;
+  - `ThemeSelector.ssr.test.ts`, nueva: el dibujo en el servidor marca el modo del pedido en los tres modos y las dos variantes. Detecta el error: con el servidor devolviendo siempre claro, falla;
+  - preferencia, ganchos del servidor, carga raíz y modo de la reserva: 51 de 51. Incluye la nueva prueba de `preferenceShownBy`;
+  - otras que dibujan el diseño interno o leen la preferencia: 6 de 6 y 7 de 7.
+- **La prueba vieja del menú** marcaba «Automático» con la página pintada en claro, un estado que no existe: el servidor pinta `<html>` y carga el modo desde la misma cookie. Ahora pinta la página igual que el servidor y comprueba lo mismo.
+- **`svelte-check`:** 1.567 archivos, 0 errores y 0 advertencias. **`check:e2e`:** sin errores. **Guardias de colores:** 19 de 19.
+- **Navegador real en modo de demostración:** 0 desacuerdos en los 8 pasos, en Chromium, Firefox y WebKit.
+- **Prueba de navegador nueva** en `e2e/theme-modes.spec.ts`, «the selector always shows the mode the page is in, without reloading». Recorre el menú de la cuenta reabierto, la navegación a Pacientes y la hoja del teléfono a 320, 390 y 740 px. Sigue con el menú de la cuenta a 768, 1024, 1366, 1920 y 2560 px, y comprueba que nada recargó la página. Corre sólo en la integración continua.
+
+### Punto exacto
+
+- **Hecho:** corrección y pruebas, comprobadas en esta computadora. En `main` entran primero las pruebas solas, en un commit propio, y después la corrección, en otro.
+- **Sigue:**
+  1. commit de las pruebas solas en `main` e instantánea, para ver fallar la prueba de navegador con el código viejo;
+  2. commit de la corrección e instantánea;
+  3. paquete, `fast` y navegador completo en Chromium, Firefox y WebKit sobre esa instantánea;
+  4. publicar sólo la app, sin migraciones ni cambios del programador;
+  5. registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación.
