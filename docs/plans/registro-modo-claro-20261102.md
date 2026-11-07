@@ -653,11 +653,14 @@ Programa `comparar-capturas.py` contra la corrida 41368132842 de V11f. Resultado
   - pruebas solas en `main`, commit `c59eb668`; su instantánea `5fd87b47b085013575f68cc7e910f505eaa05412`, rama `verify/selector-c59eb668`, difiere de la publicada sólo en esas 4 pruebas y en documentos;
   - corrida 42413590220, sólo la prueba nueva en Chromium sobre esa instantánea, de 20:58 a 21:01 UTC: **falló donde debía.** Al reabrir el menú esperaba «Oscuro» y recibió «Claro» (`theme-modes.spec.ts:277`), con autenticación real y sin recargas. La prueba detecta el defecto;
   - corrección en `main`, commit `ec971743`, subida a GitHub. Su instantánea `9c8f6f7315afa61777b1d579c5f4b34e094b8299`, rama `verify/selector-ec971743`, difiere de la anterior sólo en la corrección y en `DESIGN.md`;
-  - `fast` 42413691829, lanzada a las 21:00 UTC;
+  - `fast` 42413691829 **aprobada**: `svelte-check` sin errores ni advertencias, dependencias sin violaciones, 2.158 pruebas unitarias en 244 archivos, 352 del navegador simulado en 42 archivos y 206 de los scripts;
+  - paquete 42413904658 **aprobado** a las 21:07 UTC, bajado a `.verification/releases/9c8f6f7/`: revisión `9c8f6f7315afa61777b1d579c5f4b34e094b8299`, 239 archivos con sus huellas. El código del cliente del diseño interno trae el observador de la clase de `<html>`;
+  - navegador completo sobre ese paquete: Chromium 42414349838 y Firefox 42414363996, lanzadas a las 21:07 UTC; WebKit la lanza la cola cuando arranque Firefox;
+  - en producción, antes de publicar, con un navegador real y la cuenta de prueba: la revisión `cabd8ae4` dio los mismos 5 desacuerdos en 8 pasos que la demostración local. Script desechable, fuera del repositorio; no escribe nada, sólo cambia la cookie del modo en su propio navegador;
   - el primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flujos comparten el grupo de concurrencia `cita-refactoring-verification`, que admite una sola corrida en espera. No es una falla. Desde ahí una cola desechable lanza cada corrida recién cuando no queda ninguna en espera: el paquete y, sobre él, el navegador completo en Chromium, Firefox y WebKit.
 - **Sigue:**
-  1. leer `fast` 42413691829 y las corridas que lance la cola: `gh run list --repo Juan4787/cita-suite-verificacion --branch verify/selector-ec971743`;
+  1. leer las corridas de navegador: `gh run list --repo Juan4787/cita-suite-verificacion --branch verify/selector-ec971743`;
   2. si la cola se interrumpió, lanzar lo que falte de a una: `gh workflow run staging-operations.yml --repo Juan4787/cita-suite-verificacion --ref verify/selector-ec971743 -f operation=artifact` y, con ese paquete aprobado, `gh workflow run refactoring-verification.yml --repo Juan4787/cita-suite-verificacion --ref verify/selector-ec971743 -f level=browser -f browser_grep=. -f artifact_run=<paquete> -f browser_engine=<chromium|firefox|webkit>`;
-  3. bajar el paquete aprobado: `gh run download <paquete> --repo Juan4787/cita-suite-verificacion --dir .verification/releases/9c8f6f7`;
-  4. publicar sólo la app, sin migraciones ni cambios del programador;
+  3. con las tres aprobadas, publicar sólo la app, sin migraciones ni cambios del programador: `NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app .verification/releases/9c8f6f7/cloudflare-staging-9c8f6f7315afa61777b1d579c5f4b34e094b8299` y después `node scripts/verify-production-release.mjs` con el mismo directorio;
+  4. comprobar el selector en producción con un navegador real, en los tres motores;
   5. registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación.
