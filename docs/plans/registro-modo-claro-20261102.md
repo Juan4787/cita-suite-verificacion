@@ -651,11 +651,13 @@ Programa `comparar-capturas.py` contra la corrida 41368132842 de V11f. Resultado
 
 - **Hecho:**
   - pruebas solas en `main`, commit `c59eb668`; su instantánea `5fd87b47b085013575f68cc7e910f505eaa05412`, rama `verify/selector-c59eb668`, difiere de la publicada sólo en esas 4 pruebas y en documentos;
-  - corrida 42413590220, sólo la prueba nueva en Chromium, lanzada a las 20:58 UTC sobre esa instantánea: tiene que fallar;
-  - corrección en `main`, en el commit siguiente al de las pruebas.
+  - corrida 42413590220, sólo la prueba nueva en Chromium sobre esa instantánea, de 20:58 a 21:01 UTC: **falló donde debía.** Al reabrir el menú esperaba «Oscuro» y recibió «Claro» (`theme-modes.spec.ts:277`), con autenticación real y sin recargas. La prueba detecta el defecto;
+  - corrección en `main`, commit `ec971743`, subida a GitHub. Su instantánea `9c8f6f7315afa61777b1d579c5f4b34e094b8299`, rama `verify/selector-ec971743`, difiere de la anterior sólo en la corrección y en `DESIGN.md`;
+  - `fast` 42413691829, lanzada a las 21:00 UTC;
+  - el primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flujos comparten el grupo de concurrencia `cita-refactoring-verification`, que admite una sola corrida en espera. No es una falla. Desde ahí una cola desechable lanza cada corrida recién cuando no queda ninguna en espera: el paquete y, sobre él, el navegador completo en Chromium, Firefox y WebKit.
 - **Sigue:**
-  1. leer la corrida 42413590220: `gh run view 42413590220 --repo Juan4787/cita-suite-verificacion`;
-  2. instantánea de la corrección, con `node scripts/prepare-ci-snapshot.mjs`, y subirla a su rama `verify/selector-<commit>`;
-  3. paquete, `fast` y navegador completo en Chromium, Firefox y WebKit sobre esa instantánea;
+  1. leer `fast` 42413691829 y las corridas que lance la cola: `gh run list --repo Juan4787/cita-suite-verificacion --branch verify/selector-ec971743`;
+  2. si la cola se interrumpió, lanzar lo que falte de a una: `gh workflow run staging-operations.yml --repo Juan4787/cita-suite-verificacion --ref verify/selector-ec971743 -f operation=artifact` y, con ese paquete aprobado, `gh workflow run refactoring-verification.yml --repo Juan4787/cita-suite-verificacion --ref verify/selector-ec971743 -f level=browser -f browser_grep=. -f artifact_run=<paquete> -f browser_engine=<chromium|firefox|webkit>`;
+  3. bajar el paquete aprobado: `gh run download <paquete> --repo Juan4787/cita-suite-verificacion --dir .verification/releases/9c8f6f7`;
   4. publicar sólo la app, sin migraciones ni cambios del programador;
   5. registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación.
