@@ -649,10 +649,13 @@ Programa `comparar-capturas.py` contra la corrida 41368132842 de V11f. Resultado
 
 ### Punto exacto
 
-- **Hecho:** corrección y pruebas, comprobadas en esta computadora. En `main` entran primero las pruebas solas, en un commit propio, y después la corrección, en otro.
+- **Hecho:**
+  - pruebas solas en `main`, commit `c59eb668`; su instantánea `5fd87b47b085013575f68cc7e910f505eaa05412`, rama `verify/selector-c59eb668`, difiere de la publicada sólo en esas 4 pruebas y en documentos;
+  - corrida 42413590220, sólo la prueba nueva en Chromium, lanzada a las 20:58 UTC sobre esa instantánea: tiene que fallar;
+  - corrección en `main`, en el commit siguiente al de las pruebas.
 - **Sigue:**
-  1. commit de las pruebas solas en `main` e instantánea, para ver fallar la prueba de navegador con el código viejo;
-  2. commit de la corrección e instantánea;
+  1. leer la corrida 42413590220: `gh run view 42413590220 --repo Juan4787/cita-suite-verificacion`;
+  2. instantánea de la corrección, con `node scripts/prepare-ci-snapshot.mjs`, y subirla a su rama `verify/selector-<commit>`;
   3. paquete, `fast` y navegador completo en Chromium, Firefox y WebKit sobre esa instantánea;
   4. publicar sólo la app, sin migraciones ni cambios del programador;
   5. registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación.
