@@ -696,11 +696,13 @@ El primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flu
   - **No es un defecto:** es la protección contra intentos repetidos, funcionando.
   - **Consecuencia:** la cuenta de prueba no pudo ingresar con contraseña hasta las 08:06 UTC, aproximadamente.
   - **Para la próxima:** planear una comprobación en producción con a lo sumo 5 ingresos por cada 15 minutos.
+- **Barrido repetido con el cupo libre:** Firefox, a las 08:06:50 UTC, y WebKit, a las 08:07:14. Cada uno dio 0 desacuerdos en 61 observaciones, sin recargas, con el mismo reparto que Chromium: 24 en la hoja y 37 en el menú, y la página 21 veces en claro, 20 en oscuro y 20 en automático.
+- **Evidencia** (fuera de Git): `.verification/selector-20261107/produccion-20261108/`, con los resultados de los seis recorridos y los dos scripts.
 
 ### Punto exacto
 
-- **Hecho:**
-  - publicado y verificado; la instantánea quedó unida a `main` en `162adc88`, con `git merge -s ours --no-ff`;
-  - registrado en `docs/ESTADO-VIGENTE.md`, en la guía de publicación, en el plan canónico y en el traspaso del modo claro.
-- **Sigue:** el barrido de 15 anchos en Firefox y en WebKit, cuando se libere el cupo de ingresos, y anotar aquí su resultado.
+- **Cerrado.** La corrección está publicada, verificada y comprobada en producción en los tres motores, en el recorrido de 8 pasos y en los 15 anchos.
+  - La instantánea quedó unida a `main` en `162adc88`, con `git merge -s ours --no-ff`.
+  - Quedó registrado en `docs/ESTADO-VIGENTE.md`, en la guía de publicación, en el plan canónico y en el traspaso del modo claro.
+- **No queda trabajo en curso.** La falla de WebKit ajena al selector sigue en [pendientes](pendientes-vigentes.md), con su corrección en el arnés.
 - **Vuelta atrás, si hiciera falta:** `NODE_OPTIONS=--max-old-space-size=192 pnpm --filter web exec wrangler rollback ecec47cb-93f2-49d6-be09-dfa94091810a --name app --message "<motivo>" --yes`, la versión de P1, P2 y P3. Tiene el mismo esquema y no necesita pasos de datos; con ella vuelve el defecto del selector.

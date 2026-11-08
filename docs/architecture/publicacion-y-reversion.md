@@ -14,7 +14,7 @@
 - Chromium 42414349838 y Firefox 42414363996, con 82 de 82 cada uno;
 - WebKit 42415352456: 79 aprobadas, las 2 omisiones declaradas del entorno y 1 falla ajena al selector, en la confirmación de un administrador invitado. Repetida sola sobre el mismo paquete, aprobó (42418301745);
 - `verify-production-release.mjs` aprobado: 151 archivos idénticos, la política de la página admite sólo el proyecto de producción de Supabase y 78 relaciones sin exposición anónima;
-- en producción, con navegador real y la cuenta de prueba: 0 desacuerdos entre el selector y la página en los 8 pasos del recorrido, en Chromium, Firefox y WebKit. El barrido de 15 anchos, de 320 a 2560 px, dio 0 desacuerdos en 61 observaciones en Chromium; Firefox y WebKit esperan que se libere el límite de ingresos de la cuenta de prueba (registro, E10).
+- en producción, con navegador real y la cuenta de prueba, en Chromium, Firefox y WebKit: 0 desacuerdos entre el selector y la página en los 8 pasos del recorrido, y 0 en 61 observaciones del barrido de 15 anchos, de 320 a 2560 px. El detalle está en el registro, E10.
 
 **Publicación:** sólo la app. La instalación empezó a las 07:49:35 UTC y terminó a las 07:50:02, con los dos orígenes sirviendo `9c8f6f73`. La verificación terminó a las 07:50:29, con su recibo en `.verification/production-release-2026-11-08T07-50-29-375Z.json`. No hubo respaldo ni ensayo de base porque no hay migraciones: es el criterio de `AGENTS.md` para una entrega de interfaz.
 
