@@ -676,13 +676,31 @@ El primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flu
 - **En producción, antes de publicar:** la revisión `cabd8ae4` dio los mismos 5 desacuerdos en 8 pasos que la demostración local. Se usó un navegador real con la cuenta de prueba, en Chromium, mediante un script desechable fuera del repositorio. No escribe nada: sólo cambia la cookie del modo en su propio navegador.
 - **Antes de instalar:** los dos dominios servían `cabd8ae4`, y la última instalación del Worker `app` era la versión `ecec47cb-93f2-49d6-be09-dfa94091810a`, de las 11:05 UTC.
 - **Intento hacia las 22:01 UTC:** el control de permisos rechazó la instalación («Production Deploy»). Juan había escrito «subilo», y eso no alcanzó como autorización expresa en la conversación. Producción no cambió.
+- **Autorización, 8 de noviembre, antes de las 07:49 UTC.** Juan escribió: «te dije que los subas, osea publicalo».
+- **Antes de instalar, otra vez:** `check-repo-sync.mjs` aprobado en `4769e0f4`. Los dos dominios servían `cabd8ae4`, y la última instalación del Worker `app` seguía siendo `ecec47cb`, de las 11:05 UTC del 7 de noviembre.
+- **Instalación, de 07:49:35 a 07:50:02 UTC:** `deploy-production-workers.mjs app` con el paquete 42413904658. Subió 81 archivos nuevos (77 ya estaban) y creó la versión de Cloudflare **`b8179d21-11b7-47f4-b753-96c665a1a982`**. El script esperó a que el dominio sirviera `9c8f6f73`. Sin migraciones y sin tocar el programador.
+- **Verificación, aprobada a las 07:50:29 UTC:** `verify-production-release.mjs`, con su recibo en `.verification/production-release-2026-11-08T07-50-29-375Z.json`.
+  - 151 archivos del cliente, idénticos a los del paquete;
+  - la política de la página admite sólo el proyecto de producción de Supabase;
+  - el HTTP plano redirige en los dos orígenes: 301 en el dominio y 308 en `workers.dev`;
+  - 78 relaciones sin exposición anónima;
+  - `workers.dev` también sirve `9c8f6f73`.
+- **El selector en producción**, con navegador real, la cuenta de prueba y el mismo script desechable que había reproducido el defecto: 0 desacuerdos en los 8 pasos, sin recargar hasta el paso final. Pasó en Chromium (07:50:48 UTC), Firefox (07:51:02) y WebKit (07:51:22). Antes de publicar, el mismo recorrido daba 5 desacuerdos.
+- **Barrido de 15 anchos en producción**, con otro script desechable:
+  - con la hoja del teléfono: 320×568, 360×740, 375×667, 390×844, 414×896 y 740×360;
+  - con el menú de la cuenta: 768×1024, 820×1180, 1024×768, 1280×800, 1366×768, 1440×900, 1536×864, 1920×1080 y 2560×1440;
+  - en cada ancho abre el menú, elige otro modo, lo cierra y lo reabre, navega entre Agenda y Pacientes y lo abre otra vez. Nada recarga la página hasta el paso final;
+  - **Chromium, 07:53 UTC:** 0 desacuerdos en 61 observaciones, sin recargas: 24 en la hoja y 37 en el menú, con la página 21 veces en claro, 20 en oscuro y 20 en automático.
+- **Firefox y WebKit no pudieron ingresar al barrido** (07:53:31 y 07:54:05 UTC): el ingreso volvió a `/login?/login`.
+  - **Causa:** la app admite 5 ingresos con contraseña por correo cada 15 minutos (`loginPasswordRateLimitRules`). La ventana es móvil y sólo cuenta los ingresos aceptados (`consume_server_rate_limits`). Los cinco recorridos anteriores ya habían usado ese cupo.
+  - **No es un defecto:** es la protección contra intentos repetidos, funcionando.
+  - **Consecuencia:** la cuenta de prueba no pudo ingresar con contraseña hasta las 08:06 UTC, aproximadamente.
+  - **Para la próxima:** planear una comprobación en producción con a lo sumo 5 ingresos por cada 15 minutos.
 
 ### Punto exacto
 
-- **Hecho:** corrección y pruebas en `main` (`ec971743`), instantánea `9c8f6f73` y paquete 42413904658, todos verificados.
-- **Sigue, con la autorización expresa de Juan:**
-  1. instalar sólo la app, sin migraciones ni cambios del programador: `NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app .verification/releases/9c8f6f7/cloudflare-staging-9c8f6f7315afa61777b1d579c5f4b34e094b8299`;
-  2. `node scripts/verify-production-release.mjs` con el mismo directorio;
-  3. comprobar el selector en producción con un navegador real, en los tres motores;
-  4. unir la instantánea a `main` con `git merge -s ours --no-ff 9c8f6f7315afa61777b1d579c5f4b34e094b8299`, y registrar la publicación en `docs/ESTADO-VIGENTE.md` y en la guía de publicación;
-  5. vuelta atrás, si hiciera falta: `wrangler rollback ecec47cb-93f2-49d6-be09-dfa94091810a`, la versión de P1, P2 y P3. Tiene el mismo esquema y no necesita pasos de datos.
+- **Hecho:**
+  - publicado y verificado; la instantánea quedó unida a `main` en `162adc88`, con `git merge -s ours --no-ff`;
+  - registrado en `docs/ESTADO-VIGENTE.md`, en la guía de publicación, en el plan canónico y en el traspaso del modo claro.
+- **Sigue:** el barrido de 15 anchos en Firefox y en WebKit, cuando se libere el cupo de ingresos, y anotar aquí su resultado.
+- **Vuelta atrás, si hiciera falta:** `NODE_OPTIONS=--max-old-space-size=192 pnpm --filter web exec wrangler rollback ecec47cb-93f2-49d6-be09-dfa94091810a --name app --message "<motivo>" --yes`, la versión de P1, P2 y P3. Tiene el mismo esquema y no necesita pasos de datos; con ella vuelve el defecto del selector.

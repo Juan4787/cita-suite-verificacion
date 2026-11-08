@@ -1,5 +1,7 @@
 # Traspaso de la campaña de modo claro
 
+> **Nota del 8 de noviembre de 2026:** el «Punto exacto» de abajo es del 2 de noviembre y ya no es el vigente. Desde la publicación de E, el 6 de noviembre, **ninguna de sus vueltas atrás se puede usar**: el esquema nuevo rompe toda versión anterior a E. El 8 de noviembre se publicó la corrección del selector de modo de color ([registro, E10](registro-modo-claro-20261102.md)). Lo que sirve producción y su vuelta atrás están sólo en [el registro único](../ESTADO-VIGENTE.md) y en la [guía de publicación](../architecture/publicacion-y-reversion.md).
+>
 > **Nota del 2 de noviembre de 2026:** las instrucciones de este documento de preservar el `HEAD` `80268e2` y el índice `55cd8f79…` quedaron superadas. Esa regla dejó divergir la copia local de GitHub y de producción. Ahora la rama de trabajo es `main`, que contiene la historia completa. El estado vigente está en [el registro único](../ESTADO-VIGENTE.md) y se comprueba con `node scripts/check-repo-sync.mjs`.
 
 **Fuente de verdad:** [plan aprobado](modo-claro-20261102.md). Registro: [registro-modo-claro-20261102.md](registro-modo-claro-20261102.md). Evidencia: `.verification/modo-claro-20261102/`.
