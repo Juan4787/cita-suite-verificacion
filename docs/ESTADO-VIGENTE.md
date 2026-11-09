@@ -38,6 +38,10 @@ El chequeo compara esta lista con `git diff --name-status <produccion_revision> 
 
 ```codigo-distinto-de-produccion
 M	apps/web/e2e/email-preferences.spec.ts
+M	apps/web/e2e/helpers/dev-proxy.ts
+M	apps/web/e2e/helpers/render-health.ts
+M	apps/web/e2e/patient-management.spec.ts
+M	apps/web/e2e/roles-agenda-regression.spec.ts
 M	apps/web/src/lib/server/integrations/public/appointment-email-content.test.ts
 M	apps/web/src/lib/server/integrations/public/appointment-email-content.ts
 M	apps/web/src/lib/server/integrations/public/appointment-email.test.ts
@@ -49,6 +53,10 @@ M	apps/web/src/routes/odonto/configuracion/correo/+page.server.ts
 M	apps/web/src/routes/odonto/configuracion/correo/+page.svelte
 M	apps/web/src/routes/odonto/configuracion/correo/email-settings.server.test.ts
 M	apps/web/src/routes/odonto/configuracion/correo/page.client.test.ts
+M	scripts/lib/browser-report.mjs
+M	scripts/lib/browser-report.test.mjs
+M	scripts/run-campaign-integration.mjs
+M	scripts/serve-booking-fixture.mjs
 A	supabase/migrations/20261109010000_email_no_reply.sql
 M	supabase/tests/appointment_email_delivery.sql
 ```
