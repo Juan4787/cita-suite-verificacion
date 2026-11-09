@@ -12,7 +12,7 @@ Se actualiza después de cada bloque con resultado. Es el único lugar con el «
 |---|---|
 | Fecha | 6 de noviembre de 2026 (Argentina) |
 | Revisión de partida | `main` `d3f7553c`, igual a GitHub; producción V12b `771fac59`, versión `277d332d`, comprobada con `/_app/version.json` y `wrangler deployments list` |
-| Fase | **E publicada y comprobada en producción**, el 7 de noviembre también P1, P2 y P3 y el 8 la corrección del selector de modo de color, con 165 migraciones. La revisión y la versión que sirve producción se registran sólo en `docs/ESTADO-VIGENTE.md` |
+| Fase | **E publicada y comprobada en producción**, el 7 de noviembre también P1, P2 y P3, el 8 la corrección del selector de modo de color y el 9 los correos que no se responden, con 166 migraciones. La revisión y la versión que sirve producción se registran sólo en `docs/ESTADO-VIGENTE.md` |
 | Corridas de la revisión publicada | En la [guía de publicación](../architecture/publicacion-y-reversion.md), apartado «Último estado comprobado». Las de la quinta versión de E (SQL 42289086004, paquete 42289073906, `fast` 42289995256 y navegador 42290663360, con 76 de 76) son historia |
 | Datos sintéticos abiertos en producción | Sólo el turno del video: enlace y comando de limpieza en `~/.local/share/cita-suite/google-video/turno-video.txt`. Las demás prácticas se limpiaron. |
 | Ajustes de teléfonos | Restaurados el 6 de noviembre. Xiaomi: pantalla encendida en 0, Chrome apagado en Android como estaba, sitio sin decidir. Samsung: sincronización general apagada como estaba, sitio sin decidir; el valor 7 de pantalla encendida es el suyo. `citasuite` sigue en el Samsung porque la agregó Juan. Queda una notificación vieja de la sonda en el Samsung, que se descarta deslizándola |

@@ -2,73 +2,52 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 8 de noviembre de 2026, 04:57 hora argentina, con la publicación de la corrección del selector de modo de color a las 04:50, por pedido de Juan («te dije que los subas, osea publicalo»). Causa, corrección, verificación y publicación en el [registro del modo claro](plans/registro-modo-claro-20261102.md), apartado E10. Antes, el 7 de noviembre a las 08:10, se publicaron P1, P2 y P3 con la migración 165, por pedido de Juan de ese día ([plan 12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106)); seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). [Plan canónico y checkpoint](plans/plan-integral-avisos-20261105.md).
+Última actualización: 9 de noviembre de 2026, 20:05 hora argentina, con la publicación de los correos que no se responden y la migración 166 a las 19:48, por pedido de Juan («cuando termine publicalo»), y el remitente de Consultorio Ramirez ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)). Antes, el 8 de noviembre a las 04:50, la corrección del selector de modo de color, por pedido de Juan («te dije que los subas, osea publicalo»). Causa, corrección, verificación y publicación en el [registro del modo claro](plans/registro-modo-claro-20261102.md), apartado E10. Antes, el 7 de noviembre a las 08:10, se publicaron P1, P2 y P3 con la migración 165, por pedido de Juan de ese día ([plan 12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106)); seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). [Plan canónico y checkpoint](plans/plan-integral-avisos-20261105.md).
 
 ## Datos verificables
 
 ```estado
 rama_de_trabajo: main
-produccion_revision: 9c8f6f7315afa61777b1d579c5f4b34e094b8299
-produccion_version_cloudflare: b8179d21-11b7-47f4-b753-96c665a1a982
+produccion_revision: 1382f5feeff962fc9895ebc0d97378fc7dbf5061
+produccion_version_cloudflare: a77821fa-45cb-43a1-8aa1-cccf204eaf09
 produccion_repositorio: github-secundaria:Juan4787/cita-suite-verificacion.git
 ```
 
-- **Producción** sirve E con P1, P2 y P3 y la corrección del selector de modo de color en `https://app.cita-suite.com.ar` y en `app.cita-suite.workers.dev`: la instantánea `9c8f6f73` de `main` `ec971743`, con las 165 migraciones aplicadas.
+- **Producción** sirve E con P1, P2 y P3, la corrección del selector de modo de color y los correos que no se responden en `https://app.cita-suite.com.ar` y en `app.cita-suite.workers.dev`: la instantánea `1382f5fe` de `main` `4dfc9f66`, con las 166 migraciones aplicadas.
 - **La revisión publicada es antecesora de `main`.** Todo lo que corre en producción está en la historia de `main`.
 - **V12b dejó de ser una vuelta atrás válida** desde las 07:39 UTC del 6 de noviembre, cuando se confirmaron las migraciones. Nunca usar `wrangler rollback` a una versión anterior a E. Recuperación vigente: [guía de publicación](architecture/publicacion-y-reversion.md#e--publicación-y-recuperación-compatible-5-de-noviembre).
 
-## Etapa E, publicada el 6 de noviembre, P1, P2 y P3, publicadas el 7, y el selector de modo de color, el 8
+## Etapa E, publicada el 6 de noviembre, P1, P2 y P3, publicadas el 7, el selector de modo de color, el 8, y los correos que no se responden, el 9
 
 Autorización de implementación, pruebas y publicación vigente: [plan 12.32](plans/propuesta-senas-avisos-natalia.md#mandato-integral-20261105). Seguimiento en el [plan canónico](plans/plan-integral-avisos-20261105.md), evidencia en el [registro activo](plans/ejecucion-etapa-e-20261103.md). El [traspaso del 5 de noviembre](plans/traspaso-etapa-e-20261105.md) queda como historia. P1, P2 y P3 se rigen por [12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106), con su seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). La corrección del selector se pidió aparte el 7 de noviembre: [registro del modo claro, E10](plans/registro-modo-claro-20261102.md).
 
 | Dato | Valor comprobado en el destino |
 |---|---|
-| Worker `app` | Versión `b8179d21-11b7-47f4-b753-96c665a1a982`, con P1, P2 y P3 y la corrección del selector de modo de color, instalada el 8 de noviembre a las 07:50 UTC. Vuelta atrás válida: `ecec47cb-93f2-49d6-be09-dfa94091810a`, la versión de P1, P2 y P3, con el mismo esquema y sin pasos de datos. No se ensayó |
-| Worker `cita-suite-scheduler` | Versión `0debec79-cadd-47e3-8bf6-47a46e6ba182`, cinco cron: `*/5`, `1-59/5`, `2-59/5`, `3-59/5` y `17 */3` |
-| Migraciones | 165 en la historia de producción: las 32 de E entraron en una transacción de 18 s, la correctiva `20261106030000` en otra de 1 s y la de P1, `20261106040000`, en otra de 0,8 s el 7 de noviembre |
+| Worker `app` | Versión `a77821fa-45cb-43a1-8aa1-cccf204eaf09`, con los correos que no se responden, instalada el 9 de noviembre a las 22:44 UTC. Vuelta atrás válida: `b8179d21-11b7-47f4-b753-96c665a1a982`, la versión del selector de modo de color; la migración 166 es compatible con ella. No se ensayó |
+| Worker `cita-suite-scheduler` | Versión `e79d5660-645a-4606-b481-7c143e7931f1`, cinco cron: `*/5`, `1-59/5`, `2-59/5`, `3-59/5` y `17 */3` |
+| Migraciones | 166 en la historia de producción: las 32 de E entraron en una transacción de 18 s, la correctiva `20261106030000` en otra de 1 s, la de P1, `20261106040000`, en otra de 0,8 s el 7 de noviembre, y la de los correos sin respuesta, `20261109010000`, en otra de 1,4 s el 9 de noviembre |
 | Interruptores | `reschedule_enabled` y `email_producer_enabled` encendidos; `GOOGLE_CALENDAR_MANAGED_ENABLED=true`; tope diario de correo 100, reserva 10; `private.deposit_automation` sin cambios |
 | Crédito de Zoho registrado | 9.997 correos desde el 6 de noviembre, vencimiento 3 de diciembre de 2026 |
 | Cloudflare | Configuration Rule activa «Webhook de Zoho»: apaga Browser Integrity Check sólo en `/api/zoho/webhook`. No fue la causa del fallo de verificación y, medido desde esta máquina, el agente `Webhook` de Zoho pasa sin ella. Se conserva por precaución y puede retirarse |
 | Webhook de Zoho | Creado el 6 de noviembre en `agent_1`, verificado por el panel, con entregado, devoluciones temporales y permanentes y bucle de retroalimentación. Clave cargada. Entrega real comprobada: ZH10 acreditado. Sin un rebote ni una queja reales |
 | Remitente de Natalia | Sin configurar por decisión de Juan: no salen correos de su consultorio |
+| Remitente de Consultorio Ramirez | `turnos@ramirez.cita-suite.com.ar`, verificado en Zoho el 9 de noviembre, con sus dos registros en Cloudflare, y registrado en producción. Es el único consultorio que envía |
 
 ## Código que difiere de producción
 
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
-M	apps/web/e2e/email-preferences.spec.ts
-M	apps/web/e2e/helpers/dev-proxy.ts
-M	apps/web/e2e/helpers/render-health.ts
-M	apps/web/e2e/patient-management.spec.ts
-M	apps/web/e2e/roles-agenda-regression.spec.ts
 A	apps/web/src/lib/booking/PublicInformationPage.client.test.ts
 M	apps/web/src/lib/booking/PublicInformationPage.svelte
 A	apps/web/src/lib/components/appointments/RescheduleNoticePage.client.test.ts
 M	apps/web/src/lib/components/appointments/RescheduleNoticePage.svelte
 M	apps/web/src/lib/patients/public-booking-information.ts
-M	apps/web/src/lib/server/integrations/public/appointment-email-content.test.ts
-M	apps/web/src/lib/server/integrations/public/appointment-email-content.ts
-M	apps/web/src/lib/server/integrations/public/appointment-email.test.ts
-M	apps/web/src/lib/server/integrations/public/appointment-email.ts
-M	apps/web/src/lib/server/integrations/public/zoho-email.test.ts
-M	apps/web/src/lib/server/integrations/public/zoho-email.ts
 M	apps/web/src/lib/server/patients/public/booking-information-page.test.ts
 M	apps/web/src/lib/server/patients/public/booking-information-page.ts
-M	apps/web/src/lib/server/scheduling/public/email-status.ts
-M	apps/web/src/routes/odonto/configuracion/correo/+page.server.ts
-M	apps/web/src/routes/odonto/configuracion/correo/+page.svelte
-M	apps/web/src/routes/odonto/configuracion/correo/email-settings.server.test.ts
-M	apps/web/src/routes/odonto/configuracion/correo/page.client.test.ts
-M	scripts/lib/browser-report.mjs
-M	scripts/lib/browser-report.test.mjs
-M	scripts/run-campaign-integration.mjs
-M	scripts/serve-booking-fixture.mjs
-A	supabase/migrations/20261109010000_email_no_reply.sql
-M	supabase/tests/appointment_email_delivery.sql
 ```
 
-Lo que difiere son los correos que no se responden ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)), sin publicar: esperan su verificación completa y la autorización de Juan.
+Lo que difiere es el título de pestaña con el nombre del consultorio en dos páginas del paciente ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)), sin publicar: espera su verificación y su publicación.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 

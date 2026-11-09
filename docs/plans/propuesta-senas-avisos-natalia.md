@@ -1457,4 +1457,5 @@ Ante la explicación de que las respuestas de los pacientes necesitaban una casi
 > 2 si. 3 no importa. 1. dejalo como esta
 
   Se hace sólo la 2: la página de información para la consulta y la del turno actualizado nombran al consultorio en la pestaña, en lugar de «Cita Suite». El ícono y el PDF quedan como están. Se publica aparte, después de la versión del correo sin respuesta.
+- **Publicado el 9 de noviembre a las 22:48 UTC** el correo sin respuesta, con la migración 166, después de verificar la revisión exacta en los tres navegadores y SQL. Detalle en la [guía de publicación](../architecture/publicacion-y-reversion.md).
 
