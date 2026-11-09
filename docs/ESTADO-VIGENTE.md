@@ -45,6 +45,7 @@ M	apps/web/src/lib/components/appointments/RescheduleNoticePage.svelte
 M	apps/web/src/lib/patients/public-booking-information.ts
 M	apps/web/src/lib/server/patients/public/booking-information-page.test.ts
 M	apps/web/src/lib/server/patients/public/booking-information-page.ts
+M	scripts/deploy-production-workers.mjs
 ```
 
 Lo que difiere es el título de pestaña con el nombre del consultorio en dos páginas del paciente ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)), sin publicar: espera su verificación y su publicación.
