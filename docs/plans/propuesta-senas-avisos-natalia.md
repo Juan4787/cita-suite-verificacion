@@ -1271,7 +1271,7 @@ Sobre botones y envíos:
 
 > Que esten activos por defecto cuando sea razonable que esten, si acabo de cancelar, que la confirmacion no diga de nuevo cancelar, siempre en contexto y que los envios de emails estan activos por defecto con opcion de desactivar. decime que opinas de ambas cosas, si estas de acuerdo continua
 
-**Aplicación:** se acepta. Cada consultorio usará un subdominio de `cita-suite.com.ar`, sin comprar otro dominio, por ejemplo `turnos@odontologia-rojas.cita-suite.com.ar`. Ese ejemplo no es un consultorio real por crear. El nombre/logo/contenido son del consultorio y Reply-To dirige a su contacto real. Verificar cada subdominio en Zoho; el dominio `avisos.cita-suite.com.ar` ya comprobado no verifica automáticamente los demás. El alta DNS/proveedor debe ser repetible, acotada a sus registros y sin alterar app/landing/Auth.
+**Aplicación:** se acepta. Cada consultorio usará un subdominio de `cita-suite.com.ar`, sin comprar otro dominio, por ejemplo `turnos@odontologia-rojas.cita-suite.com.ar`. Ese ejemplo no es un consultorio real por crear. El nombre/logo/contenido son del consultorio y Reply-To dirige a su contacto real (sustituido el 9 de noviembre por [12.35](#correo-sin-respuesta-20261109): los correos no reciben respuestas). Verificar cada subdominio en Zoho; el dominio `avisos.cita-suite.com.ar` ya comprobado no verifica automáticamente los demás. El alta DNS/proveedor debe ser repetible, acotada a sus registros y sin alterar app/landing/Auth.
 
 Los envíos están **habilitados por defecto**, con opción de desactivarlos. Se distinguen preferencia habilitada y preparación real del emisor: si faltan verificación/contacto/datos exigidos, mostrar pendiente y no simular un envío ni usar datos inventados. No exigir una activación manual adicional como valor inicial una vez que estén dadas las condiciones. Email requerido por defecto conserva su regla independiente.
 
@@ -1428,3 +1428,24 @@ Sobre los commits y, el 7 de noviembre, sobre la publicación:
 **Fuera de esta reanudación:** los turnos simultáneos y la adaptación por rubro quedaron como análisis conversado, sin implementar: Juan todavía no decidió avanzar.
 
 **Publicación:** el pedido original no la autorizaba. La autorizó Juan el 7 de noviembre con «publica cuando termines y deja la documentacion consistente», para P1, P2 y P3 con la migración 165, una vez aprobadas las verificaciones sobre la misma revisión. Esa autorización no alcanza a turnos simultáneos ni a la adaptación por rubro.
+
+<a id="correo-sin-respuesta-20261109"></a>
+
+### 12.35 Correos que no se responden y remitente de Consultorio Ramírez (9 de noviembre)
+
+Pedido literal de Juan:
+
+> Vamos a crear el subdominio del consultorio de prueba, consultorio ramirez asi ya empiezo a ver realmente como sale.  Me gustaria que los emails en todo sentido, sean lo mas limpios posibles, en el sentido de que solo se vea el nombre del consultorio, minimizando todo lo posible los momentos en los que se ve cita suite u otras marcas. Decime como se haria
+
+Ante la explicación de que las respuestas de los pacientes necesitaban una casilla del consultorio:
+
+> pero el correo que recibe los emails no es el que pone el usuario al sacar el turno?
+
+> No. Que no aparezca ese mensaje y que diga que este correo no se responde
+
+**Aplicación:**
+- Los correos de turnos no reciben respuestas. No llevan `Reply-To`, y el pie dice «Este correo es automático y no recibe respuestas.» en lugar de «Para consultas, respondé este correo.». Para consultar, el paciente tiene el teléfono del consultorio, que el pie ya muestra.
+- Un consultorio queda listo para enviar con su dominio verificado: el correo de respuesta deja de ser requisito, y la configuración ya no lo pide. Migración `20261109010000_email_no_reply.sql`; la versión anterior de la app sigue pudiendo leer cada envío.
+- Sustituye, sólo en lo del `Reply-To`, la línea del [mandato del 5 de noviembre](mandato-integral-avisos-20261105.md) que lo pedía, la [decisión 12.21/12.22](#etapa-e-decisiones-iniciales) y la regla de la [especificación de E](etapa-e-correo-autogestion.md), sección 4.8.
+- **Pendiente de Juan:** el nombre del subdominio de Ramírez (propuesto `ramirez.cita-suite.com.ar`); su autorización para darlo de alta en Zoho, cargar sus dos registros en Cloudflare y registrarlo en producción; y si se hace la limpieza de marca de las páginas del paciente: ícono de pestaña, título de dos páginas y propiedades del PDF. Este pedido no autoriza publicar.
+

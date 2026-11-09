@@ -273,5 +273,5 @@ Dadas en la conversación del 5 de noviembre, después de que el control de perm
 Se pide sólo cuando bloquee de verdad, y agrupado.
 
 - Iniciar sesión en Zoho en el Chrome conectado y permitir `cpaas.zoho.com` en la extensión, o bien configurar el webhook desde el panel.
-- Decisión sobre el emisor real de Natalia y su Reply-To.
+- Decisión sobre el emisor real de Natalia. Desde el 9 de noviembre los correos no llevan Reply-To ([12.35](propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)).
 - KYC y créditos de Zoho si el cupo gratuito no alcanza.

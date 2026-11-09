@@ -233,4 +233,6 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
 
 ## 7. Trabajo en curso
 
+**9 de noviembre, correos que no se responden y remitente de Ramírez** ([12.35](propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)). Implementado y sin publicar: pie «Este correo es automático y no recibe respuestas.», sin `Reply-To`, y un dominio verificado alcanza para enviar (migración `20261109010000`). Falta su verificación completa y que Juan autorice publicarlo. El subdominio de Ramírez espera su nombre y su autorización.
+
 La revisión documental de E y la conexión administrativa local de Zoho quedaron terminadas; credenciales/renovación persistentes guardadas. Juan autorizó después la ejecución completa, pruebas y publicación de E; preparación y Q01/Q02 en el [registro activo](ejecucion-etapa-e-20261103.md), sin volver a pedir inicio (sección 3). El modo claro sigue publicado; la insignia del botón de cuenta conserva su pendiente de la sección 4.

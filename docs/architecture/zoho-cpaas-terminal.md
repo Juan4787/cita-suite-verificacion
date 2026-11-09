@@ -74,8 +74,8 @@ Continuación funcional en la [especificación de E](../plans/etapa-e-correo-aut
 2. En Zoho, agregar el dominio al agente y copiar sus dos registros.
 3. En Cloudflare, cargar el TXT DKIM y el CNAME `bounce-zem`, sin proxy.
 4. Verificar en Zoho.
-5. Registrar en la base con `operator_set_business_email_sender(consultorio, dominio, 'verified', clave_de_dominio, correo_de_respuesta)`.
+5. Registrar en la base con `operator_set_business_email_sender(consultorio, dominio, 'verified', clave_de_dominio)`.
 
-El consultorio queda listo cuando tiene dominio verificado y correo de respuesta; hasta entonces no sale ningún correo suyo y la configuración lo dice.
+El consultorio queda listo cuando su dominio está verificado; hasta entonces no sale ningún correo suyo y la configuración lo dice. Los correos no reciben respuestas: no llevan `Reply-To` y el pie lo dice ([plan 12.35](../plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)).
 
 **Crédito:** Zoho no informa saldo ni vencimiento por API. Cada compra se registra en `/odonto/maestro/correo`, y la app avisa desde 14 días antes del vencimiento o al quedar un décimo del crédito. El primer crédito vence el 3 de diciembre de 2026. La compra la hace Juan.
