@@ -1451,5 +1451,10 @@ Ante la explicación de que las respuestas de los pacientes necesitaban una casi
   - `ramirez.cita-suite.com.ar` agregado en Zoho a `agent_1` y verificado. Se rechazó la carga automática de DNS que ofrecía Zoho, porque le habría dado acceso a Cloudflare;
   - en Cloudflare, el CNAME `bounce-zem.ramirez` hacia `cluster89.zeptomail.com` y el TXT `913208._domainkey.ramirez`, los dos sin proxy, comprobados por DNS público e idénticos a los de Zoho;
   - en producción, el remitente `turnos@ramirez.cita-suite.com.ar`, verificado y sin correo de respuesta. Producción no le permite enviar hasta publicar la versión que no exige ese correo.
-- **Pendiente de Juan:** si se hace la limpieza de marca de las páginas del paciente (ícono de pestaña, título de dos páginas y propiedades del PDF), y confirmar a quién pertenece el único correo de paciente de un turno futuro de Ramírez que no es la casilla de pruebas.
+- **Correo del único paciente de un turno futuro de Ramírez** que no es la casilla de pruebas: Juan confirmó que es suyo, «es mio». Con eso se puede publicar.
+- **Limpieza de marca de las páginas del paciente.** Juan, sobre las tres propuestas (1: ícono de pestaña; 2: título de dos páginas; 3: propiedades del PDF):
+
+> 2 si. 3 no importa. 1. dejalo como esta
+
+  Se hace sólo la 2: la página de información para la consulta y la del turno actualizado nombran al consultorio en la pestaña, en lugar de «Cita Suite». El ícono y el PDF quedan como están. Se publica aparte, después de la versión del correo sin respuesta.
 
