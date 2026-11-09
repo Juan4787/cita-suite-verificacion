@@ -37,9 +37,23 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/e2e/email-preferences.spec.ts
+M	apps/web/src/lib/server/integrations/public/appointment-email-content.test.ts
+M	apps/web/src/lib/server/integrations/public/appointment-email-content.ts
+M	apps/web/src/lib/server/integrations/public/appointment-email.test.ts
+M	apps/web/src/lib/server/integrations/public/appointment-email.ts
+M	apps/web/src/lib/server/integrations/public/zoho-email.test.ts
+M	apps/web/src/lib/server/integrations/public/zoho-email.ts
+M	apps/web/src/lib/server/scheduling/public/email-status.ts
+M	apps/web/src/routes/odonto/configuracion/correo/+page.server.ts
+M	apps/web/src/routes/odonto/configuracion/correo/+page.svelte
+M	apps/web/src/routes/odonto/configuracion/correo/email-settings.server.test.ts
+M	apps/web/src/routes/odonto/configuracion/correo/page.client.test.ts
+A	supabase/migrations/20261109010000_email_no_reply.sql
+M	supabase/tests/appointment_email_delivery.sql
 ```
 
-Hoy la lista está vacía: el código de `main` es el publicado el 8 de noviembre.
+Lo que difiere son los correos que no se responden ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)), sin publicar: esperan su verificación completa y la autorización de Juan.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
