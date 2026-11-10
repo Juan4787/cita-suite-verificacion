@@ -106,9 +106,17 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
 - **«Reserva online» no se pudo recorrer en la demostración:** responde 500, también con la versión publicada (se probó reponiendo esos archivos y restaurándolos idénticos). Es una limitación previa del modo de demostración, anotada en los pendientes. La cubren las pruebas de navegador de GitHub contra una base real (`odonto.smoke`, `theme-modes` y `resolutions`).
 - **Commit y GitHub:** `c295f92a` en `main`, subido a GitHub, con `docs/ESTADO-VIGENTE.md` actualizado. `node scripts/check-repo-sync.mjs` aprobó a las 18:47.
 - **Primera verificación, corrida `42908547130`** (instantánea `78fd13e6809506b179a1fbe7d1bc9a1f5c8297e9`, rama `verify/enlace-c295f92a`, nivel `full`): **falló en la prueba de la migración, por un defecto de la prueba, no del cambio.** Los datos dieron exactamente lo esperado: cada dirección, el orden y las direcciones anteriores. Pero `format('%s', …)` escribe un valor lógico como `t`/`f`, y la prueba esperaba `true`/`false`. Lo mismo hace `concat_ws`, usado en dos comprobaciones de `business_booking_links.sql` que todavía no habían corrido. Corrección en `3497e5b0`: cada valor lógico pasa por `::text`, que escribe `true`/`false`.
-- **Verificación en curso:** instantánea `d458be70b291af350b1cbe191425746546545484`, rama `verify/enlace-3497e5b0`, corrida `42910120596`, nivel `full`, lanzada a las 18:58 hora argentina sin ninguna otra en espera.
+- **Segunda verificación, corrida `42910120596`** (instantánea `d458be70b291af350b1cbe191425746546545484`, rama `verify/enlace-3497e5b0`, nivel `full`). **Pasó todo lo de este cambio:**
+  - la migración con su par de prueba;
+  - `business_booking_links.sql`;
+  - `run_business_slug_concurrency.sh` («two simultaneous practices with the same name got different addresses of their name»);
+  - la comparación exacta del archivo de tipos con el generado (`--check`, reproducible).
+
+  **Falló la cuarta prueba de navegador, `appointment-deposits.spec.ts`,** en la lista de **Señas**, que este cambio no toca. A 320 px, el aviso «Última revisión automática: hace 2 min.» quedaba con el número en un renglón y la unidad en el siguiente (regla `split-quantity`). El texto depende de cuánto tarda la prueba en llegar a esa pantalla: el 9 de noviembre pasó con otro tiempo.
+  - **Causa:** `formatElapsed` (`apps/web/src/lib/scheduling/deposits.ts`) separaba número y unidad con un espacio común.
+  - **Corrección:** un espacio irrompible en minutos, horas y días, como hace el resto de la app («24&nbsp;horas»). Se actualizaron las expectativas de `deposits.test.ts` y el texto fijo del modo de demostración. Las 58 pruebas de señas pasan.
 - **Próximo paso:**
-  1. Leer el resultado de la corrida `42910120596`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la tercera corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
