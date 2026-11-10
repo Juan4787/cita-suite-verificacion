@@ -1,0 +1,108 @@
+# Enlace de reserva con el nombre del consultorio (10 de noviembre de 2026)
+
+Plan, registro y traspaso de esta tarea, en un solo documento. El traspaso del final se actualiza mientras se trabaja.
+
+## 1. Pedido de Juan
+
+Literal, 10 de noviembre de 2026:
+
+> Quiero mejorar drasticamente la apariencia del link de reserva. por ejemplo, en lugar de https://app.cita-suite.com.ar/reservar/8b900b87-bcda-49b6-ad1a-6ff4e80b86dc que diga https://app.cita-suite.com.ar/reservar/consultorio-ramirez y aparezca por defecto en link limpio con el nombre del consultorio
+
+Y a continuación:
+
+> La idea es que el link limpio aparezca por defecto para todos los nuevos consultorios
+
+No incluye un pedido de publicar: la publicación se pide aparte.
+
+## 2. Diagnóstico
+
+- **Por qué el enlace mostraba el identificador.** La página de reserva ya aceptaba la dirección (`/reservar/<dirección>`), pero redirigía siempre a `/reservar/<identificador>`. La pantalla «Reserva online» y el bot de WhatsApp también armaban el enlace con el identificador. Lo cambió Juan el 11 de junio (commit `991f5aa3`, «Actualiza marca Cita Suite y enlaces publicos»). La documentación no registra el motivo, pero los datos lo explican: las direcciones de entonces se hacían con el correo del dueño.
+- **Direcciones en producción**, leídas el 10 de noviembre con una consulta de sólo lectura (nombre y dirección de los 25 consultorios):
+  - 19 tienen la dirección automática del alta propia: la parte del correo del dueño antes de la arroba y los primeros ocho caracteres de su cuenta. Ramírez tiene `cuentaprueba3-855fc174`. Mostrar esas direcciones habría empeorado el enlace y publicado parte de cada correo.
+  - Dos ya tienen la dirección de su nombre: `ricardo-consultorio` y `clinica-petrona`.
+  - Cuatro tienen una dirección elegida o escrita por alguien: `natalia-frutos` (Natalia, la única usuaria real), `duplicado-archivado`, `verif-verif_mtmj09f8` y `production-device-a36a381aeaca`.
+- **El alta propia** (`ensure_user_default_business`) sigue armando la dirección con el correo, y crea el consultorio con el nombre provisorio «Consultorio». El panel maestro (`create_business_with_owner`) ya usaba el nombre.
+- **Defectos encontrados en el camino:**
+  - La búsqueda por dirección distinguía mayúsculas y la caché no: `/reservar/Consultorio-Ramirez` funcionaba o no según qué se hubiera consultado antes.
+  - «Reserva online» y su subpantalla de webs leían `PUBLIC_SITE_URL` del entorno privado, donde SvelteKit nunca pone las variables `PUBLIC_`. Mostraban el dominio por el que se había abierto la app: entrando por `workers.dev`, un dominio no oficial.
+
+## 3. Decisiones, con su fundamento
+
+1. **La dirección se arma con el nombre** (`consultorio-ramirez`), con la misma regla en la base (`private.business_slug_from_text`) y en la app (`normalizeSlug`, en `apps/web/src/lib/booking/booking-link.ts`). Las dos comparten los mismos vectores de prueba.
+2. **Todo consultorio nuevo la tiene por defecto**, creado desde el panel maestro o por alta propia, y la dirección **sigue al nombre** (`businesses.slug_follows_name`). Si después cambia el nombre, cambia el enlace. Es imprescindible para el alta propia: el consultorio nace como «Consultorio» y el dueño le pone el nombre después.
+3. **Ningún enlace ya compartido deja de funcionar.** El enlace con el identificador redirige a la dirección actual, y cada dirección que un consultorio deja sigue llevando a él (`private.business_slug_aliases`). Además, ningún otro consultorio puede tomarla: un paciente con un enlace viejo nunca reserva en otro lado. Esto aplica la regla del plan de refactorización: «No invalidar enlaces compartidos ni reservas vigentes para uniformar una etiqueta».
+4. **Una dirección escrita a mano es una elección y se respeta:** deja de seguir al nombre. La pantalla «Datos del consultorio» la muestra; vaciar el campo vuelve a armarla con el nombre.
+5. **Lo que escriben directamente un operador o un dato de prueba no cambia nunca solo.** Los scripts de producción buscan y borran sus consultorios por dirección: si se la cambiara, dejarían datos sintéticos sin borrar. Por eso la columna vale `false` por defecto y sólo las dos funciones de alta la ponen en `true`.
+6. **Los consultorios existentes con dirección automática pasan al nombre**, del más antiguo al más nuevo, y quien ya tiene una dirección la conserva. Las elegidas no cambian: Natalia sigue con `natalia-frutos`.
+7. **La base no rechaza una dirección con forma de identificador escrita explícitamente.** 48 archivos de prueba usan el propio identificador como dirección, y el enlace lo resuelve al mismo consultorio. Esa validación queda en la pantalla y en el cálculo automático.
+8. **Redirección temporal (302), no permanente**: la dirección sigue al nombre, así que el destino de un identificador o de una dirección vieja puede cambiar.
+9. **La carga de la página compara el parámetro de la ruta, nunca `url.pathname`.** SvelteKit vuelve a correr una carga que lee la dirección completa ante cualquier cambio, incluido elegir un horario. Esa optimización está documentada en el mismo archivo; hay una prueba que falla si se lee.
+
+## 4. Implementación
+
+### Base de datos: `supabase/migrations/20261110010000_business_booking_links.sql`
+
+- Columna `public.businesses.slug_follows_name` (por defecto `false`).
+- Tabla `private.business_slug_aliases` (dirección anterior → consultorio, se borra con el consultorio). Sin ningún permiso para los roles de la API.
+- `private.business_slug_from_text`: la dirección que da un nombre.
+- `private.available_business_slug`: la primera dirección libre (base, base-2, base-3…). Libre significa que ningún otro consultorio la usa ni la usó, y que no tiene forma de identificador. Toma un bloqueo por dirección, para que dos altas simultáneas no elijan la misma.
+- Disparadores `businesses_assign_slug` (antes) y `businesses_keep_previous_slug` (después), los dos sobre `name, slug, slug_follows_name`. Si el segundo escuchara sólo `slug`, no se enteraría de la dirección que el primero cambia cuando sólo cambia el nombre.
+- `public.resolve_public_business_slug(text)`: el consultorio que nombra una dirección, sea la actual, una anterior o la actual escrita con mayúsculas, acentos o espacios. Sólo la llama el servidor (`service_role`).
+- Redefinición de `ensure_user_default_business` y `create_business_with_owner`: sólo cambia cómo se elige la dirección. La primera conserva la ruta de búsqueda endurecida el 16 de octubre (`public, auth, pg_temp`); copiarla tal cual de julio la habría deshecho. El texto se generó copiando las versiones vigentes y reemplazando sólo esos fragmentos. Los diffs muestran únicamente esos cambios.
+- Paso de datos para los consultorios existentes (punto 6 de las decisiones).
+
+### App
+
+- `apps/web/src/lib/booking/booking-link.ts`: `normalizeSlug`, `publicBookingReference` y `publicBookingPath`. `business.ts` reexporta `normalizeSlug`.
+- `public-booking.ts`: `getPublicBusinessBySlug` lee primero la dirección exacta, en una sola consulta como antes. Sólo si no la encuentra pregunta a `resolve_public_business_slug`.
+- `public-booking-page.ts`: redirige a la dirección actual conservando la selección. El envío de la reserva sin integración usa la misma búsqueda.
+- `messaging.ts`: el bot de WhatsApp envía el enlace con la dirección.
+- «Reserva online» (`reserva-online/+page.svelte` y `+page.server.ts`): enlace con la dirección, dominio oficial (`getPublicSiteUrl`) y vínculo «Cambiar la dirección del enlace». La subpantalla de webs usa también el dominio oficial.
+- «Datos del consultorio» (`negocio/+page.svelte` y `+page.server.ts`): sección «Enlace de reserva» con la dirección completa a la vista mientras se escribe. El campo vacío significa «armarla con el nombre». Mantiene la regla de la prueba de humo: ningún vínculo a `/reservar/` en esa pantalla.
+- `packages/shared/src/database.types.ts`: la columna y la función nuevas, con el formato del generador.
+
+## 5. Compatibilidad y publicación
+
+- La migración se aplica antes que la app. **La app que hoy está en producción funciona con el esquema nuevo:** sus enlaces usan el identificador, «Datos del consultorio» devuelve la dirección que muestra y las dos funciones de alta conservan su firma. Lo único que deja de abrir en esa versión es una dirección vieja que la migración reemplazó (por ejemplo `cuentaprueba3-855fc174`, que figura en enlaces «reservar de nuevo» de correos ya enviados), hasta que se instala la app nueva, que sigue las direcciones anteriores.
+- Si hubiera que volver a la versión anterior de la app (`57358b08-92ac-4218-afc8-396f3a89466e`) después de publicar, valdría lo mismo: funciona, salvo esas direcciones viejas.
+- **Resultado esperado en producción**, calculado con la regla sobre los datos leídos el 10 de noviembre. Se comprueba después de publicar:
+  - Ramírez pasa a `consultorio-ramirez`.
+  - Otros con nombre: `consultorio-x`, `consultorio-matorelo`, `consultorio-gimenez`, `consultorio-jazmin` y `consultorio-madara`.
+  - Los 13 que se llaman sólo «Consultorio» pasan a `consultorio`, `consultorio-2`… `consultorio-13`, del más antiguo al más nuevo.
+  - No cambian `ricardo-consultorio`, `clinica-petrona`, `natalia-frutos`, `duplicado-archivado`, `verif-verif_mtmj09f8` ni `production-device-a36a381aeaca`.
+
+## 6. Pruebas
+
+- **Base de datos**, sólo en GitHub:
+  - `supabase/tests/business_booking_links.sql`, 17 comprobaciones: normalización, altas por las dos vías, cambio de nombre bajo la seguridad por fila del dueño, direcciones anteriores, protección contra tomar una ajena, permisos y columnas de los disparadores.
+  - Par de migración `supabase/tests/migrations/20261110010000_business_booking_links.sql.before.sql` / `.after.sql`: las formas de dirección que hay en producción, incluidos casos adversos (un sufijo de 12 caracteres que no es el formato viejo, un dueño que cambió de correo y una dirección del nombre que ya tiene un consultorio más nuevo).
+  - `supabase/tests/run_business_slug_concurrency.sh`: dos altas simultáneas con el mismo nombre.
+- **Unitarias**, locales:
+  - `booking-link.test.ts`: los vectores compartidos y el enlace.
+  - `public-booking.test.ts`: seis casos de la búsqueda, con el cliente real y respuestas HTTP simuladas.
+  - `public-booking-page.test.ts`: la redirección y la prueba adversa de `url.pathname`.
+  - `messaging.test.ts`: el enlace del bot.
+  - `practice-settings.server.test.ts`: el guardado y la carga.
+- **Pruebas de las pruebas:** con tres defectos introducidos a propósito, cada prueba nueva falla (comparar `url.pathname`, volver a redirigir al identificador y quitar la búsqueda de direcciones anteriores). El código restaurado quedó idéntico.
+
+## 7. Traspaso: punto exacto
+
+Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
+
+- **Hecho:** la migración, sus tres archivos de prueba, el módulo `booking-link.ts` con su prueba, los cambios de app y de tipos del apartado 4, la herramienta de capacidad (lee la página por la dirección) y los textos vigentes que decían que el enlace usaba el identificador (`docs/architecture/capacidad.md` y `docs/architecture/clave-de-servicio.md`).
+- **Verificado en esta computadora:**
+  - `svelte-check` de toda la app: 0 errores y 0 advertencias en 1.571 archivos.
+  - Suite unitaria completa de a un proceso: 245 archivos y 2.176 pruebas. Pruebas de componentes: 44 archivos y 356 pruebas.
+  - Guardias de `scripts/lib`: 196 pruebas.
+  - Dependencias entre módulos: sin violaciones. Tipos del paquete compartido y del programador: sin errores.
+  - Cada prueba nueva falla con su defecto introducido a propósito (apartado 6).
+- **Recorrido visual** con la app en modo de demostración aislado (sin base real), con un script desechable de Playwright. «Datos del consultorio» en Chromium, Firefox y WebKit, claro y oscuro, a 320, 390, 768 y 1280 px: 56 comprobaciones por motor, sin fallas. Comprueba la vista previa inicial, que siga al nombre, la dirección escrita, el texto que la explica, que no haya desborde horizontal ni con una dirección de 120 caracteres, y que no haya vínculos a `/reservar/` en esa pantalla. Las capturas quedaron en la carpeta temporal de la sesión.
+- **«Reserva online» no se pudo recorrer en la demostración:** responde 500, también con la versión publicada (se probó reponiendo esos archivos y restaurándolos idénticos). Es una limitación previa del modo de demostración, anotada en los pendientes. La cubren las pruebas de navegador de GitHub contra una base real (`odonto.smoke`, `theme-modes` y `resolutions`).
+- **Próximo paso:**
+  1. Commit en `main` con `docs/ESTADO-VIGENTE.md` actualizado (código distinto de producción).
+  2. Subir a GitHub y verificar en el repositorio auxiliar: base de datos y navegador (`node scripts/prepare-ci-snapshot.mjs`, y después `git push github-secundaria:Juan4787/cita-suite-verificacion.git <instantánea>:refs/heads/verify/<nombre>-<commit8>`). Lanzar de a una corrida, sin ninguna en espera.
+  3. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
+- **Comandos para retomar:**
+  - `node scripts/check-repo-sync.mjs`.
+  - `cd apps/web && npx vitest run <archivo> --maxWorkers=1 --no-file-parallelism`.
+  - La migración ya es la fuente. El script que la generó copiando las dos funciones vigentes quedó en la carpeta temporal de la sesión, sólo como evidencia.

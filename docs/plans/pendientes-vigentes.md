@@ -170,6 +170,8 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
 - **Entorno de prueba, `wrangler dev`:** `ProxyWorker.js` compara la dirección completa con una que sólo tiene la raíz. Un POST que pierde su conexión recibe un 503, y un GET queda en una cola que sólo avanza con el próximo pedido (medido: un módulo a los 36 s y un documento a los 63 s). Desde el 9 de noviembre el arnés le manda un pedido liviano cada 2 s, que procesa esa cola a tiempo, y `pastDevProxy` repite sólo lo que no llegó a la app o es idempotente por contrato. En producción ese proxy no existe.
 - **Entorno de prueba, WebKit, cuenta invitada:** `confirmInvitedSignup` (`e2e/roles-agenda-regression.spec.ts`) abre el enlace de confirmación mientras «Revisá tu correo» todavía carga sus módulos. WebKit recarga esa página y la navegación de la prueba se interrumpe. Pasó una vez, en la corrida 42415352456 del 7 de noviembre, y la repetición aprobó. Es el límite de Safari y SvelteKit de más arriba ([registro del modo claro, E10](registro-modo-claro-20261102.md)). Desde el 9 de noviembre (`4dfc9f66`) la prueba acepta sólo esa interrupción y conserva el error original ante cualquier otra falla; si la cuenta quedó confirmada lo decide Auth. Con ese cambio aprobaron las corridas de WebKit 42704795637 y 42716382740.
 
+- **Modo de demostración, «Reserva online»:** responde 500, también en la versión publicada: esa pantalla no contempla la demostración. No afecta a producción; la cubren las pruebas de navegador contra una base real ([enlace de reserva](enlace-de-reserva-20261110.md#7-traspaso-punto-exacto)).
+
 ## 6. Hecho (para no repetirlo)
 
 ### 2 de noviembre: modo claro (plan `modo-claro-20261102.md`; detalle en su registro)
@@ -231,6 +233,8 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
 - Hallazgo de la revisión cerrado sin cambios: la retención diaria del historial de tareas corrió de forma natural el 31 de octubre a las 05:37 UTC (`DELETE 4986`).
 
 ## 7. Trabajo en curso
+
+**10 de noviembre, enlace de reserva con el nombre del consultorio** ([plan, registro y traspaso](enlace-de-reserva-20261110.md)). Implementado y probado; falta la verificación en GitHub. **Publicarlo se pide aparte:** incluye la migración `20261110010000`, que cambia en producción las direcciones automáticas de los consultorios (Ramírez pasa a `consultorio-ramirez`; Natalia no cambia). Después de publicar, comprobar las direcciones resultantes contra el apartado 5 del plan.
 
 **9 de noviembre, correos que no se responden y remitente de Ramírez** ([12.35](propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)). **Publicado** el 9 de noviembre a las 22:48 UTC, con la migración 166: los correos no reciben respuestas y Consultorio Ramirez envía desde `turnos@ramirez.cita-suite.com.ar`. **También publicado**, aparte, a las 00:03 UTC del 10 de noviembre: el título de pestaña con el nombre del consultorio en las dos páginas del paciente que todavía decían «Cita Suite», comprobado en producción en los tres navegadores. No queda nada de este pedido sin publicar.
 

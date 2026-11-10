@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 9 de noviembre de 2026, 21:19 hora argentina, con la publicación a las 21:03 de los títulos de pestaña con el nombre del consultorio, que Juan aprobó como publicación aparte («2 si») ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)). Antes, ese mismo día a las 19:48, los correos que no se responden y la migración 166, por pedido de Juan («cuando termine publicalo»), y el remitente de Consultorio Ramirez. Antes, el 8 de noviembre a las 04:50, la corrección del selector de modo de color, por pedido de Juan («te dije que los subas, osea publicalo»). Causa, corrección, verificación y publicación en el [registro del modo claro](plans/registro-modo-claro-20261102.md), apartado E10. Antes, el 7 de noviembre a las 08:10, se publicaron P1, P2 y P3 con la migración 165, por pedido de Juan de ese día ([plan 12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106)); seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). [Plan canónico y checkpoint](plans/plan-integral-avisos-20261105.md).
+Última actualización: 10 de noviembre de 2026, 18:55 hora argentina: el enlace de reserva con el nombre del consultorio quedó en `main` sin publicar, con la migración `20261110010000` ([plan, registro y traspaso](plans/enlace-de-reserva-20261110.md); código distinto de producción, abajo). Antes, el 9 de noviembre a las 21:19, se registró la publicación a las 21:03 de los títulos de pestaña con el nombre del consultorio, que Juan aprobó como publicación aparte («2 si») ([plan 12.35](plans/propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)). Antes, ese mismo día a las 19:48, los correos que no se responden y la migración 166, por pedido de Juan («cuando termine publicalo»), y el remitente de Consultorio Ramirez. Antes, el 8 de noviembre a las 04:50, la corrección del selector de modo de color, por pedido de Juan («te dije que los subas, osea publicalo»). Causa, corrección, verificación y publicación en el [registro del modo claro](plans/registro-modo-claro-20261102.md), apartado E10. Antes, el 7 de noviembre a las 08:10, se publicaron P1, P2 y P3 con la migración 165, por pedido de Juan de ese día ([plan 12.34](plans/propuesta-senas-avisos-natalia.md#reanudacion-p1-p2-p3-20261106)); seguimiento en [tareas posteriores a E](plans/tareas-posteriores-a-e-20261103.md). [Plan canónico y checkpoint](plans/plan-integral-avisos-20261105.md).
 
 ## Datos verificables
 
@@ -38,9 +38,33 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+A	apps/web/src/lib/booking/booking-link.test.ts
+A	apps/web/src/lib/booking/booking-link.ts
+M	apps/web/src/lib/server/access/public/business.ts
+M	apps/web/src/lib/server/integrations/public/messaging.test.ts
+M	apps/web/src/lib/server/integrations/public/messaging.ts
+M	apps/web/src/lib/server/scheduling/public/public-booking-page.test.ts
+M	apps/web/src/lib/server/scheduling/public/public-booking-page.ts
+M	apps/web/src/lib/server/scheduling/public/public-booking.test.ts
+M	apps/web/src/lib/server/scheduling/public/public-booking.ts
+M	apps/web/src/routes/odonto/configuracion/negocio/+page.server.ts
+M	apps/web/src/routes/odonto/configuracion/negocio/+page.svelte
+M	apps/web/src/routes/odonto/configuracion/negocio/practice-settings.server.test.ts
+M	apps/web/src/routes/odonto/configuracion/reserva-online/+page.server.ts
+M	apps/web/src/routes/odonto/configuracion/reserva-online/+page.svelte
+M	apps/web/src/routes/odonto/configuracion/reserva-online/webs/+page.server.ts
+M	packages/shared/src/database.types.ts
+M	scripts/lib/capacity-load.mjs
+M	scripts/lib/capacity-load.test.mjs
+M	scripts/run-campaign-capacity.mjs
+A	supabase/migrations/20261110010000_business_booking_links.sql
+A	supabase/tests/business_booking_links.sql
+A	supabase/tests/migrations/20261110010000_business_booking_links.sql.after.sql
+A	supabase/tests/migrations/20261110010000_business_booking_links.sql.before.sql
+A	supabase/tests/run_business_slug_concurrency.sh
 ```
 
-Hoy la lista está vacía: el código de `main` es el publicado el 9 de noviembre a las 21:03 hora argentina.
+Hoy la lista es el enlace de reserva con el nombre del consultorio, **sin publicar**: la dirección sale del nombre y lo sigue, el identificador y las direcciones anteriores redirigen a la actual, y la migración `20261110010000` cambia en producción las direcciones automáticas (Ramírez pasa a `consultorio-ramirez`; Natalia no cambia). Producción sigue con las 166 migraciones. Publicarlo se pide aparte: [plan, registro y traspaso](plans/enlace-de-reserva-20261110.md). El resto del código de `main` es el publicado el 9 de noviembre a las 21:03 hora argentina.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
