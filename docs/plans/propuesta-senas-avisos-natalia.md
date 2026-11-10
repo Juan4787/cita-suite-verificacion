@@ -1450,7 +1450,7 @@ Ante la explicación de que las respuestas de los pacientes necesitaban una casi
 - **Remitente de Ramírez, autorizado y hecho el 9 de noviembre.** Juan eligió el nombre («si ese») y autorizó las tres cosas: «si autorizo». Después pidió publicar: «cuando termine publicalo». Quedaron:
   - `ramirez.cita-suite.com.ar` agregado en Zoho a `agent_1` y verificado. Se rechazó la carga automática de DNS que ofrecía Zoho, porque le habría dado acceso a Cloudflare;
   - en Cloudflare, el CNAME `bounce-zem.ramirez` hacia `cluster89.zeptomail.com` y el TXT `913208._domainkey.ramirez`, los dos sin proxy, comprobados por DNS público e idénticos a los de Zoho;
-  - en producción, el remitente `turnos@ramirez.cita-suite.com.ar`, verificado y sin correo de respuesta. Producción no le permite enviar hasta publicar la versión que no exige ese correo.
+  - en producción, el remitente `turnos@ramirez.cita-suite.com.ar`, verificado y sin correo de respuesta. Producción no le permitió enviar hasta publicar la versión que no exige ese correo.
 - **Correo del único paciente de un turno futuro de Ramírez** que no es la casilla de pruebas: Juan confirmó que es suyo, «es mio». Con eso se puede publicar.
 - **Limpieza de marca de las páginas del paciente.** Juan, sobre las tres propuestas (1: ícono de pestaña; 2: título de dos páginas; 3: propiedades del PDF):
 
@@ -1458,4 +1458,5 @@ Ante la explicación de que las respuestas de los pacientes necesitaban una casi
 
   Se hace sólo la 2: la página de información para la consulta y la del turno actualizado nombran al consultorio en la pestaña, en lugar de «Cita Suite». El ícono y el PDF quedan como están. Se publica aparte, después de la versión del correo sin respuesta.
 - **Publicado el 9 de noviembre a las 22:48 UTC** el correo sin respuesta, con la migración 166, después de verificar la revisión exacta en los tres navegadores y SQL. Detalle en la [guía de publicación](../architecture/publicacion-y-reversion.md).
+- **Publicados el 10 de noviembre a las 00:03 UTC**, las 21:03 del 9 en hora argentina, los títulos de pestaña: sólo la app, después de verificar la revisión exacta en los tres navegadores y SQL. En producción, con un turno sintético de Ramírez ya cancelado, las tres páginas del enlace del paciente nombran al consultorio en la pestaña. El comprobante de ese turno fue el primer correo real de Ramírez y quedó entregado a la casilla de pruebas. Detalle en la [guía de publicación](../architecture/publicacion-y-reversion.md).
 
