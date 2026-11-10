@@ -115,8 +115,9 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   **Falló la cuarta prueba de navegador, `appointment-deposits.spec.ts`,** en la lista de **Señas**, que este cambio no toca. A 320 px, el aviso «Última revisión automática: hace 2 min.» quedaba con el número en un renglón y la unidad en el siguiente (regla `split-quantity`). El texto depende de cuánto tarda la prueba en llegar a esa pantalla: el 9 de noviembre pasó con otro tiempo.
   - **Causa:** `formatElapsed` (`apps/web/src/lib/scheduling/deposits.ts`) separaba número y unidad con un espacio común.
   - **Corrección:** un espacio irrompible en minutos, horas y días, como hace el resto de la app («24&nbsp;horas»). Se actualizaron las expectativas de `deposits.test.ts` y el texto fijo del modo de demostración. Las 58 pruebas de señas pasan.
+- **Tercera verificación, en curso:** instantánea `4e43d61c7de6d8a790faa1890acdec5b65e48d9c` de `4d77ae70`, rama `verify/enlace-4d77ae70`, corrida `42912585860`, nivel `full`, lanzada a las 19:13 hora argentina sin ninguna otra en espera.
 - **Próximo paso:**
-  1. Leer el resultado de la tercera corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la corrida `42912585860`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
