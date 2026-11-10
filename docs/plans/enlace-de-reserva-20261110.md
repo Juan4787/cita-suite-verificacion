@@ -120,8 +120,9 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - **Corrección:** un `<wbr />` después de «/reservar/» y letra `text-sm` en teléfonos (`sm:text-base` desde 640 px). Así `app.cita-suite.com.ar/reservar/` entra en un renglón a 320 px y la dirección baja entera al siguiente. Se quitó `break-words`, que repetía la regla global.
   - **Comprobación local** con la demostración aislada y el dominio real en los enlaces (`PUBLIC_SITE_URL=https://app.cita-suite.com.ar`), con la misma regla de palabras partidas que el ayudante de las pruebas (`e2e/helpers/layout-usability.ts`). Ocho direcciones (la vacía, `booking-e2e-isolated`, `consultorio-ramirez`, `clinica-petrona`, `natalia-frutos`, `odontologia`, `consultorio-13` y `turnos-dra-gomez`) en seis anchos (320, 360, 375, 390, 414 y 768): 48 combinaciones por motor, sin fallas en Chromium, Firefox ni WebKit.
   - **Prueba de la prueba:** sin el `<wbr />`, la misma medición encuentra 5 fallas a 320 px en Chromium, entre ellas «booking», la de GitHub. Restaurado idéntico.
+- **Cuarta verificación, en curso:** instantánea `61f8e20dccc587d5cd9542dc937f6c31121fa823` de `ab59f865`, rama `verify/enlace-ab59f865`, corrida `42916668842`, nivel `full`, lanzada a las 19:40 hora argentina sin ninguna otra en espera.
 - **Próximo paso:**
-  1. Leer el resultado de la cuarta corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la corrida `42916668842`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
