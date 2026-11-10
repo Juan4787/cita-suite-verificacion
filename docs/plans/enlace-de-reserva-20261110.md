@@ -128,8 +128,9 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - **Evidencia:** captura recuperada del registro: la agenda, con el menú de la cuenta cerrado.
   - **Causa:** la misma carrera que en `staff-management`. La prueba comprueba lo que ya trae el HTML del servidor y pulsa la tecla antes de que cargue el JavaScript. Ese botón no se deshabilita hasta entonces, a diferencia de «+ Nuevo turno», así que la pulsación se pierde.
   - **Corrección en las pruebas:** espera de red quieta en las cuatro entradas del archivo que interactúan enseguida: las dos de la prueba que falló (computadora y teléfono), y la entrada y la recarga final de la prueba siguiente («the selector always shows…»), que hacía clic en el mismo botón. Las otras pruebas de ese archivo ya esperaban la red quieta.
+- **Sexta verificación, en curso:** instantánea `0548687ef1ca526f0901d371ea9bbc97027a18c7` de `2021b30b`, rama `verify/enlace-2021b30b`, corrida `42925043007`, nivel `full`, lanzada a las 20:38 hora argentina sin ninguna otra en espera.
 - **Próximo paso:**
-  1. Leer el resultado de la sexta corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la corrida `42925043007`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
