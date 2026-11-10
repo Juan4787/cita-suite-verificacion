@@ -670,6 +670,7 @@ El primer paquete, 42413689541, lo canceló GitHub al lanzar `fast`: los dos flu
   - la página final es la misma «Revisá tu correo», con el contador de reenvío recién empezado.
 - **No depende de este cambio:** esa página no tiene el selector. La misma prueba aprobó en Chromium y Firefox con este paquete, en WebKit con la versión publicada (42362424031) y en la repetición.
 - **Defecto del arnés:** `confirmInvitedSignup` descarta el error original de `page.goto`. Queda en pendientes, con su corrección: repetir esa navegación como en las otras dos pruebas y conservar el error.
+  - **Seguimiento, 9 de noviembre:** se corrigió de otra forma en `4dfc9f66`. La prueba acepta sólo la interrupción de esa navegación, conserva el error original ante cualquier otra falla, y la confirmación de la cuenta la decide Auth. Detalle en [pendientes](pendientes-vigentes.md), sección 5.
 
 ### Publicación
 
