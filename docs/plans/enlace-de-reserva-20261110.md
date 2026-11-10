@@ -70,6 +70,12 @@ No incluye un pedido de publicar: la publicación se pide aparte.
   - Otros con nombre: `consultorio-x`, `consultorio-matorelo`, `consultorio-gimenez`, `consultorio-jazmin` y `consultorio-madara`.
   - Los 13 que se llaman sólo «Consultorio» pasan a `consultorio`, `consultorio-2`… `consultorio-13`, del más antiguo al más nuevo.
   - No cambian `ricardo-consultorio`, `clinica-petrona`, `natalia-frutos`, `duplicado-archivado`, `verif-verif_mtmj09f8` ni `production-device-a36a381aeaca`.
+- **Regla comprobada contra los datos reales** el 10 de noviembre a las 19:05, con una lectura de sólo consulta que calcula, por consultorio, qué condición de la migración lo reconoce. No devuelve correos y no modifica nada.
+  - Los 19 con dirección hecha del correo cumplen dos condiciones a la vez: la fórmula del alta propia con el correo actual del dueño, y los ocho caracteres de la cuenta de un miembro.
+  - `ricardo-consultorio` y `clinica-petrona` cumplen la del nombre: siguen al nombre sin cambiar.
+  - Los cuatro elegidos o de prueba no cumplen ninguna: no cambian.
+  - La normalización en la base de producción da lo mismo que en la app, por ejemplo «Consultorio de demostración» → `consultorio-de-demostracion`.
+  - El más antiguo de los que se llaman sólo «Consultorio» se creó el 17 de mayo: recibe `consultorio`.
 
 ## 6. Pruebas
 
@@ -98,10 +104,11 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - Cada prueba nueva falla con su defecto introducido a propósito (apartado 6).
 - **Recorrido visual** con la app en modo de demostración aislado (sin base real), con un script desechable de Playwright. «Datos del consultorio» en Chromium, Firefox y WebKit, claro y oscuro, a 320, 390, 768 y 1280 px: 56 comprobaciones por motor, sin fallas. Comprueba la vista previa inicial, que siga al nombre, la dirección escrita, el texto que la explica, que no haya desborde horizontal ni con una dirección de 120 caracteres, y que no haya vínculos a `/reservar/` en esa pantalla. Las capturas quedaron en la carpeta temporal de la sesión.
 - **«Reserva online» no se pudo recorrer en la demostración:** responde 500, también con la versión publicada (se probó reponiendo esos archivos y restaurándolos idénticos). Es una limitación previa del modo de demostración, anotada en los pendientes. La cubren las pruebas de navegador de GitHub contra una base real (`odonto.smoke`, `theme-modes` y `resolutions`).
+- **Commit y GitHub:** `c295f92a` en `main`, subido a GitHub, con `docs/ESTADO-VIGENTE.md` actualizado. `node scripts/check-repo-sync.mjs` aprobó a las 18:47.
+- **Verificación en curso:** instantánea `78fd13e6809506b179a1fbe7d1bc9a1f5c8297e9` en la rama `verify/enlace-c295f92a` del repositorio auxiliar, corrida `42908547130`, nivel `full`, lanzada a las 18:48 hora argentina sin ninguna otra en espera.
 - **Próximo paso:**
-  1. Commit en `main` con `docs/ESTADO-VIGENTE.md` actualizado (código distinto de producción).
-  2. Subir a GitHub y verificar en el repositorio auxiliar: base de datos y navegador (`node scripts/prepare-ci-snapshot.mjs`, y después `git push github-secundaria:Juan4787/cita-suite-verificacion.git <instantánea>:refs/heads/verify/<nombre>-<commit8>`). Lanzar de a una corrida, sin ninguna en espera.
-  3. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
+  1. Leer el resultado de la corrida `42908547130`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
   - `cd apps/web && npx vitest run <archivo> --maxWorkers=1 --no-file-parallelism`.
