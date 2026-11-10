@@ -39,6 +39,7 @@ El chequeo compara esta lista con `git diff --name-status <produccion_revision> 
 
 ```codigo-distinto-de-produccion
 M	apps/web/e2e/staff-management.spec.ts
+M	apps/web/e2e/theme-modes.spec.ts
 A	apps/web/src/lib/booking/booking-link.test.ts
 A	apps/web/src/lib/booking/booking-link.ts
 M	apps/web/src/lib/scheduling/deposits.test.ts
@@ -68,7 +69,7 @@ A	supabase/tests/migrations/20261110010000_business_booking_links.sql.before.sql
 A	supabase/tests/run_business_slug_concurrency.sh
 ```
 
-Hoy la lista es el enlace de reserva con el nombre del consultorio, **sin publicar**, una corrección de la lista de señas que encontró su verificación (el tiempo transcurrido, «hace 2 min.», se partía entre el número y la unidad a 320 px) y la espera que faltaba en la prueba `staff-management` después de recargar: la dirección sale del nombre y lo sigue, el identificador y las direcciones anteriores redirigen a la actual, y la migración `20261110010000` cambia en producción las direcciones automáticas (Ramírez pasa a `consultorio-ramirez`; Natalia no cambia). Producción sigue con las 166 migraciones. Publicarlo se pide aparte: [plan, registro y traspaso](plans/enlace-de-reserva-20261110.md). El resto del código de `main` es el publicado el 9 de noviembre a las 21:03 hora argentina.
+Hoy la lista es el enlace de reserva con el nombre del consultorio, **sin publicar**, una corrección de la lista de señas que encontró su verificación (el tiempo transcurrido, «hace 2 min.», se partía entre el número y la unidad a 320 px) y las esperas que faltaban en las pruebas `staff-management` y `theme-modes` antes de interactuar con una página recién cargada: la dirección sale del nombre y lo sigue, el identificador y las direcciones anteriores redirigen a la actual, y la migración `20261110010000` cambia en producción las direcciones automáticas (Ramírez pasa a `consultorio-ramirez`; Natalia no cambia). Producción sigue con las 166 migraciones. Publicarlo se pide aparte: [plan, registro y traspaso](plans/enlace-de-reserva-20261110.md). El resto del código de `main` es el publicado el 9 de noviembre a las 21:03 hora argentina.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
