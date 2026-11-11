@@ -177,6 +177,10 @@ Se siguió la secuencia de abajo, un paso por vez. Antes se comprobó que el pue
   - «Datos del consultorio» muestra `app.cita-suite.com.ar/reservar/consultorio-ramirez`, con el campo vacío porque la dirección sigue al nombre;
   - sin desborde horizontal en ningún caso. A 390 px la vista previa corta la dirección en su guion («consultorio-» / «ramirez»), un corte que las reglas de diseño aceptan.
 
+**Verificación posterior en los otros motores**, sobre el paquete publicado, como en las publicaciones anteriores:
+- **Firefox, corrida 42943383010: 81 de 82.** Falló `reception-email.spec.ts`, que no toca este cambio. Todas sus comprobaciones funcionales pasaron, pero al final quedaron 4 errores «error loading dynamically imported module» sin un pedido cancelado que los emparejara. La prueba abre una ventana aparte y la hace navegar al guardar; Firefox puede abandonar la carga de módulos en ese momento sin informar el pedido como cancelado. **Repetida sola, corrida 42947201668: aprobada.** Queda en los pendientes como intermitencia de esa prueba.
+- **WebKit, en curso:** corrida 42947613261.
+
 ### Secuencia de publicación (ejecutada)
 
 Es la secuencia de la etapa E ([guía](../architecture/publicacion-y-reversion.md#e--publicación-y-recuperación-compatible-5-de-noviembre)), adaptada. Un paso por vez, leyendo el resultado antes del siguiente. **Precondición:** desde esta máquina tiene que responder el puerto 5432 de la base; con la VPN encendida no responde.
