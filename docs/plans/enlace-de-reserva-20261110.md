@@ -148,7 +148,24 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - las 82 pruebas de navegador y las dos reservas directas de Natalia (computadora y teléfono);
   - las 3 pruebas de la demostración y la medición de la web de Natalia contra su línea de base.
 - **Próximo paso:** el paquete de la app sobre la misma instantánea (`staging-operations.yml`, `operation=artifact`) y la suite de navegador sobre ese paquete (`level=browser`, `browser_grep=.`, `artifact_run=<corrida del paquete>`), como pide el procedimiento de publicación. **Publicar se pide aparte a Juan.** Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
-  2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
+- **Arreglos previos que encontró la verificación completa, fuera del enlace,** en el mismo `main`:
+  - el tiempo transcurrido de la lista de señas, que se partía a 320 px;
+  - las esperas de carga que faltaban en `staff-management` y `theme-modes`;
+  - el correo que faltaba en la reserva directa de Natalia;
+  - la gestión del turno de la prueba de la demostración.
+
+  Los tres últimos venían desactualizados desde la etapa E: esos pasos sólo corren en el nivel `full`.
+- **Publicación en producción, cuando Juan la autorice,** en el orden de la [guía](../architecture/publicacion-y-reversion.md#e--publicación-y-recuperación-compatible-5-de-noviembre), un paso por vez:
+  1. `node scripts/rehearse-production-migrations.mjs`;
+  2. `node scripts/backup-production.mjs`;
+  3. `deploy-production-workers.mjs scheduler-without-crons`;
+  4. `apply-production-migrations.mjs <respaldo>`, sólo la 167;
+  5. `deploy-production-workers.mjs app <paquete>` y `verify-production-release.mjs <paquete>`;
+  6. `deploy-production-workers.mjs scheduler`.
+
+  Después:
+  - comprobar las direcciones contra el apartado 5: Ramírez en `consultorio-ramirez`, `/reservar/<identificador>` redirigiendo y Natalia en `natalia-frutos`;
+  - en el mismo paso, la instantánea entra a `main` (`git merge -s ours --no-ff`), se actualiza `docs/ESTADO-VIGENTE.md`, se sube y se corre `node scripts/check-repo-sync.mjs`.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
   - `cd apps/web && npx vitest run <archivo> --maxWorkers=1 --no-file-parallelism`.
