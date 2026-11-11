@@ -135,9 +135,13 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - **Causa, previa a este cambio:** desde la etapa E (6 de noviembre) la reserva pública pide el correo por defecto, y `qa-natalia-direct-booking.mjs` nunca lo completa.
   - **Por qué nadie lo vio:** ese script sólo corre en los niveles `full` y `release`, no en el nivel `browser` con selección, que es el que usa el procedimiento de publicación vigente. Ninguna de las últimas 120 corridas exitosas fue del nivel `full`.
   - **Corrección:** el script completa el correo con `paciente-prueba-<perfil>@example.test`, un dominio reservado que nunca recibe correo. La demostración del navegador y la medición de Natalia, los pasos que siguen, no envían reservas.
-- **Octava verificación, en curso:** instantánea `579389d25b37cdd2b458c953e5581ab38edbd0a9` de `1b23eb86`, rama `verify/enlace-1b23eb86`, corrida `42932704121`, nivel `full`, lanzada a las 21:36 hora argentina sin ninguna otra en espera.
+- **Octava verificación, corrida `42932704121`** (instantánea `579389d25b37cdd2b458c953e5581ab38edbd0a9` de `1b23eb86`, rama `verify/enlace-1b23eb86`, nivel `full`). **Pasó toda la etapa de base, autenticación, almacenamiento y navegador:** las 82 pruebas y las dos reservas directas de Natalia (computadora y teléfono). **Falló el paso siguiente, `demo-browser`,** en `odonto.smoke.spec.ts` («muestra reserva pública, turno por token…»): esperaba «Necesito reprogramar» en la página del turno.
+  - **Causa, previa a este cambio:** la etapa E (commit `98a48c8e`, 3 de noviembre) reemplazó ese pedido por la reprogramación autónoma. Hoy la página muestra «Gestionar mi turno» con «Confirmo que voy» y los vínculos «Reprogramar turno» y «Cancelar turno». La prueba seguía esperando el texto viejo y «Cancelar turno» como sección plegable. Como el paso sólo corre en el nivel `full`, nadie lo vio.
+  - **Corrección:** la prueba comprueba los dos vínculos y sus destinos (`?accion=reprogramar` y `?accion=cancelar`), los mismos a los que redirigen los alias que la misma prueba verifica después.
+  - **Comprobación local:** las tres pruebas de la demostración (`--grep 'Reserva pública - modo demo'`), contra la demostración aislada de esta computadora: 3 de 3 aprobadas.
+  - **Lo que no se pudo adelantar:** el paso siguiente, `natalia-performance` (`measure-natalia-baseline.mjs`), se niega a correr fuera de GitHub. Este cambio no toca la web de Natalia.
 - **Próximo paso:**
-  1. Leer el resultado de la corrida `42932704121`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la novena corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
