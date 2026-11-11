@@ -140,8 +140,9 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - **Corrección:** la prueba comprueba los dos vínculos y sus destinos (`?accion=reprogramar` y `?accion=cancelar`), los mismos a los que redirigen los alias que la misma prueba verifica después.
   - **Comprobación local:** las tres pruebas de la demostración (`--grep 'Reserva pública - modo demo'`), contra la demostración aislada de esta computadora: 3 de 3 aprobadas.
   - **Lo que no se pudo adelantar:** el paso siguiente, `natalia-performance` (`measure-natalia-baseline.mjs`), se niega a correr fuera de GitHub. Este cambio no toca la web de Natalia.
+- **Novena verificación, en curso:** instantánea `a18b7364aba6a4534f4f14e830ebe35c9c1c006f` de `e127841a`, rama `verify/enlace-e127841a`, corrida `42936342156`, nivel `full`, lanzada a las 22:05 hora argentina sin ninguna otra en espera.
 - **Próximo paso:**
-  1. Leer el resultado de la novena corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la corrida `42936342156`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
