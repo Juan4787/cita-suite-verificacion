@@ -147,7 +147,9 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - base reconstruida con el par de la migración `20261110010000`, `business_booking_links.sql`, todas las suites SQL, todas las de concurrencia (incluida `run_business_slug_concurrency.sh`) y la comparación exacta de tipos;
   - las 82 pruebas de navegador y las dos reservas directas de Natalia (computadora y teléfono);
   - las 3 pruebas de la demostración y la medición de la web de Natalia contra su línea de base.
-- **Próximo paso:** el paquete de la app sobre la misma instantánea (`staging-operations.yml`, `operation=artifact`) y la suite de navegador sobre ese paquete (`level=browser`, `browser_grep=.`, `artifact_run=<corrida del paquete>`), como pide el procedimiento de publicación. **Publicar se pide aparte a Juan.** Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+- **Paquete, corrida `42939375661`: aprobado.** Sobre la misma instantánea, artefacto `cloudflare-staging-a18b7364aba6a4534f4f14e830ebe35c9c1c006f`, que se conserva tres días.
+- **Suite de navegador sobre el paquete, en curso:** corrida `42939635382` (`level=browser`, `browser_grep=.`, `artifact_run=42939375661`), lanzada a las 22:32 hora argentina sin ninguna otra en espera.
+- **Próximo paso:** leer la corrida `42939635382`. Con ella aprobada, la evidencia queda completa para publicar sobre la instantánea `a18b7364`. **Publicar se pide aparte a Juan;** se le preguntó el 10 de noviembre a las 22:30. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
 - **Arreglos previos que encontró la verificación completa, fuera del enlace,** en el mismo `main`:
   - el tiempo transcurrido de la lista de señas, que se partía a 320 px;
   - las esperas de carga que faltaban en `staff-management` y `theme-modes`;
