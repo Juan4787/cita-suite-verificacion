@@ -172,6 +172,10 @@ Se siguió la secuencia de abajo, un paso por vez. Antes se comprobó que el pue
 - **El identificador de Ramírez es `8b900b87-bcda-49b6-ad1a-6ff4e80b86dc`**, el del ejemplo de Juan. `/reservar/8b900b87-bcda-49b6-ad1a-6ff4e80b86dc`, `/reservar/cuentaprueba3-855fc174`, `/reservar/Consultorio-Ramirez` y `/reservar/consultorio-ramírez` responden 302 a `/reservar/consultorio-ramirez`, y la selección se conserva.
 - `/reservar/consultorio-ramirez` y `/reservar/natalia-frutos` abren la página de cada consultorio.
 - La integración de la web de Natalia (`/embed/v1/<su clave>`) responde con su tema y su nombre, y su web está en línea.
+- **Pantallas reales**, con la cuenta de prueba de producción, que es la dueña de Consultorio Ramirez, un solo ingreso y sin guardar nada, a 390 y 1280 px:
+  - «Reserva online» muestra «Agenda de Consultorio Ramirez» y el enlace `https://app.cita-suite.com.ar/reservar/consultorio-ramirez`. «Ver como paciente» lleva a esa dirección y «Cambiar la dirección del enlace» a la sección de «Datos del consultorio»;
+  - «Datos del consultorio» muestra `app.cita-suite.com.ar/reservar/consultorio-ramirez`, con el campo vacío porque la dirección sigue al nombre;
+  - sin desborde horizontal en ningún caso. A 390 px la vista previa corta la dirección en su guion («consultorio-» / «ramirez»), un corte que las reglas de diseño aceptan.
 
 ### Secuencia de publicación (ejecutada)
 
