@@ -135,8 +135,9 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - **Causa, previa a este cambio:** desde la etapa E (6 de noviembre) la reserva pública pide el correo por defecto, y `qa-natalia-direct-booking.mjs` nunca lo completa.
   - **Por qué nadie lo vio:** ese script sólo corre en los niveles `full` y `release`, no en el nivel `browser` con selección, que es el que usa el procedimiento de publicación vigente. Ninguna de las últimas 120 corridas exitosas fue del nivel `full`.
   - **Corrección:** el script completa el correo con `paciente-prueba-<perfil>@example.test`, un dominio reservado que nunca recibe correo. La demostración del navegador y la medición de Natalia, los pasos que siguen, no envían reservas.
+- **Octava verificación, en curso:** instantánea `579389d25b37cdd2b458c953e5581ab38edbd0a9` de `1b23eb86`, rama `verify/enlace-1b23eb86`, corrida `42932704121`, nivel `full`, lanzada a las 21:36 hora argentina sin ninguna otra en espera.
 - **Próximo paso:**
-  1. Leer el resultado de la octava corrida. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+  1. Leer el resultado de la corrida `42932704121`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
