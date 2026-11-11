@@ -235,7 +235,7 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
 
 ## 7. Trabajo en curso
 
-**10 de noviembre, enlace de reserva con el nombre del consultorio** ([plan, registro y traspaso](enlace-de-reserva-20261110.md)). Implementado y probado; falta la verificación en GitHub. **Publicarlo se pide aparte:** incluye la migración `20261110010000`, que cambia en producción las direcciones automáticas de los consultorios (Ramírez pasa a `consultorio-ramirez`; Natalia no cambia). Después de publicar, comprobar las direcciones resultantes contra el apartado 5 del plan.
+**10 de noviembre, enlace de reserva con el nombre del consultorio** ([plan, registro y traspaso](enlace-de-reserva-20261110.md)). Implementado y probado; la verificación completa en GitHub aprobó (corrida 42936342156). **Publicarlo se pide aparte:** incluye la migración `20261110010000`, que cambia en producción las direcciones automáticas de los consultorios (Ramírez pasa a `consultorio-ramirez`; Natalia no cambia). Después de publicar, comprobar las direcciones resultantes contra el apartado 5 del plan.
 
 **9 de noviembre, correos que no se responden y remitente de Ramírez** ([12.35](propuesta-senas-avisos-natalia.md#correo-sin-respuesta-20261109)). **Publicado** el 9 de noviembre a las 22:48 UTC, con la migración 166: los correos no reciben respuestas y Consultorio Ramirez envía desde `turnos@ramirez.cita-suite.com.ar`. **También publicado**, aparte, a las 00:03 UTC del 10 de noviembre: el título de pestaña con el nombre del consultorio en las dos páginas del paciente que todavía decían «Cita Suite», comprobado en producción en los tres navegadores. No queda nada de este pedido sin publicar.
 

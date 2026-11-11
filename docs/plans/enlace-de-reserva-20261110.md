@@ -140,9 +140,14 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - **Corrección:** la prueba comprueba los dos vínculos y sus destinos (`?accion=reprogramar` y `?accion=cancelar`), los mismos a los que redirigen los alias que la misma prueba verifica después.
   - **Comprobación local:** las tres pruebas de la demostración (`--grep 'Reserva pública - modo demo'`), contra la demostración aislada de esta computadora: 3 de 3 aprobadas.
   - **Lo que no se pudo adelantar:** el paso siguiente, `natalia-performance` (`measure-natalia-baseline.mjs`), se niega a correr fuera de GitHub. Este cambio no toca la web de Natalia.
-- **Novena verificación, en curso:** instantánea `a18b7364aba6a4534f4f14e830ebe35c9c1c006f` de `e127841a`, rama `verify/enlace-e127841a`, corrida `42936342156`, nivel `full`, lanzada a las 22:05 hora argentina sin ninguna otra en espera.
-- **Próximo paso:**
-  1. Leer el resultado de la corrida `42936342156`. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+- **Novena verificación, corrida `42936342156`: APROBADA** (instantánea `a18b7364aba6a4534f4f14e830ebe35c9c1c006f` de `e127841a`, rama `verify/enlace-e127841a`, nivel `full`, 22 min 53 s). Es la primera corrida completa exitosa en mucho tiempo: ninguna de las últimas 120 exitosas era de este nivel. Pasaron todas las etapas:
+  - plan aprobado, inventario y tipos del paquete compartido, la app, las pruebas de navegador, Natalia y el programador;
+  - pruebas de los scripts, del programador y de la recuperación de evidencia, y arquitectura;
+  - pruebas unitarias de servidor y de componentes, y exportación a planilla;
+  - base reconstruida con el par de la migración `20261110010000`, `business_booking_links.sql`, todas las suites SQL, todas las de concurrencia (incluida `run_business_slug_concurrency.sh`) y la comparación exacta de tipos;
+  - las 82 pruebas de navegador y las dos reservas directas de Natalia (computadora y teléfono);
+  - las 3 pruebas de la demostración y la medición de la web de Natalia contra su línea de base.
+- **Próximo paso:** el paquete de la app sobre la misma instantánea (`staging-operations.yml`, `operation=artifact`) y la suite de navegador sobre ese paquete (`level=browser`, `browser_grep=.`, `artifact_run=<corrida del paquete>`), como pide el procedimiento de publicación. **Publicar se pide aparte a Juan.** Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
   2. Con la verificación aprobada, pedir a Juan la publicación (migración y app).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`.
