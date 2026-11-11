@@ -148,8 +148,42 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
   - las 82 pruebas de navegador y las dos reservas directas de Natalia (computadora y teléfono);
   - las 3 pruebas de la demostración y la medición de la web de Natalia contra su línea de base.
 - **Paquete, corrida `42939375661`: aprobado.** Sobre la misma instantánea, artefacto `cloudflare-staging-a18b7364aba6a4534f4f14e830ebe35c9c1c006f`, que se conserva tres días.
-- **Suite de navegador sobre el paquete, en curso:** corrida `42939635382` (`level=browser`, `browser_grep=.`, `artifact_run=42939375661`), lanzada a las 22:32 hora argentina sin ninguna otra en espera.
-- **Próximo paso:** leer la corrida `42939635382`. Con ella aprobada, la evidencia queda completa para publicar sobre la instantánea `a18b7364`. **Publicar se pide aparte a Juan;** se le preguntó el 10 de noviembre a las 22:30. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
+- **Suite de navegador sobre el paquete, corrida `42939635382`: aprobada, 82 de 82** (`level=browser`, `browser_grep=.`, `artifact_run=42939375661`, 14 min 48 s). Corre la compilación de producción en el entorno de Cloudflare.
+- **Evidencia completa para publicar**, toda sobre la instantánea `a18b7364aba6a4534f4f14e830ebe35c9c1c006f` (de `e127841a`): verificación completa `42936342156`, paquete `42939375661` y navegador sobre el paquete `42939635382`.
+- **Esperando la autorización de Juan para publicar.** Se le preguntó el 10 de noviembre a las 22:30. Sin ella no se ejecuta ningún paso de producción.
+
+### Secuencia de publicación, para ejecutar con la autorización
+
+Es la secuencia de la etapa E ([guía](../architecture/publicacion-y-reversion.md#e--publicación-y-recuperación-compatible-5-de-noviembre)), adaptada. Un paso por vez, leyendo el resultado antes del siguiente. **Precondición:** desde esta máquina tiene que responder el puerto 5432 de la base; con la VPN encendida no responde.
+
+```bash
+# 0. El paquete probado, descargado en una carpeta nueva y vacía; nunca recompilado.
+D=.verification/releases/enlace-a18b7364
+gh run download 42939375661 --repo Juan4787/cita-suite-verificacion --name cloudflare-staging-a18b7364aba6a4534f4f14e830ebe35c9c1c006f --dir "$D"
+# 1. Ensayo de la transacción completa contra el esquema real; siempre se revierte.
+node scripts/rehearse-production-migrations.mjs
+# 2. Respaldo previo.
+node scripts/backup-production.mjs
+# 3. Programador sin cron mientras cambian esquema y app.
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs scheduler-without-crons
+# 4. La migración 20261110010000, en una transacción: todo o nada.
+node scripts/apply-production-migrations.mjs <directorio del respaldo del paso 2>
+# 5. App: el paquete exacto, y su verificación.
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app "$D"
+node scripts/verify-production-release.mjs "$D"
+# 6. Programador con sus cron.
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs scheduler
+```
+
+7. En el mismo paso: `git merge -s ours --no-ff a18b7364aba6a4534f4f14e830ebe35c9c1c006f`; `docs/ESTADO-VIGENTE.md` con la revisión y la versión publicadas, la lista de código distinto vacía y 167 migraciones; subir a GitHub y correr `node scripts/check-repo-sync.mjs`.
+8. **Comprobación en producción:**
+   - las direcciones resultantes, con una lectura de sólo consulta, contra el apartado 5;
+   - `https://app.cita-suite.com.ar/reservar/consultorio-ramirez` abre la reserva de Ramírez;
+   - su identificador y su dirección vieja `cuentaprueba3-855fc174` redirigen a esa dirección;
+   - `https://app.cita-suite.com.ar/reservar/natalia-frutos` sigue igual;
+   - «Reserva online» muestra el enlace nuevo con el dominio oficial.
+
+**Si algo falla:** antes del paso 4 la base no cambió: se reinstala el programador con `scheduler`. Si falla el paso 4, la transacción se revierte entera. Después del paso 4, la app anterior (`57358b08-92ac-4218-afc8-396f3a89466e`) funciona con el esquema nuevo (apartado 5), así que `wrangler rollback` a esa versión es válido. Sólo las direcciones viejas reemplazadas dejan de abrir mientras esté instalada. Si fallara la comparación de tipos, recuperar el archivo generado de la evidencia (procedimiento en `docs/plans/traspaso-senas-avisos-natalia.md`, «Regenerar tipos después de cambiar la migración»).
 - **Arreglos previos que encontró la verificación completa, fuera del enlace,** en el mismo `main`:
   - el tiempo transcurrido de la lista de señas, que se partía a 320 px;
   - las esperas de carga que faltaban en `staff-management` y `theme-modes`;
