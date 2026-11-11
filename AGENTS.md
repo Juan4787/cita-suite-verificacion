@@ -24,7 +24,7 @@
 
 ## Enlace de reserva con el nombre del consultorio (10 de noviembre)
 
-- Pedido de Juan: que el enlace diga `https://app.cita-suite.com.ar/reservar/consultorio-ramirez` y que el enlace limpio aparezca por defecto para todos los consultorios nuevos. Literal, decisiones, pruebas y punto exacto: [plan, registro y traspaso](docs/plans/enlace-de-reserva-20261110.md). **Publicarlo se pide aparte.**
+- Pedido de Juan: que el enlace diga `https://app.cita-suite.com.ar/reservar/consultorio-ramirez` y que el enlace limpio aparezca por defecto para todos los consultorios nuevos. Literal, decisiones, pruebas y punto exacto: [plan, registro y traspaso](docs/plans/enlace-de-reserva-20261110.md). **Publicado el 10 de noviembre a las 22:58 hora argentina** (Juan: «PUBLICALO»), con la migración `20261110010000`; versión, vuelta atrás y comprobaciones en `docs/ESTADO-VIGENTE.md` y en la [guía de publicación](docs/architecture/publicacion-y-reversion.md).
 - La dirección sale del nombre y lo sigue (`businesses.slug_follows_name`). Una dirección escrita a mano es una elección y no cambia sola. Lo que escriben un operador o un dato de prueba tampoco: los scripts de producción buscan y borran sus consultorios por dirección.
 - Ninguna dirección deja de funcionar: el identificador y las direcciones anteriores (`private.business_slug_aliases`) redirigen a la actual, y ningún otro consultorio puede tomar una dirección ajena.
 - La carga de `/reservar/[businessSlug]` compara el parámetro de la ruta y nunca lee `url.pathname`: SvelteKit la volvería a correr al elegir un horario.

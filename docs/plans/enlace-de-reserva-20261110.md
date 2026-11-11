@@ -150,9 +150,30 @@ Actualizado: 10 de noviembre de 2026, 18:50 hora argentina.
 - **Paquete, corrida `42939375661`: aprobado.** Sobre la misma instantánea, artefacto `cloudflare-staging-a18b7364aba6a4534f4f14e830ebe35c9c1c006f`, que se conserva tres días.
 - **Suite de navegador sobre el paquete, corrida `42939635382`: aprobada, 82 de 82** (`level=browser`, `browser_grep=.`, `artifact_run=42939375661`, 14 min 48 s). Corre la compilación de producción en el entorno de Cloudflare.
 - **Evidencia completa para publicar**, toda sobre la instantánea `a18b7364aba6a4534f4f14e830ebe35c9c1c006f` (de `e127841a`): verificación completa `42936342156`, paquete `42939375661` y navegador sobre el paquete `42939635382`.
-- **Esperando la autorización de Juan para publicar.** Se le preguntó el 10 de noviembre a las 22:30. Sin ella no se ejecuta ningún paso de producción.
+- **Juan autorizó la publicación** el 10 de noviembre: «PUBLICALO».
 
-### Secuencia de publicación, para ejecutar con la autorización
+### Publicación: 10 de noviembre de 2026, 22:58 hora argentina (01:58 UTC del 11)
+
+Se siguió la secuencia de abajo, un paso por vez. Antes se comprobó que el puerto 5432 del pooler respondía, con la ruta directa por la red local, sin VPN.
+
+| Paso | Resultado |
+|---|---|
+| 0. Paquete | Descargado de 42939375661 en `.verification/releases/enlace-a18b7364`; su manifiesto dice la revisión `a18b7364aba6a4534f4f14e830ebe35c9c1c006f` |
+| 1. Ensayo | 01:55 UTC: 166 aplicadas, 1 pendiente, sin fallas, revertido. Las diferencias de catálogo son las de la migración (5 funciones, la columna, los 2 disparadores y los cuerpos de las 2 funciones de alta) y los 4 disparadores de almacenamiento de Supabase que ya mostraba el ensayo del 9 de noviembre |
+| 2. Respaldo | `~/.local/share/cita-suite/backups/production-2026-11-11T01-55-43-360Z`: 128 tablas, 4.463 filas, 166 migraciones, 26 objetos, sin fallas |
+| 3. Programador sin cron | Versión `b299e2b6-2468-498a-9e2b-ec5f38aced99` |
+| 4. Migración | `20261110010000`, SHA-256 `a7f7712146b3e00ecf752770a55cc7727aae7b1a04cee636a3fbf31e32ca9781`: de 166 a 167 a las 01:57:52, en 1,7 s |
+| 5. App | Versión `6cf5a14c-cd2c-44e9-8389-f9d7efb38817`, revisión `a18b7364`. `verify-production-release.mjs` a las 01:58:50: 152 archivos idénticos y 78 relaciones sin exposición anónima |
+| 6. Programador con cron | Versión `328b3dba-7ceb-4995-b993-befb86a48184`, con los cinco cron |
+| 7. Historia | `git merge -s ours --no-ff a18b7364`, registro vigente y guía de publicación actualizados |
+
+**Comprobación en producción:**
+- **Las 25 direcciones** coinciden con las previstas en el apartado 5, leídas con una consulta de sólo lectura: los 13 «Consultorio» en `consultorio` a `consultorio-13`, Ramírez en `consultorio-ramirez`, y cada una de las 19 cambiadas con su dirección anterior guardada. Natalia, el duplicado archivado y los dos de prueba no cambiaron.
+- **El identificador de Ramírez es `8b900b87-bcda-49b6-ad1a-6ff4e80b86dc`**, el del ejemplo de Juan. `/reservar/8b900b87-bcda-49b6-ad1a-6ff4e80b86dc`, `/reservar/cuentaprueba3-855fc174`, `/reservar/Consultorio-Ramirez` y `/reservar/consultorio-ramírez` responden 302 a `/reservar/consultorio-ramirez`, y la selección se conserva.
+- `/reservar/consultorio-ramirez` y `/reservar/natalia-frutos` abren la página de cada consultorio.
+- La integración de la web de Natalia (`/embed/v1/<su clave>`) responde con su tema y su nombre, y su web está en línea.
+
+### Secuencia de publicación (ejecutada)
 
 Es la secuencia de la etapa E ([guía](../architecture/publicacion-y-reversion.md#e--publicación-y-recuperación-compatible-5-de-noviembre)), adaptada. Un paso por vez, leyendo el resultado antes del siguiente. **Precondición:** desde esta máquina tiene que responder el puerto 5432 de la base; con la VPN encendida no responde.
 
