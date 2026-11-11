@@ -179,7 +179,8 @@ Se siguió la secuencia de abajo, un paso por vez. Antes se comprobó que el pue
 
 **Verificación posterior en los otros motores**, sobre el paquete publicado, como en las publicaciones anteriores:
 - **Firefox, corrida 42943383010: 81 de 82.** Falló `reception-email.spec.ts`, que no toca este cambio. Todas sus comprobaciones funcionales pasaron, pero al final quedaron 4 errores «error loading dynamically imported module» sin un pedido cancelado que los emparejara. La prueba abre una ventana aparte y la hace navegar al guardar; Firefox puede abandonar la carga de módulos en ese momento sin informar el pedido como cancelado. **Repetida sola, corrida 42947201668: aprobada.** Queda en los pendientes como intermitencia de esa prueba.
-- **WebKit, en curso:** corrida 42947613261.
+- **WebKit, corrida 42947613261: 79 aprobadas, las 2 omisiones declaradas de siempre y 1 falla,** en `theme-modes.spec.ts` («every screen… WCAG contrast»), que no es de contraste ni de este cambio. En un paso del recorrido, la agenda a 390 px no cargó su JavaScript en 15 s: «Abrir menú», «+ Nuevo turno» y «Buscar» seguían deshabilitados, que es como la app los muestra hasta cargar. El servidor de prueba (`workerd`) registró dos «Broken pipe». **Repetida sola, corrida 42949528138: aprobada.** Queda en los pendientes, junto al límite conocido de `wrangler dev`.
+- **Conclusión:** en los tres motores, todo lo que falló pasó al repetirlo solo, y nada de eso toca el enlace de reserva.
 
 ### Secuencia de publicación (ejecutada)
 
