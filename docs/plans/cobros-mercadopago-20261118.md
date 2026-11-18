@@ -37,7 +37,7 @@ Después de la primera auditoría, con una captura del panel de Mercado Pago («
 
 ### 3.2 Estado de producción (18 de noviembre, mañana)
 
-- **El webhook productivo no tiene dirección.** Captura de Juan: «URL de producción» vacía (0 de 256), con «Planes y suscripciones» y «Pagos (legacy)» marcados. El historial oficial de avisos de la aplicación está vacío y `mp_webhook_events` tiene **0 filas** en toda su historia.
+- **El webhook productivo no tenía dirección** (corregido ese mismo día: C2). Captura de Juan: «URL de producción» vacía (0 de 256), con «Planes y suscripciones» y «Pagos (legacy)» marcados. El historial oficial de avisos de la aplicación está vacío y `mp_webhook_events` tiene **0 filas** en toda su historia.
 - **Producción funciona con credenciales de PRUEBA de Mercado Pago.**
   - En la base hay 8 suscripciones de julio: 4 «pending» del 7 y 4 «cancelled» del 10, todas de 50.000 ARS.
   - El token de prueba del `.env` local (`TEST-`) las encuentra a las 8 (HTTP 200, mismo estado).
@@ -61,17 +61,22 @@ Después de la primera auditoría, con una captura del panel de Mercado Pago («
 Gravedad crítica (impiden cobrar):
 
 - **C1. Credenciales de prueba en producción** (3.2). Corrección: credenciales productivas de la aplicación Cita Suite, `MP_ENVIRONMENT=production`, la clave secreta productiva del webhook y el precio de 90.000. Juan carga el token y la clave secreta él mismo: no pasan por el chat.
-- **C2. Webhook productivo sin dirección** (3.2). Corrección: `https://app.cita-suite.com.ar/api/mercadopago/webhook` con los tópicos `payment`, `subscription_preapproval` y `subscription_authorized_payment`.
+- **C2. Webhook productivo sin dirección** (3.2). **Corregido el 18-nov** con el conector (sección 5, paso 2): `https://app.cita-suite.com.ar/api/mercadopago/webhook`, para producción y para prueba, con los tópicos `payment`, `subscription_preapproval` y `subscription_authorized_payment`. Al pasar a credenciales productivas, la dirección de prueba conviene apuntarla a un entorno de prueba: si sigue en producción, los avisos de prueba llegarían a producción y quedarían como eventos con atención.
+
+- **C3. La búsqueda de cobros pide `limit=50` y Mercado Pago responde siempre 400** (el máximo es 15; sección 5, paso 9). `mercadopago.ts:198-205`, desde el 6 de julio. La confirmación al volver de Mercado Pago, la conciliación cada 6 horas y el asentado antes de cancelar **nunca pudieron acreditar un cobro**: sólo el aviso acredita, y el aviso productivo no tenía dirección (C2).
 
 Gravedad alta:
 
-- **A1. Nunca se probó de punta a punta** contra Mercado Pago real. Quedan sin verificar:
+- **A5. El pagador tiene que escribir en Mercado Pago exactamente el correo con el que entra a Cita Suite** (sección 5, paso 7). Con otro correo, Mercado Pago rechaza con «Tu e-mail no coincide con el de la suscripción… contactá al vendedor». La app nunca le dice qué correo usar.
+- **A1. Nunca se probó de punta a punta** contra Mercado Pago real. Resuelto en parte el 18-nov (sección 5): los avisos de suscripción y de pago llegan firmados, y los pagos traen la referencia del consultorio. Falta el cobro aprobado (C1). Quedan sin verificar:
   - si los avisos de suscripción llegan firmados: la documentación de Argentina dice que la configuración por «Tus integraciones» no está disponible para Suscripciones y a la vez lista sus tópicos ahí;
   - si los pagos de la suscripción traen la referencia del consultorio;
   - si el correo del pagador tiene que coincidir con la cuenta de Mercado Pago que autoriza;
   - si un reintento de aviso conserva la firma original.
 - **A2. Gracia de 5 días contra 10 días de reintentos** de Mercado Pago (documentación oficial: hasta 4 reintentos en 10 días, y cancelación tras 3 cuotas rechazadas). `20260704130000_mp_billing_hardening.sql:173`. Si la tarjeta se recupera entre el día 6 y el 10, el consultorio queda restringido de 1 a 5 días, con la reserva pública cerrada, y no puede volver a suscribirse porque la suscripción sigue autorizada.
 - **A3. 30 días fijos por cobro mensual.** `mercadopago.ts:12`, función `grant_business_access`. La cabecera (`commercial-access.ts:234-240`, `+layout.svelte:407-417`) no mira si hay suscripción automática. Simulado: un suscripto puntual ve «La suscripción vence… Regularizá el pago» en 9 de 12 meses y «La suscripción está vencida» en 5 de 12.
+
+- **A4. Un correo de dueño con «+» o de un dominio sin correo impide suscribirse para siempre.** Mercado Pago responde 400 «User bad request» al crear la suscripción (sección 5, paso 5). La app muestra «Probá de nuevo en unos minutos», que nunca va a funcionar, y registra sólo el código de estado, no el motivo (`suscripcion/+page.server.ts:399-404`).
 
 Gravedad media:
 
@@ -83,6 +88,8 @@ Gravedad media:
 - **M6.** Un cobro mensual rechazado no avisa a nadie (`mercadopago.ts:737-743`).
 - **M7.** La publicación de producción no exige ninguna clave de Mercado Pago (`scripts/lib/production-deploy.mjs`, `PRODUCTION_APP_SECRETS`).
 - **M8.** El entorno y el precio están guardados como secretos: no se pueden auditar ni versionar.
+- **M9.** Cuando Mercado Pago cancela una suscripción por sí mismo (tras rechazar el primer cobro) no manda aviso. La app la sigue mostrando pendiente hasta la conciliación o hasta que se vuelve a intentar suscribir.
+- **M10.** La conciliación revisa cada 6 horas también las solicitudes pendientes que nadie completó: hay 4 de julio en producción. Esas solicitudes no vencen nunca.
 
 Gravedad baja:
 
@@ -95,6 +102,7 @@ Gravedad baja:
   - cancelación sin confirmación;
   - «pausó por cobros fallidos», cuando Mercado Pago cancela;
   - pagos mostrados como «Cambio registrado».
+- **B7.** En un consultorio que todavía no pagó, la página de suscripción dice «Vencimiento: No vence» y «Límite antes de suspensión: No vence»: `formatDateTime` usa «No vence» cuando falta la fecha (`suscripcion/+page.svelte:59-60` y 116-120). Además, el precio aparece con formatos distintos: «$ 50.000» en el bloqueo y «$ 50.000,00» en la página.
 - **B6.** `docs/mercadopago-suscripciones.md` desactualizada:
   - rutas viejas;
   - webhook en `workers.dev`;
@@ -113,23 +121,120 @@ Gravedad baja:
 
 ## 4. Plan
 
-1. **Terminar la auditoría.** Falta la prueba de punta a punta en producción, que hoy está en modo prueba, sobre la versión publicada. Usa:
-   - un consultorio sintético nuevo;
-   - el comprador de prueba del `.env` y tarjetas de prueba (sin dinero real);
-   - el webhook de prueba apuntando a `https://app.cita-suite.com.ar/api/mercadopago/webhook`.
+1. **Auditoría: terminada el 18-nov** (secciones 3 y 5). El cobro aprobado queda para después de C1, porque con las credenciales actuales ningún pago se completa.
+2. **Correcciones**, cada una con una prueba que falla primero:
+   - **C3 y B2:** buscar los cobros paginando de a 15 con `offset`, hasta el total y con tope de páginas, contando cada página en el presupuesto de la conciliación.
+   - **A3:** cada cobro automático suma un mes calendario. Si el acceso ya venció, se suman además 2 días de margen, para que la fecha quede después del próximo débito sin acumularse. Las operaciones manuales no cambian. Con eso desaparecen los carteles «vence» y «vencida» de los meses normales: sólo aparecen si el cobro se atrasa más de un día. El texto menciona a Mercado Pago cuando el acceso viene de Mercado Pago.
+   - **A2:** gracia de 10 días para los cobros automáticos, que cubre los reintentos de Mercado Pago.
+   - **A4 y A5:**
+     - el formulario pide el correo de la cuenta de Mercado Pago con la que se va a pagar, completado con el correo de ingreso;
+     - avisa que en Mercado Pago hay que usar exactamente ese correo;
+     - rechaza los correos con «+»;
+     - registra el motivo que da Mercado Pago;
+     - muestra un mensaje claro si Mercado Pago rechaza el correo.
+   - **M1 y M2:** eventos con «resuelto» (fecha y quién), una acción «Marcar como resuelto» en el panel maestro y un panel que muestra sólo los pendientes. «Una sola vez» cuenta sólo los no resueltos. La retención conserva los que piden atención y siguen sin resolver.
+   - **M3 y M10:** una solicitud pendiente que Mercado Pago ya no encuentra (404) se marca cancelada y no bloquea. La conciliación cancela en Mercado Pago las pendientes de más de 7 días y deja de revisarlas.
+   - **M4:** la tolerancia de la firma pasa a 24 horas. Procesar es idempotente y siempre vuelve a consultar a Mercado Pago, así que repetir un aviso no tiene efecto.
+   - **M5:** en la pantalla de retorno, el título según el estado real de la suscripción, y «puede demorar hasta una hora».
+   - **M6 y M9:**
+     - el último cobro de cada suscripción (estado, detalle y fecha) queda guardado;
+     - un cobro rechazado genera un evento con atención, una vez por cobro;
+     - la página de suscripción avisa que Mercado Pago no pudo cobrar y que hay que actualizar la tarjeta.
+   - **M7 y M8:**
+     - `MP_ENVIRONMENT` y `MP_SUBSCRIPTION_AMOUNT_ARS` pasan a variables versionadas en `apps/web/wrangler.jsonc`, con `production` y `90000`;
+     - la publicación exige `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`, además de esas dos variables con valores válidos;
+     - el panel maestro muestra el entorno, el precio, el tipo de token (`TEST-` o `APP_USR-`), si hay clave de avisos y el último aviso recibido.
+   - **B1:** si no se puede guardar el vínculo, se cancela la solicitud recién creada y no se manda a pagar.
+   - **B3:** se acredita sólo un pago en pesos que provenga de una suscripción conocida del consultorio (`point_of_interaction.transaction_data.subscription_id`).
+   - **B4:** se registran los reembolsos parciales y las disputas, y la conciliación detecta reembolsos y contracargos en la lista de cobros.
+   - **B5 y B7:** textos de la página de suscripción y del historial; confirmación antes de cancelar; «Sin pago registrado» en lugar de «No vence»; un solo formato de precio.
+   - **B6:** guía de Mercado Pago y documentos relacionados al día.
+   - **Precio:** 90.000 en el valor por defecto del código, en la variable y en la documentación.
+   - **Datos:** las 4 solicitudes pendientes de julio se cancelan en el entorno de prueba antes del cambio de credenciales.
+3. **Verificar:**
+   - pruebas locales en serie;
+   - verificación completa en el repositorio auxiliar;
+   - pantallas en las resoluciones y navegadores de `e2e/resolutions.spec.ts`.
+4. **Publicar con «publicalo»,** con la secuencia de la guía de publicación:
+   1. respaldo;
+   2. programador sin cron;
+   3. migración;
+   4. borrar los dos secretos que pasan a variables;
+   5. app;
+   6. programador con cron.
 
-   Verifica: inicio de la suscripción, página de pago, retorno, avisos y su firma, acreditación, conciliación, cancelación y firma inválida. Al terminar se cancela la suscripción y se archiva el consultorio sintético, que no se puede borrar porque el historial de accesos sólo admite agregados.
-2. **Corregir** C1 a B6, con el precio de 90.000. Cada corrección lleva una prueba que falla primero.
-3. **Verificar:** pruebas locales en serie, verificación en el repositorio auxiliar y una segunda prueba de punta a punta sobre la versión corregida.
-4. **Publicar** con «publicalo». Juan carga el token productivo y la clave secreta productiva. Verificación final: un aviso simulado desde el panel, el precio de 90.000 y la ausencia del cartel de modo prueba.
+   **Juan carga el token productivo** (`npx wrangler secret put MP_ACCESS_TOKEN --name app`, pegando el «Access Token» de «Credenciales de producción» de la aplicación Cita Suite). La clave secreta del webhook es una sola por aplicación y ya está cargada; se comprueba con el primer aviso productivo.
+5. **Verificación final en producción:**
+   - la página muestra 90.000, sin el cartel de modo prueba;
+   - el panel maestro muestra el entorno productivo;
+   - un pago real chico de punta a punta desde otra cuenta de Mercado Pago, que exige el correo de esa cuenta en el formulario: acreditación, retorno, conciliación, cancelación y reembolso desde el panel de Mercado Pago.
 
-## 5. Traspaso: punto exacto
+## 5. Prueba de punta a punta en producción en modo prueba (18 de noviembre)
 
-- **Hecho:** auditoría de código, documentación oficial y lecturas de producción y de Cloudflare (3.1 y 3.2). Regla de permisos agregada en `/home/usuario/CascadeProjects/CITA SUITE/.claude/settings.local.json` (`autoMode.allow`, conserva `$defaults`).
-- **Archivos nuevos de esta tarea:** `scripts/mercadopago-production-audit.mjs` y este documento.
-- **Siguiente paso:** preparar la prueba de punta a punta (sección 4, punto 1).
+Herramientas:
+- `scripts/mercadopago-e2e.mjs`, que escribe en producción sólo con `--produccion`;
+- `apps/web/scripts/mercadopago-e2e-navegador.mjs`, un navegador visible con perfil vacío, manejado paso a paso.
+
+El estado privado del consultorio sintético, con correo y contraseña, está en `~/.local/share/cita-suite/mercadopago-e2e/estado.json` (permiso 600).
+
+1. **Firma** (`firma`, `sin-firma`). Un aviso firmado con la clave del `.env` local dio HTTP 200, así que el Worker usa esa misma clave. Sin firma, con clave ajena y con firma de hace 11 minutos dieron 401.
+2. **Webhook configurado con el conector** (`save_webhook`, 18-nov):
+   - producción y prueba: `https://app.cita-suite.com.ar/api/mercadopago/webhook`;
+   - tópicos: `payment`, `subscription_preapproval`, `subscription_authorized_payment` y, sumado solo por Mercado Pago, `subscription_preapproval_plan`;
+   - el webhook existía desde el 7 de julio;
+   - la clave secreta no cambió: sus 7 primeros caracteres coinciden con la del `.env` local.
+3. **Consultorio sintético** `aa20ce53-03d8-442e-bd8c-7e00f81bdffa` (`prueba-mercadopago-20261118-f56d`): restringido, sin pago previo y con la reserva pública apagada.
+4. **Página de suscripción en producción**, como ese dueño:
+   - muestra «$ 50.000» y el cartel «Mercado Pago está en modo de prueba», que confirma `MP_ENVIRONMENT=test`;
+   - en un consultorio que no pagó dice «Vencimiento: No vence» y «Límite antes de suspensión: No vence» (hallazgo B7);
+   - el precio aparece como «$ 50.000» en el bloqueo y «$ 50.000,00» en la página.
+5. **Suscribirse falló:** «Mercado Pago no aceptó la solicitud. Probá de nuevo en unos minutos.» Reproducido con el token de prueba local (`probar-creacion`), Mercado Pago responde HTTP 400 «User bad request» cuando el correo del pagador tiene «+» o es de `example.com`. Con `citasuite.prueba@gmail.com` crea la suscripción (201); se canceló en el acto. Hallazgo A4.
+6. **Con un correo sin «+»** (`cambiar-correo`), la app creó la suscripción y llevó a la página de pago de Mercado Pago. Esa página ofrece «Ingresar con mi cuenta» o «Tarjeta» sin cuenta, y muestra «Cita Suite — Suscripción mensual $ 50.000,00».
+7. **Tarjeta sin cuenta con un correo distinto del pagador** (Mastercard 5031 7557 3453 0604, «APRO», DNI 12345678): «El pago falló… Tu e-mail no coincide con el de la suscripción. Intentá nuevamente con el e-mail correcto. Si no lo recordás, contactá al vendedor.» Hallazgo A5.
+8. **Lo mismo con el correo correcto**, a las 11:30 UTC: «Por motivos de seguridad, tu pago fue rechazado» (operación 189207725699). Producción recibió los avisos a los 4 segundos, **todos con firma válida**:
+   - `payment` rechazado, con `live_mode` verdadero, asociado al consultorio por su referencia;
+   - `subscription_authorized_payment` 7034097455, rechazado.
+
+   Los dos se ignoraron sin pedir atención: M6 confirmado en vivo. Mercado Pago canceló la suscripción 97f4dd7a después del rechazo **y no mandó aviso de esa cancelación**: la app la vio recién al volver a suscribirse (hallazgo M9).
+9. **Búsqueda de cobros** (`/authorized_payments/search`):
+   - con `limit=50` responde 400 «Invalid value for limit»;
+   - el máximo aceptado es 15: de 16 a 50 da 400;
+   - sin límite trae 12 por página, y `offset` y el orden por fecha funcionan;
+   - el `limit=50` está desde el primer commit de la integración, `c4a13fda` del 6 de julio. Hallazgo C3.
+10. **Autorizar por la interfaz de programación** con un token de tarjeta creado desde el servidor: 404 «Card token service not found».
+11. **Con el comprador de prueba del `.env`** (entró con usuario y contraseña, sin código) y su Mastercard 0604 guardada: «Una de las partes con la que intentás hacer el pago es de prueba».
+12. **Conclusión.** Con las credenciales `TEST-` de la cuenta real ningún pago se completa:
+    - con un pagador real, Mercado Pago rechaza por seguridad;
+    - con un comprador de prueba, rechaza por partes mezcladas.
+
+    Según la skill oficial `mp-test-setup`, para suscripciones las dos partes tienen que ser usuarios de prueba (un vendedor y un comprador de prueba). El cobro aprobado y su acreditación se verifican después de corregir C1: con credenciales productivas y un pago real chico desde otra cuenta de Mercado Pago, o con un entorno de prueba aparte, con vendedor de prueba.
+13. **Limpieza.**
+    - La suscripción pendiente acc99df8 se canceló; llegó su aviso, con firma válida.
+    - El navegador se cerró.
+    - La escucha de registros del Worker no mostró ningún error ni rechazo de Mercado Pago.
+    - El consultorio sintético queda restringido, sin archivar, para la prueba posterior a las correcciones.
+
+## 6. Traspaso: punto exacto
+
+- **Hecho (18-nov, 08:55 hora argentina):**
+  - auditoría completa (secciones 3 y 5);
+  - webhook configurado (C2);
+  - regla de permisos en `/home/usuario/CascadeProjects/CITA SUITE/.claude/settings.local.json` (`autoMode.allow`, que conserva `$defaults`; los scripts del repositorio ya los cubría `Bash(node scripts/*)`).
+- **Producción modificada en esta tarea:**
+  - el webhook de la aplicación Cita Suite;
+  - el consultorio sintético `aa20ce53-03d8-442e-bd8c-7e00f81bdffa`, restringido y sin archivar, con su dueño, de correo `citasuite.mp.e2e.20261118@gmail.com` (el original con «+» quedó deshabilitado);
+  - 4 suscripciones de prueba suyas, canceladas, y sus avisos en `mp_webhook_events`;
+  - un aviso de la sonda de firma (tópico `auditoria_firma`).
+
+  No se tocó ningún otro consultorio ni el Worker.
+- **Archivos de esta tarea:**
+  - `scripts/mercadopago-production-audit.mjs`, `scripts/mercadopago-e2e.mjs` y `apps/web/scripts/mercadopago-e2e-navegador.mjs`, declarados en `docs/ESTADO-VIGENTE.md`;
+  - este documento, `AGENTS.md` y `docs/ESTADO-VIGENTE.md`.
+- **Siguiente paso:** las correcciones de la sección 4, punto 2. Empiezan por C3, A3 y A2, que cambian la acreditación (código y migración).
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
   - `node scripts/mercadopago-production-audit.mjs --puerto 6543` (el 5432 no responde con ProtonVPN activo)
   - `node scripts/mercadopago-production-audit.mjs --puerto 6543 --entorno-local`
+  - `node scripts/mercadopago-e2e.mjs estado`
   - `cd apps/web && npx wrangler secret list --name app`
+  - pruebas: `cd apps/web && npx vitest run --maxWorkers=1 --no-file-parallelism <archivos>`

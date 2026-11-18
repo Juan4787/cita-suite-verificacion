@@ -25,7 +25,12 @@
 ## Cobros automáticos con Mercado Pago (18 de noviembre)
 
 - Pedido de Juan: auditar con rigor extremo los cobros automáticos con Mercado Pago, hacer la prueba de punta a punta y después corregir todo lo encontrado. Precio decidido: **90.000 pesos por mes**. Literal, hallazgos con evidencia, plan y punto exacto: [plan, registro y traspaso](docs/plans/cobros-mercadopago-20261118.md). Publicar se pide aparte («publicalo»).
-- Hallazgos críticos del 18-nov: producción funciona con **credenciales de prueba** de Mercado Pago y el webhook productivo **no tiene dirección**. Hasta corregirlo, ningún consultorio real puede suscribirse.
+- Hallazgos críticos del 18-nov:
+  - producción funciona con **credenciales de prueba** de Mercado Pago;
+  - la búsqueda de cobros pide un límite que Mercado Pago rechaza, así que sólo el aviso puede acreditar;
+  - el webhook productivo no tenía dirección; se le cargó ese mismo día.
+
+  Hasta corregirlo, ningún consultorio real puede suscribirse.
 - El token de acceso y la clave secreta del webhook productivos los carga Juan en Cloudflare: nunca pasan por el chat ni por el repositorio.
 
 ## Enlace de reserva con el nombre del consultorio (10 de noviembre)
