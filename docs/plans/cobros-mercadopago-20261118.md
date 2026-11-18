@@ -272,7 +272,10 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
   - un aviso de la sonda de firma.
 
   No se tocó ningún otro consultorio ni el Worker.
-- **Siguiente paso:** verificación completa en el repositorio auxiliar (SQL, tipos generados y navegador). Después, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
+- **En curso, verificación en el repositorio auxiliar:** instantánea `d85a5bc4` de `c67fa8c7` (1.440 archivos), rama `verify/mercadopago-c67fa8c7`.
+  - Corrida `44326478539`, nivel `sql` (pruebas SQL y exportación de tipos): lanzada a las 14:38 UTC, en curso.
+  - Después: nivel `full` (tipos generados, navegador Chromium completo, Natalia y demostración).
+- **Siguiente paso:** con la verificación aprobada, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
   - `node scripts/mercadopago-production-audit.mjs --puerto 6543`
