@@ -78,7 +78,7 @@ Desde el 18 de noviembre, `main` tiene **sin publicar** las correcciones de los 
 - el control de la publicación;
 - el entorno y el precio de 90.000 como variables versionadas.
 
-También tiene tres herramientas de auditoría y prueba que no se instalan en ningún Worker. La instantánea a publicar es `7f7ff06389c506fee574812eeb090d0fe72637d1`, de `main` `66ed73d0`: verificación completa `44336625015` aprobada y paquete `44336661039`, con el navegador sobre el paquete en el traspaso. Detalle y punto exacto en el [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md). Publicarlas se pide aparte.
+También tiene tres herramientas de auditoría y prueba que no se instalan en ningún Worker. La instantánea a publicar es `7f7ff06389c506fee574812eeb090d0fe72637d1`, de `main` `66ed73d0`: verificación completa `44336625015`, paquete `44336661039` y navegador sobre el paquete `44340532929` (82 de 82), todos aprobados. Detalle y punto exacto en el [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md). Publicarlas se pide aparte.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 

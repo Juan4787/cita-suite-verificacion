@@ -298,11 +298,52 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
       - base reconstruida con todas las migraciones, todas las suites SQL y de concurrencia sin ninguna falla, y la comparación exacta de tipos (`--check`, SHA-256 `84eb23e3…`);
       - las 82 pruebas de navegador en Chromium (9,6 min), las reservas directas de Natalia, las 3 de la demostración y la medición de la web de Natalia;
     - **paquete, corrida `44336661039`: aprobado**, artefacto `cloudflare-staging-7f7ff06389c506fee574812eeb090d0fe72637d1` (6,8 MB, se conserva hasta el 21 de noviembre a las 15:51 UTC);
-    - navegador sobre el paquete, corrida `44340532929` (`level=browser`, `browser_grep=.`, `artifact_run=44336661039`, Chromium): en curso.
-- **Siguiente paso:** con la verificación aprobada, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
+    - **navegador sobre el paquete, corrida `44340532929`: aprobada, 82 de 82** (`level=browser`, `browser_grep=.`, `artifact_run=44336661039`, Chromium; 15:51:56 a 16:05:58 UTC, 10 min de pruebas). Corre la compilación de producción en el entorno de Cloudflare.
+  - **Evidencia completa para publicar**, toda sobre la instantánea `7f7ff06389c506fee574812eeb090d0fe72637d1` (de `66ed73d0`): verificación completa `44336625015`, paquete `44336661039` y navegador sobre el paquete `44340532929`.
+- **Siguiente paso:** la publicación, cuando Juan escriba «publicalo», con la secuencia de 7.1, y después el pago real de punta a punta. Siguen sin respuesta de Juan P1, P2 y P3 (sección 2) y la forma del pago real: desde otra cuenta de Mercado Pago, con un precio simbólico por un rato o con 90.000 y su devolución.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
   - `node scripts/mercadopago-production-audit.mjs --puerto 6543`
   - `node scripts/mercadopago-e2e.mjs estado`
   - `cd apps/web && npx vitest run --maxWorkers=1 --no-file-parallelism src/lib/server/integrations/public/mercadopago.test.ts`
   - verificación: `node scripts/prepare-ci-snapshot.mjs` y la subida a `Juan4787/cita-suite-verificacion` (memoria `verificacion-ci-y-demo-local`)
+
+### 7.1 Secuencia de publicación preparada
+
+Es la de la última publicación con migración ([enlace de reserva, 10 de noviembre](enlace-de-reserva-20261110.md)), más el borrado de los dos secretos que pasaron a variables. Un paso por vez, leyendo el resultado antes del siguiente.
+
+**Precondiciones:**
+- Juan escribió «publicalo»;
+- el navegador sobre el paquete (`44340532929`) aprobó: cumplida el 18 de noviembre;
+- desde esta máquina responde el puerto 5432 de la base. El 18 de noviembre a las 12:40 hora argentina respondía, por la red local y sin la VPN; con la VPN encendida no responde.
+
+```bash
+# 0. El paquete probado, descargado en una carpeta nueva y vacía; nunca recompilado.
+D=.verification/releases/mercadopago-7f7ff063
+gh run download 44336661039 --repo Juan4787/cita-suite-verificacion --name cloudflare-staging-7f7ff06389c506fee574812eeb090d0fe72637d1 --dir "$D"
+# 1. Ensayo de la transacción completa contra el esquema real; siempre se revierte.
+node scripts/rehearse-production-migrations.mjs
+# 2. Respaldo previo.
+node scripts/backup-production.mjs
+# 3. Programador sin cron mientras cambian el esquema y la app.
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs scheduler-without-crons
+# 4. La migración 20261118010000, en una transacción: todo o nada.
+node scripts/apply-production-migrations.mjs <directorio del respaldo del paso 2>
+# 5. Los dos secretos que pasaron a variables. Si siguen, la instalación de la app se niega.
+cd apps/web && npx wrangler secret delete MP_ENVIRONMENT --name app && npx wrangler secret delete MP_SUBSCRIPTION_AMOUNT_ARS --name app && cd ../..
+# 6. App: el paquete exacto, y su verificación.
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app "$D"
+node scripts/verify-production-release.mjs "$D"
+# 7. Programador con sus cron.
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs scheduler
+```
+
+8. En el mismo paso: `git merge -s ours --no-ff 7f7ff06389c506fee574812eeb090d0fe72637d1`; `docs/ESTADO-VIGENTE.md` con la revisión y la versión publicadas, la lista de código distinto vacía y 168 migraciones; la guía de publicación; subir a GitHub y correr `node scripts/check-repo-sync.mjs`.
+9. **Juan carga el token productivo:** en `apps/web`, `npx wrangler secret put MP_ACCESS_TOKEN --name app`, pegando el «Access Token» de «Credenciales de producción» de la aplicación Cita Suite. Va después del paso 6: si se cargara antes, la versión anterior, que tiene `MP_ENVIRONMENT=test`, cobraría de verdad, a 50.000 y con su código sin corregir. Entre el paso 6 y este, nadie puede suscribirse: el control de configuración se niega con el token de prueba en producción.
+10. **Comprobación en producción:**
+    - `node scripts/mercadopago-production-audit.mjs --puerto 6543`: la migración `20261118010000` aplicada, la gracia de 10 días en la función y las columnas nuevas;
+    - la tarjeta «Mercado Pago» del panel maestro: «Producción», «$ 90.000 por mes», «Productivo o de usuario (APP_USR-)» y «Clave de los avisos: Cargada»;
+    - la página de suscripción del consultorio sintético `aa20ce53-…` muestra 90.000 y pide el correo de Mercado Pago, sin crear ninguna suscripción.
+11. El pago real de punta a punta, en la forma que decida Juan (sección «Salida a producción» de la [guía de Mercado Pago](../mercadopago-suscripciones.md)).
+
+**Vuelta atrás:** `NODE_OPTIONS=--max-old-space-size=192 pnpm --filter web exec wrangler rollback 6cf5a14c-cd2c-44e9-8389-f9d7efb38817 --name app --message "<motivo>" --yes`, la que sirve producción desde el 10 de noviembre. Funciona con el esquema nuevo: la migración sólo agrega columnas y reemplaza dos funciones con la misma firma. Sin los dos secretos borrados, esa versión no cobra a un precio equivocado: con el token productivo su control de configuración se niega a suscribir (le falta el entorno), y con el de prueba vuelve al modo prueba. **No verificado:** si la vuelta atrás de Cloudflare restaura también los secretos de esa versión. La migración no se revierte. No se ensayó.
