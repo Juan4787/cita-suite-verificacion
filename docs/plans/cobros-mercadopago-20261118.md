@@ -601,4 +601,19 @@ y después, con capturas:
     - paquete `44395466254`: **aprobado**, artefacto `cloudflare-staging-189ea81fe9029341ab475d016500480bf2aaa5c8` (se conserva hasta el 21 de noviembre a las 21:11 UTC);
     - navegador sobre el paquete `44398954906`: **aprobado, 83 de 83** (21:12 a 21:25 UTC).
 - **Evidencia completa para publicar**, sobre la instantánea `189ea81f`: incluye el ocultamiento para Natalia (8.8) y las correcciones de 9.1, 9.2 y 9.4. Sin migración: paquete, app, verificación e historia; el programador no cambia.
-- **Pendiente:** la autorización de Juan para publicarlo.
+- **Publicado** el 18 de noviembre a las 18:27 hora argentina (sección 9.6).
+
+### 9.6 Publicación: 18 de noviembre de 2026, 18:27 hora argentina (21:27 UTC)
+
+Juan la autorizó: «publicalo». Incluye el plan pagado aparte (8.8) y las correcciones de 9.1, 9.2 y 9.4. Sin migración: las 169 del repositorio son las de producción, así que no hubo ensayo ni respaldo nuevo. Sirve el de las 18:54 UTC, de dos horas y media antes; AGENTS.md no exige otro por inercia para una entrega sin cambios de base. El programador no cambió.
+
+| Paso | Resultado |
+|---|---|
+| 0. Paquete | Descargado de 44395466254 en `.verification/releases/cuenta-y-pagos-189ea81f`; su manifiesto dice la revisión `189ea81fe9029341ab475d016500480bf2aaa5c8` |
+| 1. App | Versión `3d6d34af-b35b-40de-8fca-ecacbae95d72`, a las 21:27 UTC |
+| 2. Verificación | `verify-production-release.mjs` a las 21:27:40: 152 archivos idénticos y 78 relaciones sin exposición anónima |
+| 3. Historia | `git merge -s ours --no-ff 189ea81f` (`6ca774df`); el código de `main` quedó igual al publicado |
+
+**Comprobación en producción:** los dos `/_app/version.json` dicen `189ea81fe9029341ab475d016500480bf2aaa5c8`, y `/confirmar-correo` responde con `referrer-policy: same-origin` y su etiqueta `<meta name="referrer" content="same-origin">`.
+
+**Vuelta atrás:** `cb46bffc-35bf-439b-8115-682adfa909de`, la de las 15:57, con el mismo esquema.

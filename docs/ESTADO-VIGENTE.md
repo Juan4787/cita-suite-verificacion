@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 18 de noviembre de 2026, 17:27 hora argentina. `main` tiene sin publicar el ocultamiento de Mercado Pago para un plan pagado aparte y las correcciones de las fallas que vio Juan esa tarde: el botón de crear cuenta, el cierre de la otra sesión al confirmar un correo y la reutilización de solicitudes de Mercado Pago con otro pagador. A las 15:57 se publicaron el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`, por pedido de Juan («publicalo»); antes, Juan cargó el token productivo de Mercado Pago. A las 14:02 se habían publicado las correcciones de los cobros automáticos, con la migración `20261118010000`. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
+Última actualización: 18 de noviembre de 2026, 18:28 hora argentina. A las 18:27 se publicaron, por pedido de Juan («publicalo»), el plan pagado aparte sin Mercado Pago, como el de Natalia, y las correcciones del alta de cuenta, de la confirmación del correo y del pagador de Mercado Pago; sin cambios de base. A las 15:57 se publicaron el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`, por pedido de Juan («publicalo»); antes, Juan cargó el token productivo de Mercado Pago. A las 14:02 se habían publicado las correcciones de los cobros automáticos, con la migración `20261118010000`. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
 - producción usa credenciales de prueba;
 - el webhook productivo, que estaba vacío, se configuró ese día;
 - se agregaron tres herramientas de auditoría y prueba que no cambian la app publicada.
@@ -13,12 +13,12 @@ Detalle en el [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md).
 
 ```estado
 rama_de_trabajo: main
-produccion_revision: b0c64f88d68b455b62ffd898d0aa7daca276a709
-produccion_version_cloudflare: cb46bffc-35bf-439b-8115-682adfa909de
+produccion_revision: 189ea81fe9029341ab475d016500480bf2aaa5c8
+produccion_version_cloudflare: 3d6d34af-b35b-40de-8fca-ecacbae95d72
 produccion_repositorio: github-secundaria:Juan4787/cita-suite-verificacion.git
 ```
 
-- **Producción** sirve E con P1, P2 y P3, la corrección del selector de modo de color, los correos que no se responden, los títulos de pestaña con el nombre del consultorio, el enlace de reserva con el nombre del consultorio y los cobros automáticos con Mercado Pago, con el acceso provisorio y el precio fijo por consultorio, en `https://app.cita-suite.com.ar` y en `app.cita-suite.workers.dev`: la instantánea `b0c64f88` de `main` `8861ebbd`, con las 169 migraciones aplicadas.
+- **Producción** sirve E con P1, P2 y P3, la corrección del selector de modo de color, los correos que no se responden, los títulos de pestaña con el nombre del consultorio, el enlace de reserva con el nombre del consultorio y los cobros automáticos con Mercado Pago, con el acceso provisorio, el precio fijo por consultorio y el plan pagado aparte, más las correcciones del alta y de la confirmación del correo, en `https://app.cita-suite.com.ar` y en `app.cita-suite.workers.dev`: la instantánea `189ea81f` de `main` `bf7cc2ab`, con las 169 migraciones aplicadas.
 - **La revisión publicada es antecesora de `main`.** Todo lo que corre en producción está en la historia de `main`.
 - **V12b dejó de ser una vuelta atrás válida** desde las 07:39 UTC del 6 de noviembre, cuando se confirmaron las migraciones. Nunca usar `wrangler rollback` a una versión anterior a E. Recuperación vigente: [guía de publicación](architecture/publicacion-y-reversion.md#e--publicación-y-recuperación-compatible-5-de-noviembre).
 
@@ -28,7 +28,7 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 
 | Dato | Valor comprobado en el destino |
 |---|---|
-| Worker `app` | Versión `cb46bffc-35bf-439b-8115-682adfa909de`, con el acceso provisorio y el precio fijo de Mercado Pago, instalada el 18 de noviembre a las 18:57 UTC, las 15:57 en hora argentina. Vuelta atrás válida: `f592843a-3592-4f19-b2fd-bf7777428179`, la de las 14:02, que funciona con el esquema nuevo (detalle en la [guía de publicación](architecture/publicacion-y-reversion.md)) |
+| Worker `app` | Versión `3d6d34af-b35b-40de-8fca-ecacbae95d72`, con el plan pagado aparte y las correcciones del alta, de la confirmación del correo y del pagador de Mercado Pago, instalada el 18 de noviembre a las 21:27 UTC, las 18:27 en hora argentina. Vuelta atrás válida: `cb46bffc-35bf-439b-8115-682adfa909de`, la de las 15:57, con el mismo esquema (detalle en la [guía de publicación](architecture/publicacion-y-reversion.md)) |
 | Worker `cita-suite-scheduler` | Versión `0f77c160-ccf0-46e9-bac7-dce4051accf1`, reinstalada al publicar el acceso provisorio, con los mismos cinco cron: `*/5`, `1-59/5`, `2-59/5`, `3-59/5` y `17 */3` |
 | Migraciones | 169 en la historia de producción: las 32 de E entraron en una transacción de 18 s, la correctiva `20261106030000` en otra de 1 s, la de P1, `20261106040000`, en otra de 0,8 s el 7 de noviembre, la de los correos sin respuesta, `20261109010000`, en otra de 1,4 s el 9 de noviembre, la del enlace de reserva, `20261110010000`, en otra de 1,7 s el 11 de noviembre a las 01:57 UTC, la de los cobros con Mercado Pago, `20261118010000`, en otra de 1,3 s el 18 de noviembre a las 17:01 UTC, y la del acceso provisorio y el precio fijo, `20261118020000`, en otra de 1,1 s ese día a las 18:56 UTC |
 | Interruptores | `reschedule_enabled` y `email_producer_enabled` encendidos; `GOOGLE_CALENDAR_MANAGED_ENABLED=true`; tope diario de correo 100, reserva 10; `private.deposit_automation` sin cambios |
@@ -44,28 +44,9 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
-M	apps/web/e2e/email-confirmation.spec.ts
-M	apps/web/src/hooks.server.test.ts
-M	apps/web/src/hooks.server.ts
-M	apps/web/src/routes/confirmar-correo/+page.svelte
-M	apps/web/src/routes/login/+page.server.ts
-M	apps/web/src/routes/login/+page.svelte
-M	apps/web/src/routes/login/login.server.test.ts
-A	apps/web/src/routes/login/page.client.test.ts
-M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.server.ts
-M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.svelte
-A	apps/web/src/routes/odonto/configuracion/suscripcion/page.client.test.ts
-M	apps/web/src/routes/odonto/configuracion/suscripcion/suscripcion.server.test.ts
-A	scripts/diagnose-signup.mjs
-M	scripts/mercadopago-production-audit.mjs
 ```
 
-Difieren, **sin publicar** (publicarlo se pide aparte):
-- la página de suscripción, que con un plan manual vigente, como el año de Natalia pagado por transferencia, no ofrece Mercado Pago, y su acción de suscribirse, que se niega en ese caso (plan, sección 8.8);
-- el botón de crear cuenta e ingresar, que se bloquea mientras espera, y el registro que lleva a «Revisá tu correo» si el correo de esa cuenta acaba de salir (sección 9.1);
-- `/confirmar-correo` con la política `same-origin`, para que «Cerrar sesión e ingresar» deje de fallar con «Cross-site POST form submissions are forbidden» (9.2);
-- la reutilización de una solicitud pendiente de Mercado Pago, que exige el mismo pagador (9.4);
-- la auditoría de Mercado Pago, ampliada para el acceso provisorio, el precio por consultorio y el estado de un consultorio, y `scripts/diagnose-signup.mjs`, que reconstruye el alta de una cuenta por su correo. Son herramientas locales de lectura que no se instalan en ningún Worker.
+Hoy la lista está vacía: el código de `main` es el publicado el 18 de noviembre a las 18:27 hora argentina, incluidas las herramientas locales de lectura `scripts/diagnose-signup.mjs` y la auditoría de Mercado Pago.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
