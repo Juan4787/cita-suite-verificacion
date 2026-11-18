@@ -2,7 +2,7 @@
 
 Guía operativa: cómo funciona, cómo se configura, cómo se prueba, cómo se sale a producción y cómo se diagnostica. Escrita en julio de 2026 y **rehecha el 18 de noviembre de 2026** tras la auditoría y la prueba de punta a punta en producción. Hallazgos, evidencia y punto exacto: [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md).
 
-> **Estado:** las correcciones del 18 de noviembre se publicaron ese día a las 14:02 hora argentina; falta que Juan cargue el token productivo. El acceso provisorio y el precio fijo por consultorio están en `main` y **sin publicar** (migración `20261118020000`). Qué sirve producción: `docs/ESTADO-VIGENTE.md`.
+> **Estado:** todo lo de esta guía está publicado desde el 18 de noviembre (14:02 y 15:57 hora argentina), con el token productivo cargado: **cada suscripción cobra de verdad**. Qué sirve producción: `docs/ESTADO-VIGENTE.md`.
 
 ## Modelo
 
@@ -109,12 +109,12 @@ Medido el 18 de noviembre de 2026 contra Mercado Pago:
 ## Salida a producción
 
 1. ☑ Publicar las correcciones del 18-nov con la [guía de publicación](architecture/publicacion-y-reversion.md): hecho el 18 de noviembre a las 14:02 hora argentina, versión `f592843a`. Antes de instalar la app se borraron los dos secretos que pasaron a variables (`MP_ENVIRONMENT` y `MP_SUBSCRIPTION_AMOUNT_ARS`); la publicación se niega a instalar si quedan.
-   - ☐ Publicar el acceso provisorio y el precio fijo (migración `20261118020000`), con la misma guía y la autorización de Juan.
-2. ☐ **Juan carga el token productivo:**
+   - ☑ Publicar el acceso provisorio y el precio fijo (migración `20261118020000`): hecho el 18 de noviembre a las 15:57, versión `cb46bffc`.
+2. ☑ **Juan carga el token productivo** (hecho el 18 de noviembre):
    - en https://www.mercadopago.com.ar/developers/panel/app → Cita Suite → «Credenciales de producción», copia el «Access Token»;
    - en `apps/web`, corre `npx wrangler secret put MP_ACCESS_TOKEN --name app` y lo pega.
 3. ☐ En el panel maestro, la tarjeta «Mercado Pago» tiene que mostrar: «Producción», «$ 90.000 por mes», «Productivo o de usuario (APP_USR-)» y «Clave de los avisos: Cargada».
-4. ☐ Las 4 solicitudes pendientes de prueba de julio: la conciliación las marca `not_found`, con una alerta cada una, la primera vez que no las encuentra con el token productivo. Se resuelven desde el panel.
+4. ☑ Las 4 solicitudes pendientes de prueba de julio: la conciliación de las 18:17 UTC del 18 de noviembre, todavía con el token de prueba, las canceló por tener más de 7 días. Sus avisos de cancelación quedaron con atención y se resuelven desde el panel.
 5. ☐ **Un pago real chico de punta a punta**, a precio simbólico y con varios medios de pago, con el procedimiento de «Cómo probar». Comprobar:
    - la acreditación;
    - el retorno;

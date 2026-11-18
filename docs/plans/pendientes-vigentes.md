@@ -150,12 +150,11 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
 
    **Siguiente paso:** probar en los teléfonos de Juan, un Samsung y un Xiaomi, por depuración inalámbrica. `adb` y `scrcpy` ya están instalados en esta computadora. La matriz y los pasos están en el registro, 3 de noviembre. Después vienen las pruebas que fallan primero, la corrección y la publicación con la autorización de Juan. El video de verificación de Google se graba después.
 
-8. **Cobros automáticos con Mercado Pago** (Juan, 18 de noviembre; [plan, registro y traspaso](cobros-mercadopago-20261118.md)). Las correcciones se publicaron el 18 de noviembre a las 14:02 hora argentina. Queda:
-   - **Juan carga el token productivo:** en `apps/web`, `npx wrangler secret put MP_ACCESS_TOKEN --name app`. Hasta entonces nadie puede suscribirse. Después, la tarjeta «Mercado Pago» del panel maestro tiene que decir «Producción», «$ 90.000 por mes», «APP_USR-» y la clave cargada.
-   - **Acceso provisorio** al quedar autorizada la suscripción (P2: Juan dijo que sí). Implementado en `main` y probado en local, sin publicar: falta la verificación en el repositorio auxiliar y la autorización de Juan.
-   - **Precio fijo para quien ya contrató** (Juan): quien contrató a un precio lo conserva para siempre, también si vuelve a suscribirse; un precio nuevo es sólo para quien nunca contrató. Implementado junto con el acceso provisorio, en el mismo estado.
-   - **Natalia** tiene una suscripción anual pagada por transferencia. Falta que Juan decida si se le oculta el botón de Mercado Pago mientras su año esté vigente.
-   - **Prueba con dinero real**, con varios medios de pago y sin pagar comisiones de más: no se pudo confirmar que la devolución reintegre la comisión, así que va a precio simbólico, sólo en el consultorio sintético (plan, sección 8.3). Requiere publicar la migración `20261118020000`.
+8. **Cobros automáticos con Mercado Pago** (Juan, 18 de noviembre; [plan, registro y traspaso](cobros-mercadopago-20261118.md)). Las correcciones se publicaron el 18 de noviembre a las 14:02 hora argentina, y el acceso provisorio y el precio fijo a las 15:57. Juan cargó el token productivo: cada suscripción cobra de verdad. Queda:
+   - **Comprobar la tarjeta «Mercado Pago» del panel maestro** con el token productivo cargado: «Producción», «$ 90.000 por mes», «APP_USR-» y la clave cargada. Resolver desde ahí los 7 avisos con atención del 18-nov: las 4 cancelaciones de las solicitudes de julio y 3 de la prueba de la mañana.
+   - **Solicitud real pendiente de 90.000 pesos de Consultorio Gimenez** (cuenta de prueba), creada el 18-nov a las 18:53 UTC: no completar ese pago. Si nadie lo completa, la conciliación la cancela a los 7 días.
+   - **Natalia** tiene una suscripción anual pagada por transferencia. Juan decidió ocultarle la sección de Mercado Pago mientras su año esté vigente: en curso (plan, sección 8.8).
+   - **Prueba con dinero real**, con varios medios de pago y sin pagar comisiones de más: a 10 pesos, el precio que ya tiene cargado el consultorio sintético (plan, secciones 8.3 y 8.7). Procedimiento en la guía de Mercado Pago, «Cómo probar».
    - Más adelante: apuntar la dirección de prueba del webhook a un entorno de prueba, y archivar el consultorio sintético `aa20ce53-03d8-442e-bd8c-7e00f81bdffa` cuando termine la prueba final.
 
 ## 5. Límites conocidos (no son tareas, pero no se deben olvidar)

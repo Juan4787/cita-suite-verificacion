@@ -29,6 +29,14 @@ Después de la primera auditoría, con una captura del panel de Mercado Pago («
   - **P2, decidida: sí.** Acceso provisorio cuando la suscripción queda autorizada, mientras Mercado Pago procesa el primer cobro. En implementación (sección 8).
   - **P3, decidida: precio fijo para quien ya contrató.** Quien contrató a un precio lo conserva para siempre; un precio nuevo se aplica sólo a quien nunca contrató. Detalle y cómo se cumple: sección 8 y la [guía de Mercado Pago](../mercadopago-suscripciones.md).
   - **Prueba con dinero real:** con varios medios de pago y sin pagar comisiones de más. La forma depende de si la devolución reintegra el 100 % y en cuánto tiempo (sección 8).
+- **Respuesta de Juan del 18 de noviembre, a la tarde** (literal, con las preguntas que citó):
+
+  > "🌀 Creating the secret for the Worker "app" ✨ Success! Uploaded secret MP_ACCESS_TOKEN" .
+  > "¿Publico el acceso provisorio y el precio fijo? Respondé «publicalo»." publicalo
+  > "Natalia hoy ve en «Configuración → Suscripción» el plan de 90.000 por mes y el botón para activarlo, y podría pagar dos veces. ¿Le oculto esa sección mientras su año pagado por transferencia esté vigente?" si ocultalo.
+  > "¿El precio simbólico es 100 pesos? No hay mínimo documentado (los ejemplos oficiales usan 10); si es muy bajo, lo vemos al crear la primera suscripción." usa el minimo que usen los ejemplos oficiales, si usan 10 pesos entonces pone 10 pesos
+
+- **Decisiones que resultan:** token productivo cargado; segunda publicación autorizada (sección 8.7); **P1: ocultarle a Natalia la sección de Mercado Pago mientras su año pagado por transferencia esté vigente** (sección 8.8); precio simbólico de **10 pesos**, el de los ejemplos oficiales.
 
 ## 3. Auditoría
 
@@ -473,3 +481,27 @@ NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs
   - la pantalla de bloqueo y la página de suscripción del consultorio sintético, con su precio;
   - el historial sin movimientos nuevos.
 - **Vuelta atrás:** `wrangler rollback f592843a-3592-4f19-b2fd-bf7777428179`, la versión publicada a las 14:02. Funciona con el esquema nuevo: no usa la operación nueva ni la columna. La migración no se revierte. No se ensayó.
+
+### 8.7 Publicación: 18 de noviembre de 2026, 15:57 hora argentina (18:57 UTC)
+
+Juan la autorizó: «publicalo». Antes había cargado el token productivo. Se siguió la secuencia de 8.6, un paso por vez.
+
+| Paso | Resultado |
+|---|---|
+| 0. Paquete | Descargado de 44362068113 en `.verification/releases/mercadopago-b0c64f88`; su manifiesto dice la revisión `b0c64f88d68b455b62ffd898d0aa7daca276a709` |
+| 1. Ensayo | 18:54 UTC: 168 aplicadas, 1 pendiente, sin fallas, revertido. Respecto del ensayo de las 16:57, sólo se suman `business_subscriptions.mp_price_ars` con su restricción y la lista ampliada de operaciones de `access_grants` |
+| 2. Respaldo | `~/.local/share/cita-suite/backups/production-2026-11-18T18-54-36-619Z`: 129 tablas, 4.509 filas, 168 migraciones, 26 objetos, sin fallas |
+| 3. Programador sin cron | Versión `f63e08a0-f9f0-4410-91f9-1c45441e7aa4` |
+| 4. Migración | `20261118020000`, SHA-256 `1cc00cd0894e7a76a254ec8ccac22230d6664736d4f1ce50575979b056ee0ffe`: de 168 a 169 a las 18:56:27, en 1,1 s |
+| 5. App | Versión `cb46bffc-35bf-439b-8115-682adfa909de`, revisión `b0c64f88`. `verify-production-release.mjs` a las 18:57:18: 152 archivos idénticos y 78 relaciones sin exposición anónima |
+| 6. Programador con cron | Versión `0f77c160-ccf0-46e9-bac7-dce4051accf1`, con los cinco cron |
+| 7. Historia | `git merge -s ours --no-ff b0c64f88` (`d0f34baa`); registro vigente, guía de publicación, AGENTS.md y pendientes |
+
+**Comprobación en producción:**
+- los dos `/_app/version.json` dicen `b0c64f88d68b455b62ffd898d0aa7daca276a709`;
+- auditoría de lectura, ampliada para esto: las migraciones `20261118010000` y `20261118020000` aplicadas, la función con el mes calendario, los 10 días, la ruta `public, pg_temp` y la operación `provisional_access`; ningún acceso provisorio ni precio propio todavía;
+- precio simbólico: `node scripts/mercadopago-e2e.mjs precio 10 --produccion` dejó 10 pesos en el consultorio sintético `aa20ce53-…`. Su pantalla de bloqueo dice «$ 10 por mes», y su página de suscripción, «$ 10 por mes» con el aviso de precio fijo. No se tocó el botón.
+
+**Lo que se encontró en producción, sin relación con la publicación:**
+- las 4 solicitudes pendientes de julio quedaron canceladas por la conciliación de las 18:17 UTC, que todavía corría con el token de prueba, por tener más de 7 días (M10). Sus 4 avisos de cancelación quedaron con atención. Son 7 avisos con atención sin resolver: estos 4 y 3 de la prueba de la mañana; se resuelven desde el panel maestro;
+- a las 18:53 UTC, ya con el token productivo, se creó una solicitud **real y pendiente de 90.000 pesos para Consultorio Gimenez**, una cuenta de prueba archivada por vencimiento: alguien tocó «Activar suscripción con Mercado Pago» en esa cuenta. No hubo cobros acreditados. Mercado Pago sólo cobra si se completa el pago en su página. Si nadie lo completa, la conciliación la cancela a los 7 días.

@@ -45,7 +45,7 @@ select 'avisos_mp', coalesce(topic, '(sin tópico)'), coalesce(action, '(sin acc
 select 'acreditaciones_mp_total', count(*) from public.access_grants where source = 'mercado_pago';
 select 'acreditaciones_mp', operation, count(*), max(created_at)::date from public.access_grants where source = 'mercado_pago' group by 2 order by 2;
 select 'migraciones_mp_aplicadas', version from supabase_migrations.schema_migrations
-  where version in ('20260704120000', '20260704130000', '20260705150000', '20261021010000', '20261021060000', '20261118010000') order by version;
+  where version in ('20260704120000', '20260704130000', '20260705150000', '20261021010000', '20261021060000', '20261118010000', '20261118020000') order by version;
 select 'acreditacion_mensual_en_la_funcion', 'mes_calendario=' || (position('+ interval ''1 month''' in d) > 0), 'gracia_10_dias=' || (position('interval ''10 days''' in d) > 0),
   'gracia_5_dias=' || (position('5 days' in d) > 0)
   from (select pg_get_functiondef('public.grant_business_access(uuid,text,integer,text,boolean,numeric,text,text,uuid,text,text)'::regprocedure) d) f;
@@ -55,6 +55,10 @@ select 'columnas_nuevas', table_name, string_agg(column_name, ',' order by colum
   where table_schema = 'public' and ((table_name = 'mp_webhook_events' and column_name in ('resolved_at', 'resolved_by'))
     or (table_name = 'mp_subscriptions' and column_name like 'last_charge_%')) group by 2 order by 2;
 select 'avisos_con_atencion_sin_resolver', count(*) from public.mp_webhook_events where requires_attention and resolved_at is null;
+select 'acceso_provisorio_en_la_funcion', position('provisional_access' in pg_get_functiondef('public.grant_business_access(uuid,text,integer,text,boolean,numeric,text,text,uuid,text,text)'::regprocedure)) > 0;
+select 'accesos_provisorios', count(*), coalesce(max(created_at)::text, '-') from public.access_grants where operation = 'provisional_access';
+select 'precio_por_consultorio', 'con_precio_propio=' || count(*) filter (where mp_price_ars is not null), 'precios=' || coalesce(string_agg(distinct mp_price_ars::text, ','), '-')
+  from public.business_subscriptions;
 select 'rls_activa', relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relname in ('mp_subscriptions', 'mp_webhook_events') order by relname;
 select 'politicas_rls', tablename, count(*) from pg_policies where schemaname = 'public' and tablename in ('mp_subscriptions', 'mp_webhook_events') group by tablename;
 select 'privilegios_api', table_name, grantee, string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
