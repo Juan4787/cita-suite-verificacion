@@ -438,6 +438,37 @@ Las páginas de ayuda de Mercado Pago responden 403 a la lectura automática, y 
 
 ### 8.5 Pendiente
 
-- Verificación en el repositorio auxiliar: completa, paquete y navegador sobre el paquete.
+- Verificación en el repositorio auxiliar, sobre la instantánea `b0c64f88d68b455b62ffd898d0aa7daca276a709` de `8861ebbd`, rama `verify/mercadopago-8861ebbd`:
+  - SQL, corrida `44361103527`: **aprobada** (17:39 a 17:44 UTC). 1.128 comprobaciones sin ninguna falla, incluidas `mp_provisional_access_and_price.sql` y la guardia de rutas de búsqueda; tipos exportados con SHA-256 `cc43500846fe989ef901313c7a02dc4eb2c28a51a7a8859a425855d8f4e32b1a`, idéntico al del repositorio;
+  - completa, corrida `44362035616`: **aprobada** (17:44:41 a 18:03:14 UTC, 18 min 33 s). Servidor: 245 archivos y 2.229 pruebas; componentes: 44 y 356; planilla: 1; la base sin ninguna falla y la comparación exacta de tipos; las 82 de navegador en Chromium, las reservas de Natalia, las 3 de la demostración y la medición de Natalia;
+  - paquete, corrida `44362068113`: **aprobado**, artefacto `cloudflare-staging-b0c64f88d68b455b62ffd898d0aa7daca276a709` (6,8 MB, se conserva hasta el 21 de noviembre a las 18:04 UTC);
+  - navegador sobre el paquete, corrida `44365776635` (`level=browser`, `browser_grep=.`, `artifact_run=44362068113`, Chromium): en curso.
 - Autorización de Juan para publicar.
 - **P1:** decidir si a Natalia se le oculta la sección de Mercado Pago mientras su año pagado por transferencia esté vigente. Hoy «Configuración → Suscripción» le ofrece suscribirse a 90.000 por mes.
+
+### 8.6 Secuencia de publicación preparada
+
+La de 7.1, sin el paso de los secretos. Precondiciones: «publicalo» de Juan, el navegador sobre el paquete aprobado y el puerto 5432 de la base respondiendo desde esta máquina.
+
+```bash
+D=.verification/releases/mercadopago-b0c64f88
+gh run download 44362068113 --repo Juan4787/cita-suite-verificacion --name cloudflare-staging-b0c64f88d68b455b62ffd898d0aa7daca276a709 --dir "$D"
+node scripts/rehearse-production-migrations.mjs
+node scripts/backup-production.mjs
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs scheduler-without-crons
+node scripts/apply-production-migrations.mjs <directorio del respaldo>
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs app "$D"
+node scripts/verify-production-release.mjs "$D"
+NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs scheduler
+```
+
+- **Ensayo esperado:** respecto de staging, además de las diferencias del 18 de noviembre a la mañana (7.2), la columna `business_subscriptions.mp_price_ars` y los cuerpos de `grant_business_access`. La restricción de operaciones cambia de definición con el mismo nombre.
+- **Después:**
+  - `git merge -s ours --no-ff b0c64f88d68b455b62ffd898d0aa7daca276a709`;
+  - registro vigente con la revisión, la versión, 169 migraciones y la lista de código distinto vacía;
+  - guía de publicación, AGENTS.md y pendientes.
+- **Comprobación:**
+  - la tarjeta «Mercado Pago» del panel maestro;
+  - la pantalla de bloqueo y la página de suscripción del consultorio sintético, con su precio;
+  - el historial sin movimientos nuevos.
+- **Vuelta atrás:** `wrangler rollback f592843a-3592-4f19-b2fd-bf7777428179`, la versión publicada a las 14:02. Funciona con el esquema nuevo: no usa la operación nueva ni la columna. La migración no se revierte. No se ensayó.
