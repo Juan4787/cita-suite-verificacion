@@ -505,3 +505,21 @@ Juan la autorizó: «publicalo». Antes había cargado el token productivo. Se s
 **Lo que se encontró en producción, sin relación con la publicación:**
 - las 4 solicitudes pendientes de julio quedaron canceladas por la conciliación de las 18:17 UTC, que todavía corría con el token de prueba, por tener más de 7 días (M10). Sus 4 avisos de cancelación quedaron con atención. Son 7 avisos con atención sin resolver: estos 4 y 3 de la prueba de la mañana; se resuelven desde el panel maestro;
 - a las 18:53 UTC, ya con el token productivo, se creó una solicitud **real y pendiente de 90.000 pesos para Consultorio Gimenez**, una cuenta de prueba archivada por vencimiento: alguien tocó «Activar suscripción con Mercado Pago» en esa cuenta. No hubo cobros acreditados. Mercado Pago sólo cobra si se completa el pago en su página. Si nadie lo completa, la conciliación la cancela a los 7 días.
+
+### 8.8 Plan pagado aparte, sin Mercado Pago (P1)
+
+- **Decisión de Juan:** «si ocultalo» (sección 2): ocultarle a Natalia la sección de Mercado Pago mientras su año pagado por transferencia esté vigente.
+- **Comprobado antes de implementar**, con la auditoría de lectura y su opción nueva `--consultorio`, que no imprime nombres ni correos: el acceso de Natalia es manual, activo, no permanente, vence el 2 de noviembre de 2027 y no tiene precio propio ni suscripciones de Mercado Pago.
+- **Regla general, no un caso de Natalia:** con un acceso manual (`access_source = 'manual'`) activo, la página de suscripción muestra «Tu plan está pago hasta…» en lugar de la sección de Mercado Pago, y la acción de suscribirse se niega con 409 sin llamar a Mercado Pago.
+  - Al vencer, en la gracia, vuelve a ofrecerse.
+  - Si ya existe una suscripción de Mercado Pago autorizada o pausada, se sigue mostrando para gestionarla.
+  - Alcanza a los 4 consultorios con acceso manual activo: Natalia y 3 cuentas de prueba.
+- **Pruebas:**
+  - `apps/web/src/routes/odonto/configuracion/suscripcion/page.client.test.ts`, nueva, con 6 casos: el ocultamiento, la suscripción existente, la vuelta al vencer, el acceso de Mercado Pago, el acceso provisorio que no se anuncia como pago y el precio propio;
+  - 2 casos más en `suscripcion.server.test.ts`.
+- **Locales:**
+  - servidor: 245 archivos y 2.231 pruebas;
+  - componentes: 45 archivos y 362 pruebas;
+  - `svelte-check`: 1.572 archivos sin errores;
+  - scripts: 197.
+- **Pendiente:** la verificación en el repositorio auxiliar y la autorización de Juan para publicarlo.

@@ -1,7 +1,9 @@
 // Auditoría de Mercado Pago en producción, sólo de lectura: una transacción `read only` que imprime
 // conteos, fechas y comprobaciones de esquema. No imprime correos, nombres, identificadores de
 // consultorios ni de pagos. Uso: node scripts/mercadopago-production-audit.mjs [--puerto 6543]
-// El puerto 6543 (agrupador en modo transacción) sirve cuando una VPN bloquea el 5432.
+// [--consultorio <uuid>]: además, el estado comercial de ese consultorio (fechas, origen, precio propio y
+// suscripciones), sin nombres ni correos. El puerto 6543 (agrupador en modo transacción) sirve cuando una
+// VPN bloquea el 5432.
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { productionEnvironment, productionPsql } from './lib/production-database.mjs';
@@ -10,6 +12,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const portIndex = process.argv.indexOf('--puerto');
 const port = portIndex === -1 ? '5432' : process.argv[portIndex + 1];
 if (!['5432', '6543'].includes(port)) throw new Error('El puerto tiene que ser 5432 o 6543. No se intentó ninguna conexión.');
+
+const businessIndex = process.argv.indexOf('--consultorio');
+const business = businessIndex === -1 ? null : process.argv[businessIndex + 1];
+if (business !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(business ?? '')) {
+	throw new Error('--consultorio necesita un identificador UUID. No se intentó ninguna conexión.');
+}
 
 const { database } = productionEnvironment(root);
 database.port = port;
@@ -65,6 +73,11 @@ select 'privilegios_api', table_name, grantee, string_agg(privilege_type, ',' or
   where table_schema = 'public' and table_name in ('mp_subscriptions', 'mp_webhook_events') and grantee in ('anon', 'authenticated') group by 2, 3 order by 2, 3;
 select 'borrado_de_consultorio_con_suscripcion', confdeltype from pg_constraint where conname = 'mp_subscriptions_business_id_fkey';
 select 'retencion_de_avisos', jobname, schedule, active from cron.job where jobname = 'cita-suite-webhook-events-retention';
+${business ? `select 'consultorio_estado', public.compute_business_subscription_status(commercial_access_enabled, is_permanent, paid_until, grace_until, restricted_until, archived_at),
+  'fuente=' || coalesce(access_source, '-'), 'permanente=' || is_permanent, 'habilitado=' || commercial_access_enabled,
+  'vence=' || coalesce(paid_until::text, '-'), 'precio_propio=' || coalesce(mp_price_ars::text, '-')
+  from public.business_subscriptions where business_id = '${business}';
+select 'consultorio_suscripciones_mp', coalesce(status, '(vacío)'), count(*) from public.mp_subscriptions where business_id = '${business}' group by 2 order by 2;` : ''}
 commit;
 `;
 

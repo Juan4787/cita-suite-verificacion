@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 18 de noviembre de 2026, 16:01 hora argentina. A las 15:57 se publicaron el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`, por pedido de Juan («publicalo»); antes, Juan cargó el token productivo de Mercado Pago. A las 14:02 se habían publicado las correcciones de los cobros automáticos, con la migración `20261118010000`. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
+Última actualización: 18 de noviembre de 2026, 16:15 hora argentina. `main` tiene sin publicar el ocultamiento de Mercado Pago para un plan pagado aparte, como el de Natalia. A las 15:57 se publicaron el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`, por pedido de Juan («publicalo»); antes, Juan cargó el token productivo de Mercado Pago. A las 14:02 se habían publicado las correcciones de los cobros automáticos, con la migración `20261118010000`. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
 - producción usa credenciales de prueba;
 - el webhook productivo, que estaba vacío, se configuró ese día;
 - se agregaron tres herramientas de auditoría y prueba que no cambian la app publicada.
@@ -44,10 +44,16 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.server.ts
+M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.svelte
+A	apps/web/src/routes/odonto/configuracion/suscripcion/page.client.test.ts
+M	apps/web/src/routes/odonto/configuracion/suscripcion/suscripcion.server.test.ts
 M	scripts/mercadopago-production-audit.mjs
 ```
 
-Sólo difiere la auditoría de Mercado Pago, ampliada después de publicar para comprobar el acceso provisorio y el precio por consultorio. Es una herramienta local de lectura, que no se instala en ningún Worker.
+Difieren, **sin publicar**:
+- la página de suscripción, que con un plan manual vigente, como el año de Natalia pagado por transferencia, no ofrece Mercado Pago, y su acción de suscribirse, que se niega en ese caso (plan, sección 8.8). Publicarlo se pide aparte;
+- la auditoría de Mercado Pago, ampliada para el acceso provisorio, el precio por consultorio y el estado de un consultorio. Es una herramienta local de lectura que no se instala en ningún Worker.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
