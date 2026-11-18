@@ -522,4 +522,9 @@ Juan la autorizó: «publicalo». Antes había cargado el token productivo. Se s
   - componentes: 45 archivos y 362 pruebas;
   - `svelte-check`: 1.572 archivos sin errores;
   - scripts: 197.
-- **Pendiente:** la verificación en el repositorio auxiliar y la autorización de Juan para publicarlo.
+- **Verificación** sobre la instantánea `c47c9458d8d68f7b8ab3ea2d698971229fb24a5a` de `c7dd8f9d`, rama `verify/mercadopago-c7dd8f9d`:
+  - completa, corrida `44378584980`: **aprobada** (19:15:31 a 19:34:14 UTC). Servidor 2.231, componentes 362, planilla 1, la base sin fallas, Chromium 82 de 82, las reservas de Natalia, la demostración 3 de 3 y la medición de Natalia;
+  - paquete, corrida `44378617547`: **aprobado**, artefacto `cloudflare-staging-c47c9458d8d68f7b8ab3ea2d698971229fb24a5a` (se conserva hasta el 21 de noviembre a las 19:35 UTC);
+  - navegador sobre el paquete, corrida `44382019295`: **aprobada, 82 de 82** (19:35:46 a 19:47:39 UTC).
+  - **Evidencia completa para publicar**, toda sobre la instantánea `c47c9458d8d68f7b8ab3ea2d698971229fb24a5a`: completa `44378584980`, paquete `44378617547` y navegador sobre el paquete `44382019295`.
+- **Pendiente:** la autorización de Juan para publicarlo. Sin migración, los pasos son el paquete, la app, su verificación y la historia. El respaldo de las 18:54 UTC sigue sirviendo: AGENTS.md no exige otro por inercia para una entrega sin cambios de base. El programador no cambia.
