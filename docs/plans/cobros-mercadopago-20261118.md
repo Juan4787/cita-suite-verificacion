@@ -593,4 +593,7 @@ y después, con capturas:
   - componentes: 46 archivos y 365 pruebas, con las nuevas del botón de ingreso;
   - `svelte-check`: 1.573 archivos sin errores, y los tipos de las pruebas de navegador;
   - scripts: 197.
-- **Pendiente:** la verificación en el repositorio auxiliar y la autorización de Juan para publicar todo junto con el ocultamiento para Natalia (8.8).
+- **Verificación:**
+  - completa, corrida `44391294596`, instantánea `3d13cc89` de `c22c12d7`: **falló sólo la prueba nueva** de 9.2, después de comprobar lo que importa: el cierre respondió 303, llevó a `/login` y cerró la sesión. Antes habían pasado las 2.235 pruebas de servidor, las 365 de componentes, la base y 75 de navegador. Falló el control de salud del final, que exige una región principal, y la pantalla de ingreso no la tiene;
+  - corrección: el control de salud se mide antes del clic, en la pantalla de confirmación.
+- **Pendiente:** la verificación de la revisión corregida y la autorización de Juan para publicar todo junto con el ocultamiento para Natalia (8.8).
