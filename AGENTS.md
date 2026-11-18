@@ -31,7 +31,7 @@
   - el webhook productivo no tenía dirección; se le cargó ese mismo día.
 
   Los tres quedaron corregidos. Falta que Juan cargue el token productivo: hasta entonces nadie puede suscribirse.
-- Decisiones de Juan del 18-nov: acceso provisorio al quedar autorizada la suscripción (P2, sí); **quien contrató a un precio lo conserva para siempre**, y un precio nuevo es sólo para quien nunca contrató; Natalia tiene una suscripción anual pagada por transferencia, no un pago único.
+- Decisiones de Juan del 18-nov: acceso provisorio al quedar autorizada la suscripción (P2, sí); **quien contrató a un precio lo conserva para siempre**, y un precio nuevo es sólo para quien nunca contrató; Natalia tiene una suscripción anual pagada por transferencia, no un pago único. Las dos primeras están en `main` sin publicar (migración `20261118020000`, plan, sección 8).
 - Los secretos de Mercado Pago los carga Juan en Cloudflare: nunca pasan por el chat ni por el repositorio. Falta sólo el token de acceso productivo; la clave secreta del webhook es una sola por aplicación y la del Worker ya es la correcta (comprobado el 18-nov).
 
 ## Enlace de reserva con el nombre del consultorio (10 de noviembre)

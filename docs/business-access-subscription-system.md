@@ -191,6 +191,22 @@ gracia = paid_until + 10 días
 
 Detalle, medición y pruebas: [plan, registro y traspaso de los cobros con Mercado Pago](plans/cobros-mercadopago-20261118.md).
 
+### Acceso provisorio y precio fijo (migración `20261118020000`)
+
+Operación `provisional_access`: cuando una suscripción recién creada queda autorizada, el consultorio opera un día mientras Mercado Pago procesa el primer cobro.
+
+```text
+nuevo paid_until = now + duración (un día como máximo)
+gracia = ninguna
+```
+
+- Sólo automática: fuente `mercado_pago` y sin administrador. Con otra fuente, con administrador o con más de un día, la función falla.
+- No suma: si el acceso ya cubre ese día, no se asienta nada. Tampoco con un consultorio permanente, pausado o archivado por el administrador.
+- No se encadena: si hubo un acceso provisorio sin un cobro automático acreditado después, no se da otro.
+- No es un pago: no cambia el último pago, la nota del administrador ni la duración del último acceso.
+
+`business_subscriptions.mp_price_ars` es el precio mensual de Mercado Pago del consultorio. Lo fija el primer cobro automático mensual, si estaba vacío, y no cambia después: quien contrató a un precio lo conserva para siempre (decisión de Juan del 18 de noviembre de 2026). Vacío, rige el precio general (`MP_SUBSCRIPTION_AMOUNT_ARS`).
+
 ## Permanencia
 
 Una suscripción permanente:
@@ -283,6 +299,7 @@ reactivate_business
 manual_correction
 payment_registered
 payment_cancelled
+provisional_access (sólo automática, de Mercado Pago)
 ```
 
 ## Enforcement

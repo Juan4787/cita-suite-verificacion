@@ -152,10 +152,10 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
 
 8. **Cobros automáticos con Mercado Pago** (Juan, 18 de noviembre; [plan, registro y traspaso](cobros-mercadopago-20261118.md)). Las correcciones se publicaron el 18 de noviembre a las 14:02 hora argentina. Queda:
    - **Juan carga el token productivo:** en `apps/web`, `npx wrangler secret put MP_ACCESS_TOKEN --name app`. Hasta entonces nadie puede suscribirse. Después, la tarjeta «Mercado Pago» del panel maestro tiene que decir «Producción», «$ 90.000 por mes», «APP_USR-» y la clave cargada.
-   - **Acceso provisorio** al quedar autorizada la suscripción (P2: Juan dijo que sí). En implementación.
-   - **Precio fijo para quien ya contrató** (Juan): quien contrató a un precio lo conserva para siempre, también si vuelve a suscribirse; un precio nuevo es sólo para quien nunca contrató. En implementación.
+   - **Acceso provisorio** al quedar autorizada la suscripción (P2: Juan dijo que sí). Implementado en `main` y probado en local, sin publicar: falta la verificación en el repositorio auxiliar y la autorización de Juan.
+   - **Precio fijo para quien ya contrató** (Juan): quien contrató a un precio lo conserva para siempre, también si vuelve a suscribirse; un precio nuevo es sólo para quien nunca contrató. Implementado junto con el acceso provisorio, en el mismo estado.
    - **Natalia** tiene una suscripción anual pagada por transferencia. Falta que Juan decida si se le oculta el botón de Mercado Pago mientras su año esté vigente.
-   - **Prueba con dinero real**, con varios medios de pago y sin pagar comisiones de más: la forma depende de lo que devuelve Mercado Pago al devolver un pago.
+   - **Prueba con dinero real**, con varios medios de pago y sin pagar comisiones de más: no se pudo confirmar que la devolución reintegre la comisión, así que va a precio simbólico, sólo en el consultorio sintético (plan, sección 8.3). Requiere publicar la migración `20261118020000`.
    - Más adelante: apuntar la dirección de prueba del webhook a un entorno de prueba, y archivar el consultorio sintético `aa20ce53-03d8-442e-bd8c-7e00f81bdffa` cuando termine la prueba final.
 
 ## 5. Límites conocidos (no son tareas, pero no se deben olvidar)

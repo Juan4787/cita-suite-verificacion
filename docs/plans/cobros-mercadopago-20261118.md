@@ -307,7 +307,7 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
     - **paquete, corrida `44336661039`: aprobado**, artefacto `cloudflare-staging-7f7ff06389c506fee574812eeb090d0fe72637d1` (6,8 MB, se conserva hasta el 21 de noviembre a las 15:51 UTC);
     - **navegador sobre el paquete, corrida `44340532929`: aprobada, 82 de 82** (`level=browser`, `browser_grep=.`, `artifact_run=44336661039`, Chromium; 15:51:56 a 16:05:58 UTC, 10 min de pruebas). Corre la compilación de producción en el entorno de Cloudflare.
   - **Evidencia completa para publicar**, toda sobre la instantánea `7f7ff06389c506fee574812eeb090d0fe72637d1` (de `66ed73d0`): verificación completa `44336625015`, paquete `44336661039` y navegador sobre el paquete `44340532929`.
-- **Publicado** el 18 de noviembre a las 14:02 hora argentina (sección 7.2). **Siguiente paso:** Juan carga el token productivo; mientras tanto, P2 y el precio fijo (sección 8), y la respuesta sobre la devolución para la prueba con dinero real.
+- **Publicado** el 18 de noviembre a las 14:02 hora argentina (sección 7.2). **Siguiente paso:** Juan carga el token productivo. El acceso provisorio y el precio fijo están implementados y probados en local (sección 8); faltan su verificación en el repositorio auxiliar y la autorización de Juan para publicarlos.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
   - `node scripts/mercadopago-production-audit.mjs --puerto 6543`
@@ -372,3 +372,72 @@ Juan la autorizó: «Publicalo». Se siguió la secuencia de 7.1, un paso por ve
 | 8. Historia | `git merge -s ours --no-ff 7f7ff063` (`ce5594ef`); registro vigente, guía de publicación, AGENTS.md y pendientes actualizados |
 
 Los dos `/_app/version.json` (`app.cita-suite.com.ar` y `app.cita-suite.workers.dev`) dicen `7f7ff06389c506fee574812eeb090d0fe72637d1`.
+
+## 8. Acceso provisorio, precio fijo y prueba con dinero real (18 de noviembre, después de publicar)
+
+Decisiones de Juan en la sección 2. En `main`, sin publicar: migración `20261118020000_mercadopago_provisional_access_and_price.sql`.
+
+### 8.1 Acceso provisorio (P2)
+
+- **Qué hace:** cuando una suscripción creada hace 24 horas o menos queda autorizada, el consultorio puede operar un día mientras Mercado Pago procesa el primer cobro.
+- **Dónde:** `upsertMpSubscription`, el único camino por el que pasan el aviso, el retorno y la conciliación. Lo da el primero que vea la autorización, con la clave `mp:provisional:{preapproval_id}`, una vez por suscripción. Si falla, la sincronización sigue y queda registrado.
+- **En la base:** operación nueva `provisional_access` de `grant_business_access` v6, sólo automática y de un día como máximo. Lleva el vencimiento a ahora más un día, sin gracia, y no suma; el primer cobro parte de ahora más 3 días, así que no se acumulan.
+- **Cuándo no se asienta nada:**
+  - consultorio permanente, pausado o archivado;
+  - acceso que ya cubre el día;
+  - un provisorio anterior sin un cobro automático acreditado después. Así, cancelar antes del primer cobro y volver a suscribirse no da otro día.
+- **Pantallas:** antes, la página de suscripción y la de retorno consideraban pagada toda suscripción autorizada con acceso activo; con el acceso provisorio habrían dicho «¡Pago acreditado!» y «Confirmamos el pago» sin ningún cobro. Ahora miran el último movimiento del historial: si es el provisorio, dicen hasta cuándo dura y que el acceso se extiende solo al acreditarse. Si la pantalla de retorno no puede leer el historial, sólo confirma un cobro acreditado en ese mismo retorno.
+
+### 8.2 Precio fijo (P3)
+
+- **Regla:** quien contrató a un precio lo conserva para siempre; un precio nuevo es sólo para quien nunca contrató. «Contratar» es tener al menos un cobro automático acreditado.
+- **Lo que ya la cumplía:** la app nunca modifica el monto de una suscripción existente en Mercado Pago, y la acreditación no compara el cobro con el precio general.
+- **Lo nuevo:**
+  - `business_subscriptions.mp_price_ars`, que fija el primer cobro automático mensual y no cambia después. Un pago registrado a mano no lo fija;
+  - suscribirse, la página de suscripción, la pantalla de retorno y la pantalla de bloqueo usan ese precio si existe;
+  - una solicitud pendiente con otro monto ya no se reutiliza: se cancela y se crea otra con el precio del consultorio. Antes, la reutilización no comparaba el monto.
+- **Interpretación a confirmar con Juan:** si el precio general bajara, quien contrató a uno más alto también lo conserva, por la letra de la regla.
+
+### 8.3 Prueba con dinero real
+
+**Lo confirmado en páginas oficiales:**
+- un pago se puede devolver dentro de los 180 días desde su aprobación, y la cuenta tiene que tener saldo disponible ([reembolsos y cancelaciones](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/refunds-cancellations));
+- con tarjeta de crédito el monto vuelve en el resumen de la tarjeta; con otros medios, a la cuenta de quien pagó (misma página);
+- las suscripciones aceptan tarjeta de crédito, de débito y dinero disponible en Mercado Pago ([suscripciones](https://www.mercadopago.com.ar/herramientas-para-vender/suscripciones)). Esa página lista costos de 6,99 % más IVA con el dinero al instante y menos con plazos más largos; la extracción automática mezcló líneas, así que la asociación entre tasa y plazo no está confirmada;
+- no hay un monto mínimo documentado para suscripciones; los ejemplos oficiales usan 10 pesos.
+
+**Lo que no se pudo confirmar:**
+- si al devolver se reintegra la comisión;
+- qué pasa con impuestos y retenciones.
+
+Las páginas de ayuda de Mercado Pago responden 403 a la lectura automática, y el control de permisos frenó leerlas con un navegador local. No se insistió por otra vía. Sólo hay indicios:
+- el resumen del buscador de la página oficial [«Cómo devuelvo un pago»](https://www.mercadopago.com.ar/ayuda/devolver-un-pago_4247) dice que, al devolver, Mercado Pago no cobra el costo del pago recibido;
+- la [guía de Tiendanube](https://ayuda.tiendanube.com/es_AR/122921-mercado-pago/como-devolver-el-pago-de-mi-cliente-a-traves-de-mercado-pago) dice lo mismo, y que el banco puede tardar entre 2 y 35 días en reflejar una devolución en la tarjeta.
+
+**Decisión que resulta:** como no está confirmado que se devuelva el 100 %, la prueba se hace a precio simbólico, como pidió Juan para ese caso. El precio va sólo en el consultorio sintético, con `node scripts/mercadopago-e2e.mjs precio <pesos> --produccion`, que no admite más de 1.000 pesos ni otro consultorio. El procedimiento está en la guía de Mercado Pago, «Cómo probar». Requiere la migración `20261118020000` publicada.
+
+### 8.4 Pruebas
+
+- **SQL**, sólo en GitHub: `supabase/tests/mp_provisional_access_and_price.sql`, doce casos de la «a» a la «l»:
+  - el día exacto sin gracia;
+  - la misma clave;
+  - el encadenamiento bloqueado y el permitido tras un ciclo pagado;
+  - el primer cobro sin acumular y el precio fijado, que un segundo cobro no cambia;
+  - un acceso que ya cubre el día;
+  - consultorio pausado, archivado y permanente;
+  - un provisorio manual, de otra fuente o de más de un día;
+  - un precio cargado antes;
+  - un pago manual;
+  - un precio en cero.
+- **Locales, el 18 de noviembre:**
+  - servidor: 245 archivos y 2.229 pruebas, 21 nuevas;
+  - componentes: 44 archivos y 356 pruebas;
+  - `svelte-check`: 1.571 archivos, sin errores ni advertencias;
+  - scripts y guardias: 197.
+- **Las pruebas nuevas fallan sin el cambio que protegen:** por ejemplo, sin la comparación de monto, la de la solicitud pendiente con otro monto redirige a la solicitud vieja.
+
+### 8.5 Pendiente
+
+- Verificación en el repositorio auxiliar: completa, paquete y navegador sobre el paquete.
+- Autorización de Juan para publicar.
+- **P1:** decidir si a Natalia se le oculta la sección de Mercado Pago mientras su año pagado por transferencia esté vigente. Hoy «Configuración → Suscripción» le ofrece suscribirse a 90.000 por mes.

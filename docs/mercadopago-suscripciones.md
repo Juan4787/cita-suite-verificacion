@@ -2,7 +2,7 @@
 
 Guía operativa: cómo funciona, cómo se configura, cómo se prueba, cómo se sale a producción y cómo se diagnostica. Escrita en julio de 2026 y **rehecha el 18 de noviembre de 2026** tras la auditoría y la prueba de punta a punta en producción. Hallazgos, evidencia y punto exacto: [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md).
 
-> **Estado:** estas reglas están en `main`. Hasta la publicación de las correcciones del 18 de noviembre, producción sirve la versión anterior, con credenciales de prueba de Mercado Pago. Qué sirve producción: `docs/ESTADO-VIGENTE.md`.
+> **Estado:** las correcciones del 18 de noviembre se publicaron ese día a las 14:02 hora argentina; falta que Juan cargue el token productivo. El acceso provisorio y el precio fijo por consultorio están en `main` y **sin publicar** (migración `20261118020000`). Qué sirve producción: `docs/ESTADO-VIGENTE.md`.
 
 ## Modelo
 
@@ -14,6 +14,17 @@ Guía operativa: cómo funciona, cómo se configura, cómo se prueba, cómo se s
 
   Hasta el 18 de noviembre los caminos 2 y 3 nunca acreditaron nada: la búsqueda de cobros pedía 50 resultados y Mercado Pago acepta como máximo 15 (hallazgo C3). Ahora pagina de a 15.
 - **Un mes calendario por cobro.** Mercado Pago debita el mismo día de cada mes. Cada cobro automático suma un mes sobre el mayor entre el vencimiento actual y ahora más 3 días, con 10 días de gracia (migración `20261118010000`; reglas en [`business-access-subscription-system.md`](business-access-subscription-system.md#cobros-automáticos-de-mercado-pago)). Con los 30 días de antes, el acceso vencía antes del débito en 5 de cada 12 meses.
+- **Acceso provisorio** (Juan, 18-nov-2026). Cuando una suscripción recién creada queda autorizada, el consultorio puede operar un día mientras Mercado Pago procesa el primer cobro, que tarda hasta una hora:
+  - lo da cualquiera de los tres caminos que vea primero la autorización, una sola vez por suscripción (clave `mp:provisional:{preapproval_id}`), y sólo si la suscripción se creó hace 24 horas o menos;
+  - es la operación `provisional_access` de `grant_business_access`: lleva el vencimiento a ahora más un día, sin gracia, y no suma. El primer cobro parte de ahora más 3 días, así que no se acumulan;
+  - no se asienta si no daría nada: consultorio permanente, pausado o archivado por el administrador, acceso que ya cubre ese día, o un provisorio anterior sin un cobro automático acreditado después. Así, cancelar antes del primer cobro y volver a suscribirse no da más días;
+  - las pantallas lo muestran como acceso provisorio, nunca como pago acreditado.
+- **Precio fijo de quien contrató** (Juan, 18-nov-2026). Quien contrató a un precio lo conserva para siempre, y un precio nuevo se aplica sólo a quien nunca contrató:
+  - las suscripciones existentes conservan su monto en Mercado Pago, porque la app nunca lo modifica, y la acreditación no compara el cobro con el precio general;
+  - el primer cobro automático mensual guarda el precio del consultorio en `business_subscriptions.mp_price_ars`. Si cancela y vuelve a suscribirse, la nueva suscripción usa ese precio;
+  - «contratar» es tener al menos un cobro automático acreditado: una suscripción autorizada cuyo primer cobro nunca se aprobó no fija precio;
+  - un pago registrado a mano por el panel maestro no fija precio;
+  - si el precio general bajara, quien contrató a uno más alto también lo conserva: es la regla literal de Juan.
 - **Sólo se acredita un pago en pesos de una suscripción conocida del consultorio.** Un pago de suscripción trae `point_of_interaction.type = "SUBSCRIPTIONS"` y `transaction_data.subscription_id`. Un pago aprobado sin eso, o de otra moneda, queda como evento con atención y no se acredita.
 - **Lo manual siempre gana.** Un cobro automático acredita tiempo, pero no rehabilita un consultorio deshabilitado, no lo desarchiva y no pisa la nota del administrador. Si un cobro queda acreditado con el consultorio bloqueado, el evento pide atención.
 - **Reembolsos, contracargos y disputas:**
@@ -84,23 +95,27 @@ Medido el 18 de noviembre de 2026 contra Mercado Pago:
   Para suscripciones, las dos partes tienen que ser usuarios de prueba, un vendedor y un comprador (skill `mp-test-setup` del complemento de Mercado Pago). Lo que sí se puede probar con las credenciales `TEST-`: crear la suscripción, la página de pago, los avisos y su firma, el rechazo de un cobro y la cancelación.
 - **Tarjetas de prueba de Argentina** (skill `mp-test-cards`): Mastercard 5031 7557 3453 0604, Visa 4509 9535 6623 3704, vencimiento 11/30, código 123 y DNI 12345678. El nombre del titular decide el resultado: «APRO» aprueba, «OTHE» rechaza y «FUND» falla por fondos insuficientes.
 - **Prueba de punta a punta en producción** (sección 5 del plan): `node scripts/mercadopago-e2e.mjs` con sus subcomandos. Escribe en producción sólo con `--produccion`, y las contraseñas quedan en `~/.local/share/cita-suite/mercadopago-e2e/estado.json`.
+- **Prueba con dinero real a precio simbólico** (con el token productivo cargado y la migración `20261118020000` publicada):
+  1. `node scripts/mercadopago-e2e.mjs precio <pesos> --produccion` le carga un precio propio de hasta 1.000 pesos al consultorio sintético, el único al que alcanza el subcomando. Ese consultorio conserva ese precio: no es un cliente.
+  2. Desde otra cuenta de Mercado Pago, suscribirse con el correo de esa cuenta y pagar con un medio de pago. Comprobar el acceso provisorio, la acreditación del mes y el retorno.
+  3. Devolver el cobro desde el panel de Mercado Pago y comprobar que queda el asiento `payment_cancelled` con su alerta.
+  4. Cancelar la suscripción desde la app y repetir 2 y 3 con otro medio de pago: tarjeta de crédito, de débito y dinero en cuenta. Desde la segunda vuelta no hay acceso provisorio, y es lo esperado: el consultorio conserva el mes del primer cobro, porque una devolución no quita acceso automáticamente.
+  5. Al terminar: `precio --quitar --produccion` y `archivar --produccion`.
 - **Pruebas automáticas:**
   - `apps/web/src/lib/server/integrations/public/mercadopago.test.ts` incluye un simulador del contrato real de la búsqueda de cobros (máximo 15 por página);
-  - las de la página de suscripción, del aviso, del panel maestro y `supabase/tests/mp_monthly_credit_rule.sql`.
+  - las de la página de suscripción, de la pantalla de retorno, del layout, del aviso y del panel maestro;
+  - `supabase/tests/mp_monthly_credit_rule.sql` y `supabase/tests/mp_provisional_access_and_price.sql`.
 
 ## Salida a producción
 
-1. ☐ Publicar las correcciones del 18-nov con la [guía de publicación](architecture/publicacion-y-reversion.md). Antes de instalar la app hay que borrar los dos secretos que pasaron a variables:
-   - `npx wrangler secret delete MP_ENVIRONMENT --name app`
-   - `npx wrangler secret delete MP_SUBSCRIPTION_AMOUNT_ARS --name app`
-
-   La publicación se niega a instalar si siguen.
+1. ☑ Publicar las correcciones del 18-nov con la [guía de publicación](architecture/publicacion-y-reversion.md): hecho el 18 de noviembre a las 14:02 hora argentina, versión `f592843a`. Antes de instalar la app se borraron los dos secretos que pasaron a variables (`MP_ENVIRONMENT` y `MP_SUBSCRIPTION_AMOUNT_ARS`); la publicación se niega a instalar si quedan.
+   - ☐ Publicar el acceso provisorio y el precio fijo (migración `20261118020000`), con la misma guía y la autorización de Juan.
 2. ☐ **Juan carga el token productivo:**
    - en https://www.mercadopago.com.ar/developers/panel/app → Cita Suite → «Credenciales de producción», copia el «Access Token»;
    - en `apps/web`, corre `npx wrangler secret put MP_ACCESS_TOKEN --name app` y lo pega.
 3. ☐ En el panel maestro, la tarjeta «Mercado Pago» tiene que mostrar: «Producción», «$ 90.000 por mes», «Productivo o de usuario (APP_USR-)» y «Clave de los avisos: Cargada».
 4. ☐ Las 4 solicitudes pendientes de prueba de julio: la conciliación las marca `not_found`, con una alerta cada una, la primera vez que no las encuentra con el token productivo. Se resuelven desde el panel.
-5. ☐ **Un pago real chico de punta a punta**, desde otra cuenta de Mercado Pago, con el correo de esa cuenta en el formulario. Comprobar:
+5. ☐ **Un pago real chico de punta a punta**, a precio simbólico y con varios medios de pago, con el procedimiento de «Cómo probar». Comprobar:
    - la acreditación;
    - el retorno;
    - la conciliación;
@@ -125,6 +140,9 @@ Medido el 18 de noviembre de 2026 contra Mercado Pago:
 ## Decisiones de producto registradas
 
 - **90.000 pesos por mes** (Juan, 18-nov-2026; antes 50.000), con cobro recurrente automático: suscripción sin plan, con pago pendiente.
+- **Precio fijo de quien contrató** (Juan, 18-nov-2026, literal): «Cuando haya alguien con una suscripcion al precio A y se cambie al precio B, las personas que ya estaban con el precio A, siguen con el precio A para siempre. El precio B aplica para personas que nunca contrataron la suscripcion anterior». Cómo se cumple: sección «Modelo».
+- **Acceso provisorio de un día** al quedar autorizada la suscripción (Juan, 18-nov-2026: «P2 SI»).
+- **Natalia** tiene una suscripción anual que paga por transferencia (Juan, 18-nov-2026): su acceso es manual.
 - Redirect a la página de pago de Mercado Pago (`init_point`), sin pago embebido.
 - Sin `excluded_payment_methods` ni `excluded_payment_types`: Mercado Pago muestra los medios habilitados.
 - Sin prueba gratuita: los períodos de cortesía se dan a mano desde el panel maestro.

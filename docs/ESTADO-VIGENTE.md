@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 18 de noviembre de 2026, 14:04 hora argentina. Se publicaron a las 14:02 las correcciones de los cobros automáticos con Mercado Pago, con la migración `20261118010000`, por pedido de Juan («Publicalo»). Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
+Última actualización: 18 de noviembre de 2026, 14:38 hora argentina. `main` tiene sin publicar el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`. A las 14:02 se publicaron las correcciones de los cobros automáticos con Mercado Pago, con la migración `20261118010000`, por pedido de Juan («Publicalo»). Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
 - producción usa credenciales de prueba;
 - el webhook productivo, que estaba vacío, se configuró ese día;
 - se agregaron tres herramientas de auditoría y prueba que no cambian la app publicada.
@@ -44,9 +44,25 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/src/lib/server/integrations/public/mercadopago.test.ts
+M	apps/web/src/lib/server/integrations/public/mercadopago.ts
+M	apps/web/src/routes/odonto/+layout.server.ts
+M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.server.ts
+M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.svelte
+M	apps/web/src/routes/odonto/configuracion/suscripcion/suscripcion.server.test.ts
+M	apps/web/src/routes/odonto/layout-notices.server.test.ts
+M	apps/web/src/routes/odonto/maestro/+page.svelte
+M	apps/web/src/routes/odonto/pago/procesando/+page.server.ts
+M	apps/web/src/routes/odonto/pago/procesando/+page.svelte
+M	apps/web/src/routes/odonto/pago/procesando/procesando.server.test.ts
+M	packages/shared/src/database.types.ts
+M	scripts/mercadopago-e2e.mjs
+M	scripts/mercadopago-production-audit.mjs
+A	supabase/migrations/20261118020000_mercadopago_provisional_access_and_price.sql
+A	supabase/tests/mp_provisional_access_and_price.sql
 ```
 
-Hoy la lista está vacía: el código de `main` es el publicado el 18 de noviembre a las 14:02 hora argentina. Las tres herramientas de auditoría y prueba de Mercado Pago están en `main` y no se instalan en ningún Worker.
+Desde el 18 de noviembre a la tarde, `main` tiene **sin publicar** el acceso provisorio al quedar autorizada una suscripción y el precio fijo de quien ya contrató, con la migración `20261118020000`, más el subcomando del precio simbólico para la prueba con dinero real y la auditoría ampliada. Las herramientas de auditoría y prueba de Mercado Pago no se instalan en ningún Worker. Detalle en el [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md), sección 8. Publicarlo se pide aparte.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
