@@ -48,12 +48,13 @@ M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.server.ts
 M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.svelte
 A	apps/web/src/routes/odonto/configuracion/suscripcion/page.client.test.ts
 M	apps/web/src/routes/odonto/configuracion/suscripcion/suscripcion.server.test.ts
+A	scripts/diagnose-signup.mjs
 M	scripts/mercadopago-production-audit.mjs
 ```
 
 Difieren, **sin publicar**:
 - la página de suscripción, que con un plan manual vigente, como el año de Natalia pagado por transferencia, no ofrece Mercado Pago, y su acción de suscribirse, que se niega en ese caso (plan, sección 8.8). Publicarlo se pide aparte;
-- la auditoría de Mercado Pago, ampliada para el acceso provisorio, el precio por consultorio y el estado de un consultorio. Es una herramienta local de lectura que no se instala en ningún Worker.
+- la auditoría de Mercado Pago, ampliada para el acceso provisorio, el precio por consultorio y el estado de un consultorio, y `scripts/diagnose-signup.mjs`, que reconstruye el alta de una cuenta por su correo. Son herramientas locales de lectura que no se instalan en ningún Worker.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
