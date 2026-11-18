@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 18 de noviembre de 2026, 11:35 hora argentina. Las correcciones de los cobros con Mercado Pago están en `main` y sin publicar; la lista sigue en «Código que difiere de producción». Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
+Última actualización: 18 de noviembre de 2026, 12:53 hora argentina. Las correcciones de los cobros con Mercado Pago están en `main`, verificadas sobre la instantánea `7f7ff063` y sin publicar; la lista sigue en «Código que difiere de producción». A las 11:35 se habían registrado las correcciones. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
 - producción usa credenciales de prueba;
 - el webhook productivo, que estaba vacío, se configuró ese día;
 - se agregaron tres herramientas de auditoría y prueba que no cambian la app publicada.
@@ -78,7 +78,7 @@ Desde el 18 de noviembre, `main` tiene **sin publicar** las correcciones de los 
 - el control de la publicación;
 - el entorno y el precio de 90.000 como variables versionadas.
 
-También tiene tres herramientas de auditoría y prueba que no se instalan en ningún Worker. Detalle y punto exacto en el [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md). Publicarlas se pide aparte.
+También tiene tres herramientas de auditoría y prueba que no se instalan en ningún Worker. La instantánea a publicar es `7f7ff06389c506fee574812eeb090d0fe72637d1`, de `main` `66ed73d0`: verificación completa `44336625015` aprobada y paquete `44336661039`, con el navegador sobre el paquete en el traspaso. Detalle y punto exacto en el [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md). Publicarlas se pide aparte.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 

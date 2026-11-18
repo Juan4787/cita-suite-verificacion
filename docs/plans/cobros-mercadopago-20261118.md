@@ -287,8 +287,18 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
   - Revisión final `8d78e04b` (sólo agrega a la guía de funciones nuevas qué es una ruta de búsqueda segura), instantánea `07567ab4689fbaa7f4c9d9dee0b24d0b4b4fd64f`, rama `verify/mercadopago-8d78e04b`:
     - verificación completa, corrida `44329615757`, nivel `full`: **falló por infraestructura**, antes de correr ninguna prueba. El espejo de Ubuntu del corredor (`us-east-2.ec2.archive.ubuntu.com`) bajó LibreOffice a pocos kilobytes por segundo y el paso «Prepare pinned native spreadsheet reader» agotó sus 10 minutos;
     - paquete, corrida `44329715862` (`staging-operations.yml`, `operation=artifact`): **aprobado**, artefacto `cloudflare-staging-07567ab4689fbaa7f4c9d9dee0b24d0b4b4fd64f` (6,8 MB, se conserva hasta el 21 de noviembre a las 15:10 UTC);
-    - verificación completa relanzada, corrida `44332605807`: en curso desde las 15:11 UTC;
-    - navegador sobre el paquete, corrida `44332671153` (`level=browser`, `browser_grep=.`, `artifact_run=44329715862`, Chromium): en espera detrás de la anterior.
+    - verificación completa relanzada, corrida `44332605807`: **falló igual**, en el mismo paso.
+    - Causa medida: el corredor trae ahora primero el espejo regional de AWS (`http://us-east-2.ec2.archive.ubuntu.com/ubuntu/`, prioridad 1), a unos 130 kB/s, y el filtro del workflow sólo quitaba el de Azure. En la corrida completa aprobada del 10 de noviembre (`42936342156`) el primero era el de Azure, el filtro lo quitaba y todo bajó de `https://archive.ubuntu.com` a entre 4 y 15 MB/s: LibreOffice, 94,2 MB en 6 segundos.
+    - Navegador sobre ese paquete, corrida `44332671153`: **cancelada** a propósito, porque el paquete a publicar pasa a ser el de la instantánea nueva.
+  - Corrección `66ed73d0`: el paso «Use the existing official Ubuntu fallback mirror» quita cualquier espejo regional (un subdominio de `archive.ubuntu.com`) y conserva los oficiales; se sigue negando si falta el oficial. Probado en local con la lista de hoy y con una sin el oficial. Documentado en `docs/architecture/verificacion.md`.
+  - **Instantánea a publicar: `7f7ff06389c506fee574812eeb090d0fe72637d1`**, de `66ed73d0`, rama `verify/mercadopago-66ed73d0`. Difiere de `07567ab4` sólo en el workflow y en la guía de verificación.
+    - **verificación completa, corrida `44336625015`: APROBADA** (15:31:30 a 15:50:14 UTC, 18 min 44 s). Con el filtro nuevo, LibreOffice se instaló sin demora. Pasaron:
+      - plan, inventario, tipos de los cinco paquetes, pruebas de scripts, del programador y de la evidencia, y arquitectura;
+      - pruebas de servidor: 245 archivos y 2.208 pruebas; de componentes: 44 archivos y 356; exportación a planilla: 1;
+      - base reconstruida con todas las migraciones, todas las suites SQL y de concurrencia sin ninguna falla, y la comparación exacta de tipos (`--check`, SHA-256 `84eb23e3…`);
+      - las 82 pruebas de navegador en Chromium (9,6 min), las reservas directas de Natalia, las 3 de la demostración y la medición de la web de Natalia;
+    - **paquete, corrida `44336661039`: aprobado**, artefacto `cloudflare-staging-7f7ff06389c506fee574812eeb090d0fe72637d1` (6,8 MB, se conserva hasta el 21 de noviembre a las 15:51 UTC);
+    - navegador sobre el paquete, corrida `44340532929` (`level=browser`, `browser_grep=.`, `artifact_run=44336661039`, Chromium): en curso.
 - **Siguiente paso:** con la verificación aprobada, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
