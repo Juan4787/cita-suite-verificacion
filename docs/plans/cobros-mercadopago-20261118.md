@@ -617,3 +617,41 @@ Juan la autorizó: «publicalo». Incluye el plan pagado aparte (8.8) y las corr
 **Comprobación en producción:** los dos `/_app/version.json` dicen `189ea81fe9029341ab475d016500480bf2aaa5c8`, y `/confirmar-correo` responde con `referrer-policy: same-origin` y su etiqueta `<meta name="referrer" content="same-origin">`.
 
 **Vuelta atrás:** `cb46bffc-35bf-439b-8115-682adfa909de`, la de las 15:57, con el mismo esquema.
+
+## 10. La prueba con dinero real: el correo del pagador (18 de noviembre, noche)
+
+### 10.1 Lo que pasó
+
+- **Primer intento** (18:27 hora argentina, «Mark»). En la página de pago de Mercado Pago, con dinero disponible y con la Visa, el botón «Confirmar» quedaba bloqueado. Juan, literal: «no me deja, investiga la causa raiz».
+  - **Causa, comprobada en la base sin mostrar correos:** la solicitud tenía como pagador el **correo de ingreso del consultorio de prueba**, el que el formulario proponía, y en Mercado Pago estaba abierta la cuenta «Mark». Mercado Pago sólo deja confirmar a la cuenta de ese correo.
+- **Segundo intento** (18:54), con el correo de «Mark». La app canceló la solicitud anterior y **Mercado Pago rechazó crear la nueva**: «Mercado Pago no aceptó la solicitud». Con cualquier otro correo la creó sin problema: el de prueba, dos veces, y el de Consultorio Gimenez, con el mismo monto. Además, el campo volvió a mostrar el correo anterior.
+- **Dato de Juan, literal:** «pero yo me habia comprado la suscripcion de nutritrack con la misma cuenta». Juan pegó además una investigación de otro asistente: no encontró una prohibición documentada de que el vendedor se suscriba a su propio servicio en producción, y sí la exigencia de cuentas distintas en el entorno de pruebas.
+- **La diferencia,** leyendo el código de Nutri Track en esta máquina (`apps/web-svelte/src/routes/api/checkout/mercadopago/+server.ts`):
+  - Nutri Track usa un **plan** (`preapproval_plan`): manda a la página del plan con el correo agregado a la dirección, y Mercado Pago no valida ese correo antes de la página de pago;
+  - Cita Suite **crea la suscripción por la API** con el correo del pagador, y es esa creación la que rechazó el correo de «Mark».
+- **Hipótesis principal, sin confirmar:** «Mark» es la cuenta dueña de las dos aplicaciones, la que cobra, y la creación por la API no acepta que el pagador sea esa misma cuenta. La app no guardaba el motivo del rechazo, así que no hay texto de Mercado Pago que lo confirme.
+
+### 10.2 Correcciones, en `main` (pedido de Juan: «SI corregi todo eso junto e intentemos descifrar que pasa con esto»)
+
+- **El campo del correo del pagador empieza vacío y es obligatorio,** en la pantalla de bloqueo y en la página de suscripción, con la aclaración de que puede ser distinto del de Cita Suite. La acción ya no completa el correo de ingreso.
+- **Todo error posterior conserva el correo escrito.**
+- **Cada rechazo de Mercado Pago se clasifica** (`mpRejectionKind`): pagador no reconocido, pagador que es la cuenta que cobra, monto, credenciales u otro.
+  - La pantalla lo dice en palabras simples.
+  - El registro guarda la categoría y los códigos de `cause`, saneados, nunca el texto, que puede traer el correo del pagador. Las causas se leen ahora del error de Mercado Pago.
+- **Una solicitud pendiente muestra para qué correo es** y que se confirma entrando con esa cuenta.
+- **Sincronizar una respuesta sin correo,** como la de una cancelación, ya no borra el correo guardado: las solicitudes canceladas del 18 de noviembre lo habían perdido.
+- **Pruebas nuevas:**
+  - módulo: la clasificación, las causas, los códigos y el correo guardado;
+  - página: el correo exigido, los cuatro rechazos y que el registro no tenga el texto;
+  - vista: el campo vacío, el correo de la solicitud pendiente y lo escrito después de un error.
+- **Locales:**
+  - servidor: 245 archivos y 2.242 pruebas;
+  - componentes: 46 archivos y 368 pruebas;
+  - `svelte-check`: 1.573 archivos, sin errores;
+  - scripts: 197.
+
+### 10.3 Cómo descifrarlo
+
+- **Con esta versión publicada:** repetir el intento con el correo de «Mark». La pantalla va a decir la categoría, y la transmisión en vivo de los registros (`npx wrangler tail app`) va a mostrar la categoría y los códigos.
+- **Sin publicar, con las credenciales de prueba:** Juan puede correr en su terminal `node scripts/mercadopago-e2e.mjs probar-creacion --produccion --pagador <correo de «Mark»> --monto 15`. Muestra el texto completo de Mercado Pago y cancela en el acto lo que se haya creado. No le pasa a nadie el correo. Es el entorno de prueba, así que confirma la regla, no el comportamiento de producción.
+- **Intentos:** el consultorio de prueba usó 8 de sus 10 intentos diarios de suscripción.

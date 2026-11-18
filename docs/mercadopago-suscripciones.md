@@ -83,8 +83,10 @@ Guía operativa: cómo funciona, cómo se configura, cómo se prueba, cómo se s
 
 Medido el 18 de noviembre de 2026 contra Mercado Pago:
 
-- **En la página de pago hay que usar exactamente el correo enviado como pagador.** Con otro, Mercado Pago rechaza con «Tu e-mail no coincide con el de la suscripción… contactá al vendedor». Por eso el formulario de suscripción pide el correo de la cuenta de Mercado Pago (propone el de ingreso) y explica que hay que usar ese mismo.
+- **En la página de pago hay que usar exactamente el correo enviado como pagador.** Pagando con tarjeta sin cuenta y otro correo, Mercado Pago rechaza con «Tu e-mail no coincide con el de la suscripción… contactá al vendedor». Con otra cuenta de Mercado Pago abierta, deja el botón «Confirmar» bloqueado sin explicar por qué. Por eso el formulario pide el correo de la cuenta de Mercado Pago **vacío y obligatorio**: desde el 18 de noviembre ya no propone el de ingreso, porque ese día se avanzó dos veces con él sin querer. Si queda una solicitud pendiente, la página dice para qué correo es.
 - **Al crear la suscripción, Mercado Pago rechaza** con «User bad request» un correo con «+» o de un dominio sin correo (`example.com`). La app no acepta un «+» y, si Mercado Pago rechaza el correo, lo dice con claridad, sin pedir que se reintente.
+- **Cada rechazo se clasifica** (`mpRejectionKind`): pagador no reconocido, pagador que es la cuenta que cobra, monto, credenciales u otro. La pantalla lo explica y conserva el correo escrito. El registro del Worker guarda la categoría y los códigos de `cause` de Mercado Pago, nunca su texto, que puede traer el correo del pagador.
+- **La suscripción de Cita Suite se crea por la API, con el correo del pagador**, y Nutri Track usa un plan (`preapproval_plan`) cuyo enlace no valida el correo antes de la página de pago. Con la cuenta dueña de las dos aplicaciones, Juan pudo suscribirse a Nutri Track, y Mercado Pago rechazó crear la de Cita Suite con ese correo (plan, sección 10).
 
 ## Cómo probar
 
@@ -129,6 +131,7 @@ Medido el 18 de noviembre de 2026 contra Mercado Pago:
 |---|---|---|
 | Todos los avisos dan 401 | `MP_WEBHOOK_SECRET` ausente o distinto de la clave del panel | Registros del Worker («Webhook MP rechazado por firma inválida»), que no se guardan en la base; panel de notificaciones de Mercado Pago. Comprobación sin ver la clave: `node scripts/mercadopago-e2e.mjs firma --produccion` |
 | «Mercado Pago no aceptó «…» como correo del pagador» | Correo con «+», de un dominio sin correo, o asociado a otro país | Pedir el correo exacto de la cuenta de Mercado Pago del consultorio |
+| «Confirmar» bloqueado en la página de pago, sin mensaje | La cuenta de Mercado Pago abierta no es la del correo de la suscripción | Volver a activar escribiendo el correo de la cuenta con la que se va a pagar |
 | «Tu e-mail no coincide con el de la suscripción» en la página de pago | Se pagó con otra cuenta que la del correo escrito | Volver a suscribirse escribiendo el correo de la cuenta con la que se va a pagar |
 | «Por motivos de seguridad, tu pago fue rechazado» con credenciales de prueba | Pagador real contra credenciales `TEST-` | Ver «Cómo probar» |
 | Pago aprobado y acceso bloqueado | Bloqueo manual o consultorio archivado (comportamiento diseñado) | Evento con atención; habilitar desde el panel maestro |
