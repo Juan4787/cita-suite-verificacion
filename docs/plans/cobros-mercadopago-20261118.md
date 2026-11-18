@@ -17,11 +17,18 @@ Después de la primera auditoría, con una captura del panel de Mercado Pago («
 
 - **Precio:** 90.000 pesos argentinos por mes (antes 50.000). Aplica a las suscripciones nuevas; las existentes conservan su monto en Mercado Pago hasta que se actualice cada una (hoy no hay ninguna suscripción real: ver 3.2).
 - **Autorizado:** lecturas de producción para la auditoría; una regla de permisos para que el control no las frene; la prueba de punta a punta; confirmar en Cloudflare las credenciales de producción; corregir todos los problemas encontrados, **después** de terminar la auditoría con rigor extremo.
-- **No autorizado todavía:** publicar en producción. Se pide aparte, con «publicalo» (memoria del proyecto).
-- **Pendientes de decisión de Juan** (no son errores):
-  - P1: Natalia ve el botón «Activar suscripción con Mercado Pago» aunque la app se vendió con pago único;
-  - P2: un acceso provisorio al quedar autorizada la suscripción, porque la primera cuota tarda hasta una hora;
-  - P3: qué hacer con las suscripciones existentes al cambiar el precio (hoy no hay ninguna).
+- **Publicación:** autorizada por Juan el 18 de noviembre («Publicalo») y hecha ese día a las 14:02 hora argentina (sección 7.2).
+- **Respuesta de Juan del 18 de noviembre, después de la verificación** (literal):
+
+  > Publicalo
+  > P1, le vendi una suscripcion anual con pago por transferencia, no pago unico. P2 SI, damos acceso provisorio cuando la suscripción queda autorizada. Cuando haya alguien con una suscripcion al precio A y se cambie al precio B, las personas que ya estaban con el precio A, siguen con el precio A para siempre. El precio B aplica para personas que nunca contrataron la suscripcion anterior, eso dejalo documentado.
+  > Sobre la prueba con dinero real, me gustaria probar con varios metodos de pago y de ninguna forma quiero estar regalando fortunas en comisiones a mercado pago, confirmame si la devolucion devuelve el 100% y en cuanto tiempo, en caso de que no lo haga, tendremos que poner un precio simbolico muy muy bajo
+
+- **Decisiones que resultan:**
+  - **P1, corregida:** Natalia tiene una suscripción **anual pagada por transferencia**, no un pago único. Su acceso es manual. Sigue abierto si se le oculta el botón de Mercado Pago mientras su año esté vigente: hoy «Configuración → Suscripción» le ofrece el plan de 90.000 por mes y podría pagar dos veces.
+  - **P2, decidida: sí.** Acceso provisorio cuando la suscripción queda autorizada, mientras Mercado Pago procesa el primer cobro. En implementación (sección 8).
+  - **P3, decidida: precio fijo para quien ya contrató.** Quien contrató a un precio lo conserva para siempre; un precio nuevo se aplica sólo a quien nunca contrató. Detalle y cómo se cumple: sección 8 y la [guía de Mercado Pago](../mercadopago-suscripciones.md).
+  - **Prueba con dinero real:** con varios medios de pago y sin pagar comisiones de más. La forma depende de si la devolución reintegra el 100 % y en cuánto tiempo (sección 8).
 
 ## 3. Auditoría
 
@@ -300,7 +307,7 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
     - **paquete, corrida `44336661039`: aprobado**, artefacto `cloudflare-staging-7f7ff06389c506fee574812eeb090d0fe72637d1` (6,8 MB, se conserva hasta el 21 de noviembre a las 15:51 UTC);
     - **navegador sobre el paquete, corrida `44340532929`: aprobada, 82 de 82** (`level=browser`, `browser_grep=.`, `artifact_run=44336661039`, Chromium; 15:51:56 a 16:05:58 UTC, 10 min de pruebas). Corre la compilación de producción en el entorno de Cloudflare.
   - **Evidencia completa para publicar**, toda sobre la instantánea `7f7ff06389c506fee574812eeb090d0fe72637d1` (de `66ed73d0`): verificación completa `44336625015`, paquete `44336661039` y navegador sobre el paquete `44340532929`.
-- **Siguiente paso:** la publicación, cuando Juan escriba «publicalo», con la secuencia de 7.1, y después el pago real de punta a punta. Siguen sin respuesta de Juan P1, P2 y P3 (sección 2) y la forma del pago real: desde otra cuenta de Mercado Pago, con un precio simbólico por un rato o con 90.000 y su devolución.
+- **Publicado** el 18 de noviembre a las 14:02 hora argentina (sección 7.2). **Siguiente paso:** Juan carga el token productivo; mientras tanto, P2 y el precio fijo (sección 8), y la respuesta sobre la devolución para la prueba con dinero real.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
   - `node scripts/mercadopago-production-audit.mjs --puerto 6543`
@@ -347,3 +354,21 @@ NODE_OPTIONS=--max-old-space-size=192 node scripts/deploy-production-workers.mjs
 11. El pago real de punta a punta, en la forma que decida Juan (sección «Salida a producción» de la [guía de Mercado Pago](../mercadopago-suscripciones.md)).
 
 **Vuelta atrás:** `NODE_OPTIONS=--max-old-space-size=192 pnpm --filter web exec wrangler rollback 6cf5a14c-cd2c-44e9-8389-f9d7efb38817 --name app --message "<motivo>" --yes`, la que sirve producción desde el 10 de noviembre. Funciona con el esquema nuevo: la migración sólo agrega columnas y reemplaza dos funciones con la misma firma. Sin los dos secretos borrados, esa versión no cobra a un precio equivocado: con el token productivo su control de configuración se niega a suscribir (le falta el entorno), y con el de prueba vuelve al modo prueba. **No verificado:** si la vuelta atrás de Cloudflare restaura también los secretos de esa versión. La migración no se revierte. No se ensayó.
+
+### 7.2 Publicación: 18 de noviembre de 2026, 14:02 hora argentina (17:02 UTC)
+
+Juan la autorizó: «Publicalo». Se siguió la secuencia de 7.1, un paso por vez. Antes, el puerto 5432 de la base respondía al saludo de PostgreSQL por la red local, sin VPN.
+
+| Paso | Resultado |
+|---|---|
+| 0. Paquete | Descargado de 44336661039 en `.verification/releases/mercadopago-7f7ff063`; su manifiesto dice la revisión `7f7ff06389c506fee574812eeb090d0fe72637d1` |
+| 1. Ensayo | 16:57 UTC: 167 aplicadas, 1 pendiente, sin fallas, revertido. Las diferencias de catálogo con staging son las de esta migración (6 columnas, el índice y los cuerpos de `grant_business_access` y `private.prune_webhook_events`), las de `20261110010000`, porque staging no tiene ninguna de las dos, y los 4 disparadores de almacenamiento de Supabase de siempre |
+| 2. Respaldo | `~/.local/share/cita-suite/backups/production-2026-11-18T16-58-22-402Z`: 129 tablas, 4.492 filas, 167 migraciones, 26 objetos, sin fallas |
+| 3. Programador sin cron | Versión `06539450-cc01-455e-aca2-86449ee3cf9b` |
+| 4. Migración | `20261118010000`, SHA-256 `7a010cf0dccbd77a300854a0d72f4c40f4dadbe2bcfa8998052fdd7af0de63da`: de 167 a 168 a las 17:01:12, en 1,3 s |
+| 5. Secretos | `MP_ENVIRONMENT` y `MP_SUBSCRIPTION_AMOUNT_ARS` borrados a las 17:01. Quedan 27 secretos; de Mercado Pago, `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` |
+| 6. App | Versión `f592843a-3592-4f19-b2fd-bf7777428179`, revisión `7f7ff063`, con `MP_ENVIRONMENT=production` y `MP_SUBSCRIPTION_AMOUNT_ARS=90000` como variables. `verify-production-release.mjs` a las 17:02:52: 152 archivos idénticos y 78 relaciones sin exposición anónima |
+| 7. Programador con cron | Versión `3d3fefce-55d2-4fc7-beef-e6d7dd51765c`, con los cinco cron |
+| 8. Historia | `git merge -s ours --no-ff 7f7ff063` (`ce5594ef`); registro vigente, guía de publicación, AGENTS.md y pendientes actualizados |
+
+Los dos `/_app/version.json` (`app.cita-suite.com.ar` y `app.cita-suite.workers.dev`) dicen `7f7ff06389c506fee574812eeb090d0fe72637d1`.
