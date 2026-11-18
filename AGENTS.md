@@ -22,6 +22,12 @@
 - Las menciones históricas a D en pausa son del antiguo push al celular del consultorio, **reemplazado**, no un trabajo de push pendiente de retomar. La nueva D interna se hace como P3. No cambia el push/calendario del paciente ni el correo E.
 
 
+## Cobros automáticos con Mercado Pago (18 de noviembre)
+
+- Pedido de Juan: auditar con rigor extremo los cobros automáticos con Mercado Pago, hacer la prueba de punta a punta y después corregir todo lo encontrado. Precio decidido: **90.000 pesos por mes**. Literal, hallazgos con evidencia, plan y punto exacto: [plan, registro y traspaso](docs/plans/cobros-mercadopago-20261118.md). Publicar se pide aparte («publicalo»).
+- Hallazgos críticos del 18-nov: producción funciona con **credenciales de prueba** de Mercado Pago y el webhook productivo **no tiene dirección**. Hasta corregirlo, ningún consultorio real puede suscribirse.
+- El token de acceso y la clave secreta del webhook productivos los carga Juan en Cloudflare: nunca pasan por el chat ni por el repositorio.
+
 ## Enlace de reserva con el nombre del consultorio (10 de noviembre)
 
 - Pedido de Juan: que el enlace diga `https://app.cita-suite.com.ar/reservar/consultorio-ramirez` y que el enlace limpio aparezca por defecto para todos los consultorios nuevos. Literal, decisiones, pruebas y punto exacto: [plan, registro y traspaso](docs/plans/enlace-de-reserva-20261110.md). **Publicado el 10 de noviembre a las 22:58 hora argentina** (Juan: «PUBLICALO»), con la migración `20261110010000`; versión, vuelta atrás y comprobaciones en `docs/ESTADO-VIGENTE.md` y en la [guía de publicación](docs/architecture/publicacion-y-reversion.md).
