@@ -92,7 +92,7 @@ Al elaborar el contenido original de este plan no se modificó código ni se eje
 
 - [x] Conservar una prueba específica de incompatibilidades del runtime Cloudflare. La prueba independiente del Worker completó upload, `/complete`, descarga validada, visor `blob:`, papelera y restauración; registró `ready/ok`, cinco eventos de auditoría y sólo abortos esperados de `AbortController`.
 
-- [ ] Ejecutar la revisión oficial de calidad de Mercado Pago antes del lanzamiento. No pudo ejecutarse al elaborar este plan porque el conector oficial requerido no estaba disponible. El análisis estático forma parte de este documento, pero no reemplaza esa checklist en vivo.
+- [x] Ejecutar la revisión oficial de calidad de Mercado Pago antes del lanzamiento. No pudo ejecutarse al elaborar este plan porque el conector oficial requerido no estaba disponible. El análisis estático forma parte de este documento, pero no reemplaza esa checklist en vivo. **Hecha el 18-nov-2026** con el conector oficial: para la aplicación Cita Suite, Mercado Pago responde «Product not homologable», porque Suscripciones no tiene lista de calidad ni homologación. La auditoría completa, con prueba de punta a punta en producción, está en [docs/plans/cobros-mercadopago-20261118.md](docs/plans/cobros-mercadopago-20261118.md).
 
 ## Regla fundamental
 

@@ -104,7 +104,7 @@ o now <= paid_until
 
 ### Grace
 
-El vencimiento pasó, pero todavía está dentro de las 48 horas posteriores.
+El vencimiento pasó, pero todavía está dentro de las 48 horas posteriores. Si el último acceso lo dio un cobro automático de Mercado Pago, la gracia es de 10 días: la ventana en que Mercado Pago reintenta un cobro rechazado (sección «Cobros automáticos de Mercado Pago»).
 
 Acceso:
 
@@ -175,6 +175,21 @@ si paid_until está vencido o vacío:
 ```
 
 El período de gracia no cuenta como saldo pago.
+
+## Cobros automáticos de Mercado Pago
+
+Desde la migración `20261118010000`, un cobro automático aprobado de Mercado Pago (fuente `mercado_pago`, sin administrador, unidad `month`) no suma 30 días: suma un mes calendario, porque Mercado Pago debita el mismo día de cada mes.
+
+```text
+nuevo paid_until = mayor(paid_until actual, now + 3 días) + 1 mes
+gracia = paid_until + 10 días
+```
+
+- Los 3 días de margen dejan el vencimiento después del próximo débito, aunque el cobro se acredite con horas de demora, y no se acumulan.
+- La gracia de 10 días cubre los reintentos de Mercado Pago: hasta 4 en 10 días. Tras 3 cuotas rechazadas, Mercado Pago cancela la suscripción.
+- Un pago registrado a mano desde el panel maestro, aunque su fuente sea `mercado_pago`, conserva las reglas manuales de arriba: 30 días y 48 horas.
+
+Detalle, medición y pruebas: [plan, registro y traspaso de los cobros con Mercado Pago](plans/cobros-mercadopago-20261118.md).
 
 ## Permanencia
 

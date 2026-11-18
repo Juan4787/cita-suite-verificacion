@@ -214,27 +214,68 @@ El estado privado del consultorio sintético, con correo y contraseña, está en
     - La escucha de registros del Worker no mostró ningún error ni rechazo de Mercado Pago.
     - El consultorio sintético queda restringido, sin archivar, para la prueba posterior a las correcciones.
 
-## 6. Traspaso: punto exacto
+## 6. Correcciones implementadas (18 de noviembre, en `main`, sin publicar)
 
-- **Hecho (18-nov, 08:55 hora argentina):**
-  - auditoría completa (secciones 3 y 5);
-  - webhook configurado (C2);
-  - regla de permisos en `/home/usuario/CascadeProjects/CITA SUITE/.claude/settings.local.json` (`autoMode.allow`, que conserva `$defaults`; los scripts del repositorio ya los cubría `Bash(node scripts/*)`).
+Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la búsqueda, contra un simulador del contrato real medido en el paso 9.
+
+- **C3 y B2:** `searchAuthorizedPayments` pagina de a 15 con `offset`, con tope de 12 páginas. Cada página más se cuenta en el presupuesto de la conciliación, y una revisión incompleta se registra como error y se retoma en la próxima corrida.
+- **A3 y A2:** `grant_business_access` v5 en `supabase/migrations/20261118010000_mercadopago_billing_fixes.sql`: un mes calendario sobre el mayor entre el vencimiento y ahora más 3 días, y 10 días de gracia, sólo para cobros automáticos.
+  - Simulado: 2.232 cobros en dos calendarios posibles de Mercado Pago, con acreditación de hasta 30 horas tarde, y ningún vencimiento antes del débito.
+  - Pruebas SQL: `supabase/tests/mp_monthly_credit_rule.sql` (siete casos) y `manual_access_then_mp_payment.sql` actualizada.
+  - Carteles de la cabecera adaptados cuando el acceso viene de Mercado Pago.
+- **A4 y A5:**
+  - el formulario de suscripción y la pantalla de bloqueo piden el correo de la cuenta de Mercado Pago y explican que hay que usar ese mismo;
+  - `payerEmailIssue` rechaza el «+»;
+  - `isPayerRejection` traduce «User bad request»;
+  - el motivo de cada rechazo de Mercado Pago queda en el registro (`MpApiResult.error`).
+- **M1 y M2:** columnas `resolved_at` y `resolved_by`; «una sola vez» cuenta sólo lo no resuelto; acción `mp_resolve_event` y botón «Marcar como resuelto» en el panel maestro, que muestra sólo lo pendiente; la retención conserva lo pendiente.
+- **M3:** una solicitud que Mercado Pago no encuentra (404) pasa a `not_found` y deja de bloquear, al suscribirse y en la conciliación, con una alerta.
+- **M10:** la conciliación cancela en Mercado Pago las solicitudes pendientes de más de 7 días.
+- **M4:** tolerancia de la firma de 24 horas.
+- **M5:** pantalla de retorno con «Tu acceso sigue vigente» si no hay suscripción autorizada, y «hasta una hora».
+- **M6 y M9:** `last_charge_*` en `mp_subscriptions`, alerta por cuota rechazada (aviso y conciliación, sólo las de los últimos 15 días) y aviso en la página de suscripción.
+- **M7 y M8:**
+  - `MP_ENVIRONMENT=production` y `MP_SUBSCRIPTION_AMOUNT_ARS=90000` en `apps/web/wrangler.jsonc`;
+  - la publicación exige `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`, valida las dos variables y se niega si quedan secretos con su nombre;
+  - el panel maestro muestra entorno, precio, tipo de token, clave y último aviso.
+- **B1:** si no se puede guardar el vínculo, se cancela la solicitud recién creada y no se manda a pagar.
+- **B3:** se acredita sólo un pago en pesos de una suscripción conocida del consultorio (`point_of_interaction`), reconstruyendo el vínculo si falta.
+- **B4:** alertas por reembolso parcial y disputa; la conciliación asienta reembolsos y contracargos de la lista de cobros.
+- **B5 y B7:**
+  - «Sin pago registrado»;
+  - «Cómo continuar» según el estado;
+  - confirmación antes de cancelar;
+  - textos de pausa e historial;
+  - nota del asiento sin el camino técnico;
+  - un solo formato de precio.
+- **B6:** documentación al día:
+  - `docs/mercadopago-suscripciones.md` rehecha;
+  - `business-access-subscription-system.md`, `tareas-automaticas.md` y `control-de-consumo.md`;
+  - el punto de la auditoría previa al lanzamiento, cerrado.
+- **Precio:** 90.000 en la variable, en el valor por defecto y en las pruebas.
+- **Datos:** las 4 solicitudes pendientes de julio no se tocan a mano. Con el token productivo, la conciliación las marca `not_found` con una alerta cada una; si antes corre con el token de prueba, las cancela por tener más de 7 días.
+
+**Verificación local, el 18 de noviembre:**
+- app: 245 archivos y 2.203 pruebas, en serie, más las nuevas: módulo 99, suscripción 39, aviso 6 y panel maestro 12;
+- `svelte-check`: 1.571 archivos, 0 errores y 0 advertencias;
+- guardias de colores: 19;
+- scripts: 197, incluida la guardia de identificadores;
+- las pruebas SQL corren sólo en GitHub.
+
+## 7. Traspaso: punto exacto
+
+- **Hecho:** auditoría (secciones 3 y 5) y correcciones (sección 6), en `main`.
 - **Producción modificada en esta tarea:**
   - el webhook de la aplicación Cita Suite;
-  - el consultorio sintético `aa20ce53-03d8-442e-bd8c-7e00f81bdffa`, restringido y sin archivar, con su dueño, de correo `citasuite.mp.e2e.20261118@gmail.com` (el original con «+» quedó deshabilitado);
-  - 4 suscripciones de prueba suyas, canceladas, y sus avisos en `mp_webhook_events`;
-  - un aviso de la sonda de firma (tópico `auditoria_firma`).
+  - el consultorio sintético `aa20ce53-03d8-442e-bd8c-7e00f81bdffa`, restringido y sin archivar, con su dueño de correo `citasuite.mp.e2e.20261118@gmail.com` (el original con «+» quedó deshabilitado);
+  - 4 suscripciones de prueba suyas, canceladas, y sus avisos;
+  - un aviso de la sonda de firma.
 
   No se tocó ningún otro consultorio ni el Worker.
-- **Archivos de esta tarea:**
-  - `scripts/mercadopago-production-audit.mjs`, `scripts/mercadopago-e2e.mjs` y `apps/web/scripts/mercadopago-e2e-navegador.mjs`, declarados en `docs/ESTADO-VIGENTE.md`;
-  - este documento, `AGENTS.md` y `docs/ESTADO-VIGENTE.md`.
-- **Siguiente paso:** las correcciones de la sección 4, punto 2. Empiezan por C3, A3 y A2, que cambian la acreditación (código y migración).
+- **Siguiente paso:** verificación completa en el repositorio auxiliar (SQL, tipos generados y navegador). Después, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
-  - `node scripts/mercadopago-production-audit.mjs --puerto 6543` (el 5432 no responde con ProtonVPN activo)
-  - `node scripts/mercadopago-production-audit.mjs --puerto 6543 --entorno-local`
+  - `node scripts/mercadopago-production-audit.mjs --puerto 6543`
   - `node scripts/mercadopago-e2e.mjs estado`
-  - `cd apps/web && npx wrangler secret list --name app`
-  - pruebas: `cd apps/web && npx vitest run --maxWorkers=1 --no-file-parallelism <archivos>`
+  - `cd apps/web && npx vitest run --maxWorkers=1 --no-file-parallelism src/lib/server/integrations/public/mercadopago.test.ts`
+  - verificación: `node scripts/prepare-ci-snapshot.mjs` y la subida a `Juan4787/cita-suite-verificacion` (memoria `verificacion-ci-y-demo-local`)
