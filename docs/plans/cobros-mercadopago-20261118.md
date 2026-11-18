@@ -281,8 +281,14 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
     - Antes aprobaron `manual_access_then_mp_payment.sql` y `mp_monthly_credit_rule.sql`, con sus siete casos.
     - Causa: el `create or replace` de `grant_business_access` dejaba la ruta de búsqueda en `public` y perdía el `pg_temp` final que `20261016012000` puso en toda función privilegiada. Era una regresión de seguridad de la migración, no de la guardia.
     - Corrección `14cbfc78`: `set search_path = public, pg_temp`, la ruta que la función tiene hoy en producción. La retención ya tenía `pg_catalog,pg_temp`.
-  - Corrida `44328583534`, nivel `sql`, instantánea `a5d8c7cc` de `14cbfc78`, rama `verify/mercadopago-14cbfc78`: en curso. La huella de los tipos exportados se compara con la del archivo local, `84eb23e3…`.
-  - Después: nivel `full` (comparación de tipos, navegador Chromium completo, Natalia y demostración).
+  - Corrida `44328583534`, nivel `sql`, instantánea `a5d8c7cc` de `14cbfc78`, rama `verify/mercadopago-14cbfc78`: **aprobada** en 4 min 51 s.
+    - Todas las suites SQL y de concurrencia: 1.127 comprobaciones aprobadas y ninguna fallida, incluidas `mp_monthly_credit_rule.sql`, `manual_access_then_mp_payment.sql`, `security_definer_resolution.sql` y `webhook_events_retention.sql`.
+    - Tipos exportados: SHA-256 `84eb23e300d991fef9f387145ae903a5c3cfbdc8ea02429d53ee395f969cac22`, idéntico al de `packages/shared/src/database.types.ts`.
+  - Revisión final `8d78e04b` (sólo agrega a la guía de funciones nuevas qué es una ruta de búsqueda segura), instantánea `07567ab4689fbaa7f4c9d9dee0b24d0b4b4fd64f`, rama `verify/mercadopago-8d78e04b`:
+    - verificación completa, corrida `44329615757`, nivel `full`: **falló por infraestructura**, antes de correr ninguna prueba. El espejo de Ubuntu del corredor (`us-east-2.ec2.archive.ubuntu.com`) bajó LibreOffice a pocos kilobytes por segundo y el paso «Prepare pinned native spreadsheet reader» agotó sus 10 minutos;
+    - paquete, corrida `44329715862` (`staging-operations.yml`, `operation=artifact`): **aprobado**, artefacto `cloudflare-staging-07567ab4689fbaa7f4c9d9dee0b24d0b4b4fd64f` (6,8 MB, se conserva hasta el 21 de noviembre a las 15:10 UTC);
+    - verificación completa relanzada, corrida `44332605807`: en curso desde las 15:11 UTC;
+    - navegador sobre el paquete, corrida `44332671153` (`level=browser`, `browser_grep=.`, `artifact_run=44329715862`, Chromium): en espera detrás de la anterior.
 - **Siguiente paso:** con la verificación aprobada, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
