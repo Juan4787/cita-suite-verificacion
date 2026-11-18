@@ -442,13 +442,14 @@ Las páginas de ayuda de Mercado Pago responden 403 a la lectura automática, y 
   - SQL, corrida `44361103527`: **aprobada** (17:39 a 17:44 UTC). 1.128 comprobaciones sin ninguna falla, incluidas `mp_provisional_access_and_price.sql` y la guardia de rutas de búsqueda; tipos exportados con SHA-256 `cc43500846fe989ef901313c7a02dc4eb2c28a51a7a8859a425855d8f4e32b1a`, idéntico al del repositorio;
   - completa, corrida `44362035616`: **aprobada** (17:44:41 a 18:03:14 UTC, 18 min 33 s). Servidor: 245 archivos y 2.229 pruebas; componentes: 44 y 356; planilla: 1; la base sin ninguna falla y la comparación exacta de tipos; las 82 de navegador en Chromium, las reservas de Natalia, las 3 de la demostración y la medición de Natalia;
   - paquete, corrida `44362068113`: **aprobado**, artefacto `cloudflare-staging-b0c64f88d68b455b62ffd898d0aa7daca276a709` (6,8 MB, se conserva hasta el 21 de noviembre a las 18:04 UTC);
-  - navegador sobre el paquete, corrida `44365776635` (`level=browser`, `browser_grep=.`, `artifact_run=44362068113`, Chromium): en curso.
+  - navegador sobre el paquete, corrida `44365776635`: **aprobada, 82 de 82** (`level=browser`, `browser_grep=.`, `artifact_run=44362068113`, Chromium; 18:05:05 a 18:17:54 UTC). Corre la compilación de producción en el entorno de Cloudflare.
+  - **Evidencia completa para publicar**, toda sobre la instantánea `b0c64f88d68b455b62ffd898d0aa7daca276a709`: SQL `44361103527`, completa `44362035616`, paquete `44362068113` y navegador sobre el paquete `44365776635`.
 - Autorización de Juan para publicar.
 - **P1:** decidir si a Natalia se le oculta la sección de Mercado Pago mientras su año pagado por transferencia esté vigente. Hoy «Configuración → Suscripción» le ofrece suscribirse a 90.000 por mes.
 
 ### 8.6 Secuencia de publicación preparada
 
-La de 7.1, sin el paso de los secretos. Precondiciones: «publicalo» de Juan, el navegador sobre el paquete aprobado y el puerto 5432 de la base respondiendo desde esta máquina.
+La de 7.1, sin el paso de los secretos. Precondiciones: «publicalo» de Juan; el navegador sobre el paquete aprobado, cumplida el 18 de noviembre; el puerto 5432 de la base respondiendo desde esta máquina.
 
 ```bash
 D=.verification/releases/mercadopago-b0c64f88
