@@ -277,7 +277,11 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
     - Causa: `business_subscriptions.updated_by` tiene clave foránea a `auth.users`, y la prueba pasaba un administrador inventado (`violates foreign key constraint "business_subscriptions_updated_by_fkey"`). Defecto de la prueba, no de la función.
     - Antes, la migración se aplicó y `manual_access_then_mp_payment.sql`, ya con el mes calendario, aprobó.
     - Corrección `90a6b0bb`: la prueba crea un usuario de Auth dentro de su transacción y compara los casos manuales en segundos, como suma la función.
-  - Corrida `44327568002`, nivel `sql`, instantánea `fde46093` de `90a6b0bb`, rama `verify/mercadopago-90a6b0bb`: en curso. La huella de los tipos exportados se compara con la del archivo local, `84eb23e3…`.
+  - Corrida `44327568002`, nivel `sql`, instantánea `fde46093` de `90a6b0bb`, rama `verify/mercadopago-90a6b0bb`: **falló** en `security_definer_resolution.sql`, caso 9 («application privileged functions explicitly resolve temporary schemas last»).
+    - Antes aprobaron `manual_access_then_mp_payment.sql` y `mp_monthly_credit_rule.sql`, con sus siete casos.
+    - Causa: el `create or replace` de `grant_business_access` dejaba la ruta de búsqueda en `public` y perdía el `pg_temp` final que `20261016012000` puso en toda función privilegiada. Era una regresión de seguridad de la migración, no de la guardia.
+    - Corrección `14cbfc78`: `set search_path = public, pg_temp`, la ruta que la función tiene hoy en producción. La retención ya tenía `pg_catalog,pg_temp`.
+  - Corrida `44328583534`, nivel `sql`, instantánea `a5d8c7cc` de `14cbfc78`, rama `verify/mercadopago-14cbfc78`: en curso. La huella de los tipos exportados se compara con la del archivo local, `84eb23e3…`.
   - Después: nivel `full` (comparación de tipos, navegador Chromium completo, Natalia y demostración).
 - **Siguiente paso:** con la verificación aprobada, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
 - **Comandos para retomar:**
