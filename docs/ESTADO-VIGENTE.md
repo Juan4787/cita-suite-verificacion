@@ -44,9 +44,10 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	scripts/mercadopago-production-audit.mjs
 ```
 
-Hoy la lista está vacía: el código de `main` es el publicado el 18 de noviembre a las 18:27 hora argentina, incluidas las herramientas locales de lectura `scripts/diagnose-signup.mjs` y la auditoría de Mercado Pago.
+Sólo difiere la auditoría de Mercado Pago, que con `--consultorio` muestra ahora las últimas suscripciones y avisos de ese consultorio y si el pagador es el correo de ingreso del dueño. Es una herramienta local de lectura que no se instala en ningún Worker; el resto de `main` es lo publicado el 18 de noviembre a las 18:27 hora argentina.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
