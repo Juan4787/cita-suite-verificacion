@@ -596,4 +596,9 @@ y después, con capturas:
 - **Verificación:**
   - completa, corrida `44391294596`, instantánea `3d13cc89` de `c22c12d7`: **falló sólo la prueba nueva** de 9.2, después de comprobar lo que importa: el cierre respondió 303, llevó a `/login` y cerró la sesión. Antes habían pasado las 2.235 pruebas de servidor, las 365 de componentes, la base y 75 de navegador. Falló el control de salud del final, que exige una región principal, y la pantalla de ingreso no la tiene;
   - corrección: el control de salud se mide antes del clic, en la pantalla de confirmación.
-- **Pendiente:** la verificación de la revisión corregida y la autorización de Juan para publicar todo junto con el ocultamiento para Natalia (8.8).
+  - revisión corregida `bf7cc2ab`, instantánea `189ea81fe9029341ab475d016500480bf2aaa5c8`, rama `verify/cuenta-y-pagos-bf7cc2ab`:
+    - completa `44395433577`: **aprobada** (20:51:43 a 21:10:14 UTC). Servidor 2.235, componentes 365, planilla 1, la base sin fallas, Chromium **83 de 83** con la prueba nueva, las reservas de Natalia, la demostración 3 de 3 y la medición de Natalia;
+    - paquete `44395466254`: **aprobado**, artefacto `cloudflare-staging-189ea81fe9029341ab475d016500480bf2aaa5c8` (se conserva hasta el 21 de noviembre a las 21:11 UTC);
+    - navegador sobre el paquete `44398954906`: **aprobado, 83 de 83** (21:12 a 21:25 UTC).
+- **Evidencia completa para publicar**, sobre la instantánea `189ea81f`: incluye el ocultamiento para Natalia (8.8) y las correcciones de 9.1, 9.2 y 9.4. Sin migración: paquete, app, verificación e historia; el programador no cambia.
+- **Pendiente:** la autorización de Juan para publicarlo.
