@@ -60,7 +60,7 @@ Después de la primera auditoría, con una captura del panel de Mercado Pago («
 
 Gravedad crítica (impiden cobrar):
 
-- **C1. Credenciales de prueba en producción** (3.2). Corrección: credenciales productivas de la aplicación Cita Suite, `MP_ENVIRONMENT=production`, la clave secreta productiva del webhook y el precio de 90.000. Juan carga el token y la clave secreta él mismo: no pasan por el chat.
+- **C1. Credenciales de prueba en producción** (3.2). Corrección: credenciales productivas de la aplicación Cita Suite, `MP_ENVIRONMENT=production` y el precio de 90.000. La clave secreta del webhook es una sola por aplicación y la del Worker ya es la correcta (sección 5, pasos 1 y 2): falta sólo el token productivo, que Juan carga él mismo, sin pasar por el chat.
 - **C2. Webhook productivo sin dirección** (3.2). **Corregido el 18-nov** con el conector (sección 5, paso 2): `https://app.cita-suite.com.ar/api/mercadopago/webhook`, para producción y para prueba, con los tópicos `payment`, `subscription_preapproval` y `subscription_authorized_payment`. Al pasar a credenciales productivas, la dirección de prueba conviene apuntarla a un entorno de prueba: si sigue en producción, los avisos de prueba llegarían a producción y quedarían como eventos con atención.
 
 - **C3. La búsqueda de cobros pide `limit=50` y Mercado Pago responde siempre 400** (el máximo es 15; sección 5, paso 9). `mercadopago.ts:198-205`, desde el 6 de julio. La confirmación al volver de Mercado Pago, la conciliación cada 6 horas y el asentado antes de cancelar **nunca pudieron acreditar un cobro**: sólo el aviso acredita, y el aviso productivo no tenía dirección (C2).
@@ -272,9 +272,13 @@ Cada una con su prueba. Las nuevas fallaban antes de la corrección; las de la b
   - un aviso de la sonda de firma.
 
   No se tocó ningún otro consultorio ni el Worker.
-- **En curso, verificación en el repositorio auxiliar:** instantánea `d85a5bc4` de `c67fa8c7` (1.440 archivos), rama `verify/mercadopago-c67fa8c7`.
-  - Corrida `44326478539`, nivel `sql` (pruebas SQL y exportación de tipos): lanzada a las 14:38 UTC, en curso.
-  - Después: nivel `full` (tipos generados, navegador Chromium completo, Natalia y demostración).
+- **En curso, verificación en el repositorio auxiliar:**
+  - Corrida `44326478539`, nivel `sql`, instantánea `d85a5bc4` de `c67fa8c7`, rama `verify/mercadopago-c67fa8c7`: **falló** a los 2 minutos en `mp_monthly_credit_rule.sql`, caso «e».
+    - Causa: `business_subscriptions.updated_by` tiene clave foránea a `auth.users`, y la prueba pasaba un administrador inventado (`violates foreign key constraint "business_subscriptions_updated_by_fkey"`). Defecto de la prueba, no de la función.
+    - Antes, la migración se aplicó y `manual_access_then_mp_payment.sql`, ya con el mes calendario, aprobó.
+    - Corrección `90a6b0bb`: la prueba crea un usuario de Auth dentro de su transacción y compara los casos manuales en segundos, como suma la función.
+  - Corrida `44327568002`, nivel `sql`, instantánea `fde46093` de `90a6b0bb`, rama `verify/mercadopago-90a6b0bb`: en curso. La huella de los tipos exportados se compara con la del archivo local, `84eb23e3…`.
+  - Después: nivel `full` (comparación de tipos, navegador Chromium completo, Natalia y demostración).
 - **Siguiente paso:** con la verificación aprobada, la publicación, cuando Juan escriba «publicalo», con la secuencia de la guía de Mercado Pago («Salida a producción»), y el pago real chico de punta a punta.
 - **Comandos para retomar:**
   - `node scripts/check-repo-sync.mjs`
