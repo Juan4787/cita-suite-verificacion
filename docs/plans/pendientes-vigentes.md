@@ -154,7 +154,7 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
    - **Comprobar la tarjeta «Mercado Pago» del panel maestro** con el token productivo cargado: «Producción», «$ 90.000 por mes», «APP_USR-» y la clave cargada. Resolver desde ahí los 7 avisos con atención del 18-nov: las 4 cancelaciones de las solicitudes de julio y 3 de la prueba de la mañana.
    - **Solicitud real pendiente de 90.000 pesos de Consultorio Gimenez** (cuenta de prueba), creada el 18-nov a las 18:53 UTC: no completar ese pago. Si nadie lo completa, la conciliación la cancela a los 7 días.
    - **Natalia** tiene una suscripción anual pagada por transferencia. Juan decidió ocultarle la sección de Mercado Pago mientras su año esté vigente: en curso (plan, sección 8.8).
-   - **Prueba con dinero real**, con varios medios de pago y sin pagar comisiones de más: a 10 pesos, el precio que ya tiene cargado el consultorio sintético (plan, secciones 8.3 y 8.7). Procedimiento en la guía de Mercado Pago, «Cómo probar».
+   - **Prueba con dinero real**, con varios medios de pago y sin pagar comisiones de más: a 15 pesos, el precio que ya tiene cargado el consultorio sintético: Mercado Pago rechazó 10 (plan, secciones 8.3, 8.7 y 9.3). Procedimiento en la guía de Mercado Pago, «Cómo probar».
    - Más adelante: apuntar la dirección de prueba del webhook a un entorno de prueba, y archivar el consultorio sintético `aa20ce53-03d8-442e-bd8c-7e00f81bdffa` cuando termine la prueba final.
 
 ## 5. Límites conocidos (no son tareas, pero no se deben olvidar)
@@ -171,7 +171,7 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
   - altas e ingresos: 30 cada 5 minutos;
   - intervalo mínimo por usuario: 60 segundos.
 - CI usa servicios descartables y no acredita Realtime alojado.
-- **`/confirmar-correo` sin JavaScript:** usa `Referrer-Policy: no-referrer`, así que sus dos formularios (reenviar y cerrar sesión) reciben `Origin: null` y responden 403. Es previo a E y de gravedad baja: la página indica qué hacer sin JavaScript. Se corrige con `FORM_PAGE_REFERRER_POLICY` cuando se vuelva a tocar esa pantalla.
+- **`/confirmar-correo` y `Origin: null`: corregido en `main`, sin publicar** (plan de cobros con Mercado Pago, sección 9.2). Con `no-referrer`, su botón nativo «Cerrar sesión e ingresar» fallaba siempre con «Cross-site POST form submissions are forbidden», también con JavaScript: no era sólo un caso sin JavaScript. Ahora la pantalla usa `FORM_PAGE_REFERRER_POLICY`, y la prueba de navegador toca el botón.
 - Los registros históricos conservan palabras pegadas: se corrigieron los documentos de uso diario, no la historia.
 - **Safari real sin probar.** La aproximación es WebKit de Linux, que omite dos pruebas por límites del entorno: el embebido http dentro de un sitio https, y las cookies `Secure` por http.
 - **Safari y SvelteKit:** quien toca un enlace mientras la página todavía carga su JavaScript puede ver recargarse la misma página en vez de navegar. Vuelve a tocar y sigue. No pasa en Chromium ni en Firefox ([tareas posteriores a E](tareas-posteriores-a-e-20261103.md#punto-de-trabajo)).

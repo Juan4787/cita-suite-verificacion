@@ -528,3 +528,69 @@ Juan la autorizó: «publicalo». Antes había cargado el token productivo. Se s
   - navegador sobre el paquete, corrida `44382019295`: **aprobada, 82 de 82** (19:35:46 a 19:47:39 UTC).
   - **Evidencia completa para publicar**, toda sobre la instantánea `c47c9458d8d68f7b8ab3ea2d698971229fb24a5a`: completa `44378584980`, paquete `44378617547` y navegador sobre el paquete `44382019295`.
 - **Pendiente:** la autorización de Juan para publicarlo. Sin migración, los pasos son el paquete, la app, su verificación y la historia. El respaldo de las 18:54 UTC sigue sirviendo: AGENTS.md no exige otro por inercia para una entrega sin cambios de base. El programador no cambia.
+
+## 9. Fallas que vio Juan el 18 de noviembre a la tarde
+
+Pedido de Juan, literal:
+
+> revisa que paso con el primer intento de creacion de cuenta que dio un error generico, use el email [correo omitido: el de una cuenta nueva, que no se copia al repositorio], primero fallo despues no
+
+y después, con capturas:
+
+> Si, creando cuenta... me parece correcto, pero porque "revisa tu correo" no es mas util "vuelve a cargar la pagina"?.
+> otro error que vi antes, al intentar entrar con cuentaprueba1@gmail.com primero dio ese error despues si me dejo. Sobre la prueba de suscripcion de mercado pago, entre en el correo que me dijiste y dio error
+
+### 9.1 Alta de cuenta con error al primer intento
+
+- **Evidencia,** con `scripts/diagnose-signup.mjs` (nuevo, de sólo lectura, sin correos completos). Hubo 4 intentos de registro en 80 segundos:
+  - 19:52:21 UTC: este correo. **La cuenta se creó en ese segundo.**
+  - 19:52:25: este correo otra vez, 4 segundos después, desde la misma conexión.
+  - 19:53:10: otro correo, desde la misma conexión, que creó otra cuenta.
+  - 19:53:41: este correo, desde otra conexión. Se reenvió la confirmación, que es la que vale.
+- **Causa:**
+  - crear la cuenta tarda unos 3 segundos, porque Supabase manda el correo de confirmación por Gmail antes de responder; en las dos cuentas creadas, la fila se actualizó 3 segundos después de crearse;
+  - el botón «Crear cuenta» no se bloqueaba ni mostraba nada en ese tiempo, y el segundo clic reemplazó la respuesta buena del primero;
+  - para Supabase la cuenta ya existía con un correo enviado hacía segundos, y no reenvía antes de 60 segundos.
+
+  Los registros del Worker no se conservan y el conector de Supabase estaba desconectado, así que el mensaje exacto del segundo clic no quedó confirmado: pudo ser «Hay demasiados intentos de registro» o el genérico.
+- **Corrección, en `main`:**
+  - el botón se bloquea con «Creando tu cuenta…» o «Ingresando…», un segundo envío no sale, y vuelve a estar disponible si el navegador restaura la página con «Atrás»;
+  - si Supabase responde «For security purposes, you can only request this…», la cuenta existe y su correo salió hace menos de un minuto: la app lleva a «Revisá tu correo», la misma pantalla que recibe un registro nuevo. El límite general de correos de Auth sigue mostrando el aviso de demasiados intentos.
+- **Por qué «Revisá tu correo» y no «volvé a cargar la página»** (pregunta de Juan):
+  - la cuenta ya está creada y lo único que falta es tocar el enlace del correo;
+  - recargar la página reenvía el formulario, que vuelve a chocar con el límite de 60 segundos, o deja la pantalla de ingreso, donde no se puede entrar sin confirmar el correo;
+  - «Revisá tu correo» es la pantalla que habría mostrado el primer clic, y ofrece reenviar el correo pasado el minuto.
+- **Estado:** la cuenta de este correo existe y no está confirmada; la otra cuenta de las 19:53:10 tampoco.
+
+### 9.2 «Cross-site POST form submissions are forbidden» al cerrar la otra sesión
+
+- **Causa:**
+  - `/confirmar-correo` usaba `Referrer-Policy: no-referrer`, en el encabezado y en una etiqueta de la página;
+  - su botón «Cerrar sesión e ingresar», que aparece al confirmar un correo con otra cuenta abierta, es un formulario nativo, y con esa política el navegador manda `Origin: null`;
+  - el control propio de formularios entre sitios (`apps/web/src/lib/server/platform/cross-site-form.ts`) lo rechazaba siempre con ese mensaje, también con JavaScript. Después se entraba por `/login`, y por eso «después sí me dejó».
+
+  La lista de pendientes lo tenía como una falla de gravedad baja, sólo sin JavaScript.
+- **Corrección:** la pantalla usa `FORM_PAGE_REFERRER_POLICY` (`same-origin`), que tampoco manda nada a otros sitios y conserva el origen en los formularios propios. El envío por JavaScript de la confirmación ya funcionaba: un `fetch` manda el origen real.
+- **Pruebas:**
+  - la de navegador mostraba el botón pero nunca lo tocaba. La nueva, en `e2e/email-confirmation.spec.ts`, lo toca con una cuenta abierta propia, porque el cierre de sesión es global, y exige 303, `/login` y la sesión cerrada;
+  - una prueba unitaria de `hooks.server.ts` exige la política nueva.
+
+### 9.3 Mercado Pago rechaza la suscripción de 10 pesos
+
+- Reproducido con la transmisión en vivo de los registros del Worker: Mercado Pago respondió **400**. El registro de la app guarda sólo el código, porque no guarda datos del proveedor a propósito.
+- **Prueba del monto,** con el mismo pagador: con 15 pesos Mercado Pago aceptó y llevó a su página de pago, a las 20:15 UTC. El mínimo no está documentado: los ejemplos oficiales usan 10, que rechaza. El consultorio sintético quedó en **15 pesos**.
+- Quedó una solicitud pendiente de 15 pesos a nombre del correo del consultorio sintético. Se cancela sola al volver a suscribirse con otro correo (9.4), o a los 7 días.
+
+### 9.4 Solicitud pendiente reutilizada con otro pagador
+
+- La app reutilizaba una solicitud pendiente reciente (15 minutos) con el mismo monto **sin comparar el correo del pagador**. Mercado Pago sólo deja pagar con el correo de la solicitud: quien escribía otro correo terminaba en un pago imposible.
+- **Corrección:** se reutiliza sólo si coinciden el monto y el correo; si no, se cancela y se crea otra.
+
+### 9.5 Pruebas y pendiente
+
+- **Locales:**
+  - servidor: 245 archivos y 2.235 pruebas;
+  - componentes: 46 archivos y 365 pruebas, con las nuevas del botón de ingreso;
+  - `svelte-check`: 1.573 archivos sin errores, y los tipos de las pruebas de navegador;
+  - scripts: 197.
+- **Pendiente:** la verificación en el repositorio auxiliar y la autorización de Juan para publicar todo junto con el ocultamiento para Natalia (8.8).

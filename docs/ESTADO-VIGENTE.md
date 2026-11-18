@@ -2,7 +2,7 @@
 
 **Este es el registro único de qué historia y qué cambios están vigentes.** Se actualiza en el mismo paso de trabajo que cambia cualquiera de estos datos, nunca después. Eso incluye publicar, cambiar de rama, integrar, o dejar código distinto de producción. `node scripts/check-repo-sync.mjs`, desde la raíz, lo compara con Git, con GitHub y con la revisión que sirve producción, y falla ante cualquier diferencia.
 
-Última actualización: 18 de noviembre de 2026, 16:15 hora argentina. `main` tiene sin publicar el ocultamiento de Mercado Pago para un plan pagado aparte, como el de Natalia. A las 15:57 se publicaron el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`, por pedido de Juan («publicalo»); antes, Juan cargó el token productivo de Mercado Pago. A las 14:02 se habían publicado las correcciones de los cobros automáticos, con la migración `20261118010000`. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
+Última actualización: 18 de noviembre de 2026, 17:27 hora argentina. `main` tiene sin publicar el ocultamiento de Mercado Pago para un plan pagado aparte y las correcciones de las fallas que vio Juan esa tarde: el botón de crear cuenta, el cierre de la otra sesión al confirmar un correo y la reutilización de solicitudes de Mercado Pago con otro pagador. A las 15:57 se publicaron el acceso provisorio y el precio fijo por consultorio de Mercado Pago, con la migración `20261118020000`, por pedido de Juan («publicalo»); antes, Juan cargó el token productivo de Mercado Pago. A las 14:02 se habían publicado las correcciones de los cobros automáticos, con la migración `20261118010000`. Antes, a las 08:50, se registraron la auditoría y la prueba de punta a punta de Mercado Pago:
 - producción usa credenciales de prueba;
 - el webhook productivo, que estaba vacío, se configuró ese día;
 - se agregaron tres herramientas de auditoría y prueba que no cambian la app publicada.
@@ -37,13 +37,21 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 | Webhook de Zoho | Creado el 6 de noviembre en `agent_1`, verificado por el panel, con entregado, devoluciones temporales y permanentes y bucle de retroalimentación. Clave cargada. Entrega real comprobada: ZH10 acreditado. Sin un rebote ni una queja reales |
 | Remitente de Natalia | Sin configurar por decisión de Juan: no salen correos de su consultorio |
 | Remitente de Consultorio Ramirez | `turnos@ramirez.cita-suite.com.ar`, verificado en Zoho el 9 de noviembre, con sus dos registros en Cloudflare, y registrado en producción. Es el único consultorio que envía. Su primer correo real, el comprobante de un turno sintético, quedó entregado a la casilla de pruebas el 10 de noviembre a las 00:13 UTC |
-| Mercado Pago | Producción completa desde el 18 de noviembre: `MP_ENVIRONMENT=production` y `MP_SUBSCRIPTION_AMOUNT_ARS=90000` son variables versionadas de `apps/web/wrangler.jsonc`, y Juan cargó ese día el token productivo (`MP_ACCESS_TOKEN`, secreto; «Success! Uploaded secret»). La clave de los avisos es la correcta. Cada suscripción cobra de verdad. Acceso provisorio de un día y precio fijo por consultorio desde las 15:57. El consultorio sintético `aa20ce53-…` tiene un precio propio de 10 pesos para la prueba con dinero real. El webhook de la aplicación «Cita Suite» apunta a `https://app.cita-suite.com.ar/api/mercadopago/webhook`, para producción y para prueba. Detalle: [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md) |
+| Mercado Pago | Producción completa desde el 18 de noviembre: `MP_ENVIRONMENT=production` y `MP_SUBSCRIPTION_AMOUNT_ARS=90000` son variables versionadas de `apps/web/wrangler.jsonc`, y Juan cargó ese día el token productivo (`MP_ACCESS_TOKEN`, secreto; «Success! Uploaded secret»). La clave de los avisos es la correcta. Cada suscripción cobra de verdad. Acceso provisorio de un día y precio fijo por consultorio desde las 15:57. El consultorio sintético `aa20ce53-…` tiene un precio propio de 15 pesos para la prueba con dinero real: Mercado Pago rechazó 10 pesos con un 400 y aceptó 15. El webhook de la aplicación «Cita Suite» apunta a `https://app.cita-suite.com.ar/api/mercadopago/webhook`, para producción y para prueba. Detalle: [plan, registro y traspaso](plans/cobros-mercadopago-20261118.md) |
 
 ## Código que difiere de producción
 
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/e2e/email-confirmation.spec.ts
+M	apps/web/src/hooks.server.test.ts
+M	apps/web/src/hooks.server.ts
+M	apps/web/src/routes/confirmar-correo/+page.svelte
+M	apps/web/src/routes/login/+page.server.ts
+M	apps/web/src/routes/login/+page.svelte
+M	apps/web/src/routes/login/login.server.test.ts
+A	apps/web/src/routes/login/page.client.test.ts
 M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.server.ts
 M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.svelte
 A	apps/web/src/routes/odonto/configuracion/suscripcion/page.client.test.ts
@@ -52,8 +60,11 @@ A	scripts/diagnose-signup.mjs
 M	scripts/mercadopago-production-audit.mjs
 ```
 
-Difieren, **sin publicar**:
-- la página de suscripción, que con un plan manual vigente, como el año de Natalia pagado por transferencia, no ofrece Mercado Pago, y su acción de suscribirse, que se niega en ese caso (plan, sección 8.8). Publicarlo se pide aparte;
+Difieren, **sin publicar** (publicarlo se pide aparte):
+- la página de suscripción, que con un plan manual vigente, como el año de Natalia pagado por transferencia, no ofrece Mercado Pago, y su acción de suscribirse, que se niega en ese caso (plan, sección 8.8);
+- el botón de crear cuenta e ingresar, que se bloquea mientras espera, y el registro que lleva a «Revisá tu correo» si el correo de esa cuenta acaba de salir (sección 9.1);
+- `/confirmar-correo` con la política `same-origin`, para que «Cerrar sesión e ingresar» deje de fallar con «Cross-site POST form submissions are forbidden» (9.2);
+- la reutilización de una solicitud pendiente de Mercado Pago, que exige el mismo pagador (9.4);
 - la auditoría de Mercado Pago, ampliada para el acceso provisorio, el precio por consultorio y el estado de un consultorio, y `scripts/diagnose-signup.mjs`, que reconstruye el alta de una cuenta por su correo. Son herramientas locales de lectura que no se instalan en ningún Worker.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
