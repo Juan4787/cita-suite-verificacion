@@ -709,4 +709,11 @@ Juan la autorizó: «publicalo». Sin migración: las 169 del repositorio son la
 
 **Vuelta atrás:** `3d6d34af-b35b-40de-8fca-ecacbae95d72`, la de las 18:27, con el mismo esquema.
 
-**Punto exacto:** descifrar el rechazo con el correo de «Mark» (10.3). Juan repite el intento en el consultorio de prueba con ese correo. La pantalla dice la categoría, y la transmisión en vivo de los registros (`npx wrangler tail app --format json`) muestra la categoría y los códigos de causa. El consultorio de prueba usó 8 de sus 10 intentos diarios de suscripción.
+### 10.6 El rechazo con el correo de «Mark», descifrado (19 de noviembre, 00:19 hora argentina)
+
+- Juan repitió el intento en el consultorio de prueba con el correo de «Mark». La transmisión en vivo de los registros de producción (`wrangler tail app --format json`, filtrada a esa línea) mostró: **«Mercado Pago rechazó el preapproval: payer_is_seller»**, sin códigos de causa.
+- **Qué significa:** el texto de Mercado Pago, que la app no guarda, coincidió con la categoría de pagador igual a la cuenta que cobra (`mpRejectionKind`). Esa categoría también incluye el mensaje «invalid users», que Mercado Pago usa además cuando se mezclan cuentas de prueba con cuentas reales. «Mark» es una cuenta real, la dueña de la aplicación «Cita Suite» en Mercado Pago, así que el caso es el primero: **una cuenta no puede suscribirse a sí misma.** Confirma la hipótesis de 10.1.
+- **Por qué Nutri Track funcionó con esa misma cuenta:** usa un plan (`preapproval_plan`) y no crea la suscripción por la API con el correo del pagador. Además, no está verificado que su cuenta cobradora sea «Mark».
+- **Para los consultorios reales no cambia nada:** pagan con sus propias cuentas, distintas de la que cobra.
+- **Intentos:** el consultorio de prueba usó 9 de sus 10 intentos diarios de suscripción.
+- **Punto exacto:** la prueba con dinero real necesita pagar desde **otra cuenta de Mercado Pago**, con otro correo, por ejemplo la de un familiar o una segunda cuenta de Juan. En el consultorio de prueba se escribe el correo de esa cuenta, se entra a Mercado Pago con esa cuenta y se paga el precio simbólico de 15 pesos.
