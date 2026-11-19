@@ -70,20 +70,20 @@ Marcas posibles:
 - [ ] B4.4 WebKit lanzado y analizado (corrida: …)
 
 ### B5. Lectura completa del código y de la base
-- [ ] Reserva pública
-- [ ] Página del turno y autogestión
-- [ ] Agenda y turnos
-- [ ] Pacientes e identidad
-- [ ] Historia clínica y archivos
-- [ ] Seguimientos y horarios liberados
-- [ ] Configuración
-- [ ] Equipo e invitaciones
-- [ ] Exportación
-- [ ] Acceso y plan
-- [ ] Correo
-- [ ] Ingreso y sesión
-- [ ] Tareas internas
-- [ ] Textos por rubro
+- [x] Reserva pública
+- [x] Página del turno y autogestión
+- [x] Agenda y turnos
+- [x] Pacientes e identidad
+- [x] Historia clínica y archivos
+- [x] Seguimientos y horarios liberados
+- [x] Configuración
+- [x] Equipo e invitaciones
+- [x] Exportación
+- [x] Acceso y plan
+- [x] Correo
+- [x] Ingreso y sesión
+- [x] Tareas internas
+- [x] Textos por rubro
 
 ### B6. El gemelo
 - [ ] B6.1 Configuración cargada como dueña
@@ -165,6 +165,27 @@ Marcas posibles:
 | Excepciones, pacientes y turnos vs 1-nov | Limpio salvo uso propio real | 1 excepción bloqueada del 20-nov al 23-nov y 1 paciente + 1 turno `reserved` (`2026-11-04 16:30 AR`, `video`, `public_booking`, sin prefijo `PRUEBA`), todos creados en su sesión real del `2026-11-04 12:09–12:33Z`; 0 restos de pruebas | Sí |
 | Título HTML inicial de `/reservar/` y `/embed/` | Mostrar el nombre del consultorio en la pestaña | SSR devuelve `<title>Cita Suite</title>` sin el nombre del consultorio | No (`AF1-004`) |
 
+## Lectura completa del código y de la base (B5)
+
+Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migraciones/funciones SQL (`87` archivos `pgTAP`, `293` pruebas unitarias/servidor/cliente y `42` especificaciones E2E inventariadas).
+
+| Zona | Código y SQL inspeccionados | Reglas y supuestos clave | Cobertura automatizada y brechas | Hallazgos / estado |
+|---|---|---|---|---|
+| 1. Reserva pública | `reservar/[businessSlug]`, `embed/v1/[integrationKey]`, `PublicBookingFlow/Dates/Professionals/Confirmation`, `public-booking-page.ts`, `calculate.ts`, `/api/public/*`, `20261014030000` | Turnstile falla-cerrado si hay clave configurada; ventana de reserva por fechas + `minStartsAt`; `/embed/` quita `X-Frame-Options` sólo con `parent_origin`+`instance_id` válidos y corta con 403 ante origen ajeno. | `public-booking-page.server.test.ts`, `booking-embed.spec.ts`, `booking-color-mode.test.ts`, `booking_integration_foundation.sql`. Brecha: SSR `<title>`, `allow_same_day_booking` ignorado, asimetría de `public_contact_enabled` en `/catalogo`. | `AF1-001`, `AF1-004`, `AF1-010` confirmados en SQL/código; «procedimiento» entra en `AF1-011` |
+| 2. Página del turno y autogestión | `turno/[token]`, `gestion/[token]`, `cancelar/`, `reprogramar/`, `confirmar/`, `correo/baja/`, `PublicAppointmentPage.svelte`, `patient-management*.ts`, `receipt-pdf-handler.ts`, `20261103050000`, `20261104030000` | Token hexadecimal de 64 caracteres con cabeceras `no-store` y `noindex`; mutaciones atómicas por RPC; documentos y Google Calendar atados al turno vigente y al límite de tasa por IP. | `patient_appointment_management_*.sql`, `patient-management*.spec.ts`, `email-public-routes.spec.ts`, `calendar-openings.server.test.ts`. Brecha: navegación cruzada real en WebKit y web de Natalia (`B4.4`, `B7.2`). | Conforme en lectura; se prueba en vivo en `B7.2`–`B7.3` |
+| 3. Agenda y turnos | `agenda/+page.{server.ts,svelte}`, `mis-turnos/+page.server.ts`, `turnos/[appointmentId]/+page.server.ts`, `appointments.ts`, `staff-management.ts`, `staff-delivery.ts`, `deposits.ts`, `20261103090000` | Revalidación de membresía y acceso comercial en cada comando; `professional` limitado a sus propios turnos y enlaces; señas con registro/reversión auditada. | `agenda-*.test.ts`, `appointment-detail.server.test.ts`, `roles-agenda-regression.spec.ts`, `staff-management.spec.ts`. Brecha: uso de «procedimiento» en textos de error/agenda. | «procedimiento» consolidado en `AF1-011` |
+| 4. Pacientes e identidad | `pacientes/[id]/+page.{server.ts,svelte}`, `patient-identity.ts`, `patient-permissions.ts`, `patient-list.ts`, `patient-archive.ts`, `20261018020000` | `set_patient_archive_state_safely`: para `professional` archiva sólo `professional_patient_links`, nunca el paciente global ni listas de otros profesionales; identidad normalizada antes de crear/editar. | `patient-identity.test.ts`, `patient-archive.test.ts`, `patient_archive_actor_scope.sql`, `patient-structure-ux.spec.ts`. | Sin desvíos lógicos; rótulo de exportación se anota en `AF1-011` |
+| 5. Historia clínica y archivos | `clinical-entries.ts`, `clinical-files.ts`, `RadiographsPanel.svelte`, `ClinicalEntryDialog.svelte`, `PatientHistoryPanel.svelte`, `documentos/+page.svelte`, `papelera/+page.svelte`, `20260820020000`, `20261014020000`, `20261020010000` | Presupuesto de almacenamiento reservado en DB antes de subir, confirmación explícita y reconciliación periódica sin borrado automático de archivos confirmados; papelera con restauración por owner/admin. | `clinical-files.test.ts`, `clinical-files.server.test.ts`, `clinical_files_phase1.sql`, `clinical-files.spec.ts`. Brecha: `placeholder="Ej: 11-12"` y `placeholder="Ej: Panorámica inicial"` sin adaptar por `industry`, texto «restaurarla»/«Imagen restaurada». | `AF1-011` (por `industry: 'medicine'`) |
+| 6. Seguimientos y horarios liberados | `seguimientos/+page.server.ts`, `recordatorios/+page.server.ts`, `follow-ups.ts`, `slot-releases.ts`, `20261021040000`, `20261030010000` | Seguimientos aislados por `business_id` y alcance de profesional con `FOR UPDATE` y guard de suscripción (`business_allows_operation`); `appointment_slot_releases` ocultable atómicamente. | `follow-ups.test.ts`, `follow-up-access.server.test.ts`, `follow_ups_database_rules.sql`, `appointment-slot-releases.spec.ts`, `seguimientos.spec.ts`. | Conforme en lectura |
+| 7. Configuración | `configuracion/{+page,negocio,negocio/contacto,comunicacion,correo,senas,documentos,resena-google,ayuda,reserva-online,reserva-online/webs,whatsapp}`, `servicios/`, `profesionales/[id]/{aranceles,preguntas}`, `public-practice-settings.ts` | Concurrencia optimista (`settings_updated_at`, `revision`); asistencia activa revalidada con `user_has_active_account_assistance`; `contacto` controla `public_contact_enabled`. | `practice-settings.server.test.ts`, `email-settings.server.test.ts`, `senas-config.server.test.ts`, `google-review-settings.server.test.ts`, `assistance_business_settings.sql`. Brecha: `/catalogo` ignora `public_contact_enabled: false` (`AF1-010`) y `allow_same_day_booking` falta en UI (`AF1-001`). | `AF1-001`, `AF1-010` |
+| 8. Equipo e invitaciones | `configuracion/usuarios/+page.server.ts`, `member-profile.ts`, `professional-editor.ts`, `service-editor.ts`, `professional-lifecycle.ts`, `default-services.ts`, `20260707060123`, `20260731235900`, `20261018050000` | Alta de profesional + horario + servicios + invitación en una transacción (`create_team_member_profile`); perfil pendiente queda oculto (`is_public = false`) hasta aceptar; aceptación asocia cuenta sin perder histórico. | `member-profile.test.ts`, `professional-editor.test.ts`, `professional-lifecycle.test.ts`, `default_professional_services_backfill.sql`. Brecha: `private.assign_team_default_services` crea/reactiva y publica siempre `Consulta` y `Otro servicio` (`30 min`). | `AF1-012` (a probar en gemelo en `B6.3`) |
+| 9. Exportación | `exportar-datos/+page.server.ts`, `/api/odonto/exportaciones/**`, `patient-exports.ts`, `workbook.ts`, `20260827220000` | Bloqueo por `business_id` (`pg_advisory_xact_lock`), snapshot con huella digital (`dataset_fingerprint`), lectura paginada y validación de conteos en servidor; excluye archivos binarios/PDF. | `exportar-datos.server.test.ts`, `patient-exports.test.ts`, `patient_data_exports.sql`. Brecha: cabecera fija `Piezas` sin considerar `industry`. | Parte de `AF1-011` (`Piezas`) |
+| 10. Acceso y plan | `commercial-access.ts`, `odonto-context.ts`, `configuracion/suscripcion/+page.{server.ts,svelte}`, `pago/procesando/+page.server.ts`, `20261103010000`, `20261118010000`, `20261118020000` | Única regla SQL (`appointment_business_allows_operation_at`); plan manual sin UI de Mercado Pago ni `expiration_notice` previa a 24 h (`AF1-003`); cobro automático fija `mp_price_ars`, suma `+1 month` y `+10d` de gracia; provisorio máx 1 día. | `suscripcion.server.test.ts`, `procesando.server.test.ts`, `mp_monthly_credit_rule.sql`, `mp_provisional_access_and_price.sql`, `commercial-lock.spec.ts`. | `AF1-003`; lógica MP 18-nov consistente |
+| 11. Correo | `appointment-email.ts`, `appointment-email-content.ts`, `email-operations.ts`, `messaging.ts`, `zoho-email.ts`, `/api/zoho/webhook`, `20261106010000`, `20261109010000` | Un solo productor transaccional al crear/confirmar/reprogramar/cancelar; envío con cupo diario y firma webhook verificada; enlace de baja unificado. | `appointment-email*.test.ts`, `email-operations.test.ts`, `zoho-email.test.ts`, `appointment_email_delivery.sql`, `email-preferences.spec.ts`. Brechas: aviso 14 d Zoho (`AF1-007`) y entrega pendiente sin remitente (`AF1-002`). | `AF1-002`, `AF1-007` |
+| 12. Ingreso y sesión | `login/+page.{server.ts,svelte}`, `auth/{google,callback}/+server.ts`, `confirmar-correo/+page.server.ts`, `reset/{+page.server.ts,callback/+page.svelte}`, `logout/+server.ts`, `business.ts`, `supabase/templates/recovery.html` | `logout` sólo `POST` con revocación global remota; `confirmar-correo` sin enumerar emails ni intercambiar sesión; `reset/callback` limpia el hash con `replaceState`. En `mode=login`, Google avisa aceptación tácita de términos al pie (`login/+page.svelte:256`); `/reset` delega el tope de envíos a Supabase Auth. | `login.server.test.ts`, `google.server.test.ts`, `callback.server.test.ts`, `logout.server.test.ts`, `reset.server.test.ts`, `login-register-ux.spec.ts`, `password-recovery.spec.ts`, `email-confirmation.spec.ts`. | Sin hallazgos nuevos; plantilla `recovery.html` pendiente de cotejo en panel (`AF1-P01`) |
+| 13. Tareas internas | `apps/scheduler/src/*`, `internal/jobs/[kind=job]/+server.ts`, `internal/jobs/{reconcile-mercadopago,send-push-reminders,generate-reminder-dispatches,process-message-dispatches}/+server.ts`, `job-budget.ts`, `internal-jobs.ts`, `google-reviews.ts`, `google-calendar.ts`, `mercadopago.ts`, `clinical-files.ts` | El programador nuevo usa Service Binding + `INTERNAL_JOB_SECRET` en tiempo constante y presupuesto (`free: 40`/`paid: 300` llamadas externas, 20 s con 4 s de reserva y `.retry(false)`). Dos endpoints heredados (`reconcile-mercadopago` y `send-push-reminders`) cortan con 410 según `legacy_entrypoints_enabled: false`; los otros dos no. | `job.server.test.ts`, `job-budget.test.ts`, `scheduled-jobs.test.ts`, `reconcile.server.test.ts`, `send-push-reminders.server.test.ts`, `scheduled-jobs.spec.ts`. | `AF1-013` |
+| 14. Textos por rubro | Barrido integral de `industry`, rutas `/odonto/**` y componentes públicos/internos | Natalia opera con `industry: 'medicine'`; sólo `ClinicalEntryDialog.svelte:206` consulta `industry` y el resto asume nomenclatura compartida u odontológica residual. | Sin pruebas dedicadas por rubro (`medicine` vs `odontology`). | `AF1-011` |
+
 ## Reglas que se tienen que cumplir siempre (B8)
 
 | Regla | Quién escribe esos datos | Cómo la respeta | Prueba | Resultado |
@@ -184,6 +205,9 @@ Marcas posibles:
 | AF1-008 | baja | B2.1 | configuración | En Cloudflare Worker `app` quedan secretos heredados sin uso activo en producción | abierto |
 | AF1-009 | baja | B3.3 | configuración | `robots.txt` de `natalia-frutos.vercel.app` tiene `Allow: /` aunque todas las páginas piden `noindex` | abierto |
 | AF1-010 | media | B3.4 / B3.5 | producto | `/api/public/contacto/...` devuelve 404 con `public_contact_enabled: false` pero `/catalogo` expone teléfono y dirección, y `/contacto` en la web falla | abierto |
+| AF1-011 | baja | B5 (Zonas 1, 3, 5, 9, 14) | producto | Restos odontológicos (`Ej: 11-12`, `Panorámica`, `Piezas`, `radiografías`) y «procedimiento» visibles para rubro `medicine` | abierto |
+| AF1-012 | baja | B5 (Zona 8) | producto | Agregar o habilitar un miembro que atiende crea y publica automáticamente «Consulta» y «Otro servicio» (30 min) | abierto |
+| AF1-013 | baja | B5 (Zona 13) | producto | Dos rutas heredadas en `/internal/jobs/` no validan `legacyJobEntrypointsEnabled` tras el apagado global | abierto |
 
 #### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
 - Gravedad: alta
@@ -289,10 +313,43 @@ Marcas posibles:
 - Tipo: producto
 - Bloque y paso: B3.4 / B3.5
 - Qué pasa: En producción Natalia tiene `public_contact_enabled: false` y `whatsapp_contact_enabled: true`, con teléfono, dirección, mapa y WhatsApp cargados (`natalia-config.json`). La web pública `natalia-frutos.vercel.app` (`PublicLayout...js`) llama a `GET /api/public/contacto/aa46a991730483b855ae11445c95b9bf` (que responde **`HTTP 404`** `«El contacto del consultorio todavía no está habilitado.»` sin cabecera CORS) y en la portada llama además a `GET /api/public/reservas/aa46a991730483b855ae11445c95b9bf/catalogo` (que responde **`HTTP 200`** con CORS y **sí incluye** `contact.phone`, `contact.address` y `contact.whatsapp_phone`). En la subpágina `/contacto` (donde no existe `#public-catalogue`) sólo corre el pedido a `/api/public/contacto/...`, falla en red y la página muestra *«No pudimos consultar los datos de contacto…»* / *«El teléfono y la dirección se publicarán cuando el consultorio confirme sus datos»*.
-- Cómo se comprobó: Lectura de `PublicLayout...js`, prueba HTTP real con `Origin: https://natalia-frutos.vercel.app` (`b3-web/endpoints-web.json`) y `b1-configuracion/natalia-config.json`.
-- Dónde: Endpoints `/api/public/contacto/[integrationKey]` y `/api/public/reservas/[integrationKey]/catalogo` en la app (se auditará el código completo en B5), y configuración `public_contact_enabled` de Natalia.
+- Cómo se comprobó: Lectura de `PublicLayout...js`, prueba HTTP real con `Origin: https://natalia-frutos.vercel.app` (`b3-web/endpoints-web.json`), `b1-configuracion/natalia-config.json` y lectura SQL/código en B5.
+- Dónde: `supabase/migrations/20261014030000_patient_instructions_public_contact.sql:38,62-69`, `apps/web/src/routes/api/public/contacto/[integrationKey]/+server.ts`, `apps/web/src/routes/api/public/reservas/[integrationKey]/catalogo/+server.ts`, `apps/web/src/lib/booking/PublicBookingFlow.svelte:273` y configuración `public_contact_enabled` de Natalia.
 - Efecto para Natalia o sus pacientes: Error HTTP 404 visible en consola y en `/contacto` no se ven el teléfono ni la dirección que Natalia ya cargó, mientras `/catalogo` sí expone esos mismos datos aunque `public_contact_enabled` sea `false`.
 - Corrección propuesta: Unificar el criterio de `public_contact_enabled` entre `/api/public/contacto/...` y `/catalogo` (y decidir en fase 2 habilitar `public_contact_enabled` si Natalia desea mostrar sus datos en `/contacto`), cubriendo ambos endpoints con prueba automatizada de integración.
+- Estado: abierto
+
+#### AF1-011 — Restos odontológicos (`Ej: 11-12`, `Panorámica`, `Piezas`, `radiografías`) y «procedimiento» visibles para rubro `medicine`
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B5 (Zonas 1, 3, 5, 9, 14)
+- Qué pasa: Al recorrer el uso de `business.industry`, sólo `ClinicalEntryDialog.svelte:206` cambia la etiqueta («Dientes / zona (opcional)» → «Zona / referencia (opcional)»), pero varios textos visibles siguen mostrando referencias odontológicas o el término genérico «procedimiento» aunque el consultorio sea de Medicina (`medicine` en Natalia): `ClinicalEntryDialog.svelte:212` (`placeholder="Ej: 11-12"`), `RadiographsPanel.svelte:716` (`placeholder="Ej: Panorámica inicial"`, más «podrá restaurarla» en `:757` para «El documento`), `papelera/+page.svelte:106` («Imagen restaurada» incluso para PDF), `lib/patient-export/workbook.ts:80,740` (columna `Piezas`), `pacientes/[id]/+page.svelte:371` («No incluye radiografías ni adjuntos» aunque la pestaña se llama «Estudios y documentos»), y los textos de paciente/equipo con «procedimiento» en `PublicBookingProfessionals.svelte:71,146`, `PublicBookingFlow.svelte:372`, `public-booking-page.ts:307,321`, `appointments.ts:185,210,225`, `disponibilidad/slots/+server.ts:52`, `ManualAppointmentWizard.svelte:825,883,943,947` y `agenda/+page.server.ts:354`.
+- Cómo se comprobó: Búsqueda en todo `apps/web/src` (`rg`) y lectura directa de los componentes, servidores, exportador Excel y textos legales.
+- Dónde: `apps/web/src/lib/components/patients/ClinicalEntryDialog.svelte:206,212`, `apps/web/src/lib/components/patients/RadiographsPanel.svelte:716,757`, `apps/web/src/routes/odonto/pacientes/papelera/+page.svelte:106`, `apps/web/src/routes/odonto/pacientes/[id]/+page.svelte:371`, `apps/web/src/lib/patient-export/workbook.ts:80,740`, `apps/web/src/lib/booking/PublicBookingProfessionals.svelte:71,146`, `apps/web/src/lib/booking/PublicBookingFlow.svelte:372`, `apps/web/src/lib/server/scheduling/public/{public-booking-page.ts,appointments.ts}`, `apps/web/src/lib/components/agenda/ManualAppointmentWizard.svelte:825-947`.
+- Efecto para Natalia o sus pacientes: Un paciente de endocrinología lee «procedimiento» al reservar, y la médica o su equipo ven ejemplos dentales (`11-12`, `Panorámica inicial`, columna `Piezas` en el Excel).
+- Corrección propuesta: Acordar con Juan tras la fase 1 qué textos se parametrizan por `industry` y si se generaliza «procedimiento» (p. ej. «consulta»/«turno») antes del lanzamiento general; cubrir `workbook` y diálogos clínicos con pruebas unitarias por `industry`.
+- Estado: abierto
+
+#### AF1-012 — Agregar o habilitar un miembro que atiende crea y publica automáticamente «Consulta» y «Otro servicio» (30 min)
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B5 (Zona 8)
+- Qué pasa: Las RPC `public.create_team_member_profile` y `public.make_team_member_attending` llaman siempre a `private.assign_team_default_services`, que busca servicios llamados `'Consulta'` o `'Otro servicio'` y, si el consultorio los había reemplazado por prestaciones propias (como Natalia con `Primera consulta` y `Consulta de seguimiento` de 60 min), los vuelve a crear o reactivar con `duration_minutes = 30`, `is_active = true` e `is_public = true` y los asigna al nuevo profesional. (En la integración web `/embed/v1/aa46a991...` de Natalia no aparecerían por tener `allowedServiceIds` acotado, pero sí en el enlace directo `/reservar/natalia-frutos` y en la agenda interna si alguna vez agregara equipo; se verificará en vivo en el gemelo en `B6.3`.)
+- Cómo se comprobó: Lectura de `supabase/migrations/20261018050000_team_profile_onboarding.sql:7-24,44,112` y `apps/web/src/lib/server/team/public/default-services.ts`.
+- Dónde: `supabase/migrations/20261018050000_team_profile_onboarding.sql:7-24,44,112`, `apps/web/src/lib/server/team/public/default-services.ts:1`.
+- Efecto para Natalia o sus pacientes: Mientras Natalia trabaje sola no ocurre; si el día de mañana invita o habilita a otro profesional desde Equipo, se publicarían en `/reservar/natalia-frutos` dos prestaciones genéricas de 30 min que ella no usa.
+- Corrección propuesta: Decidir en fase 2 si `assign_team_default_services` sólo debe ejecutarse cuando el consultorio no tiene servicios activos propios (o no forzar `is_public = true`), respaldado por prueba `pgTAP` y E2E en `Equipo`.
+- Estado: abierto
+
+#### AF1-013 — Dos rutas heredadas en `/internal/jobs/` no validan `legacyJobEntrypointsEnabled` tras el apagado global
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B5 (Zona 13)
+- Qué pasa: En `apps/web/src/routes/internal/jobs/`, `reconcile-mercadopago/+server.ts` y `send-push-reminders/+server.ts` verifican `legacyJobEntrypointsEnabled(fetch)` (apagado en producción: `false`) y devuelven `HTTP 410`. En cambio, `generate-reminder-dispatches/+server.ts` y `process-message-dispatches/+server.ts` no consultan esa bandera ni pasan por `runScheduledJob` (`job-budget.ts`). Ambos endpoints siguen protegidos por `assertInternalJobRequest` (`INTERNAL_JOB_SECRET` en tiempo constante) y el programador activo llama sólo a `/internal/jobs/[kind=job]`.
+- Cómo se comprobó: Lectura completa de las cuatro rutas de `apps/web/src/routes/internal/jobs/` y `b2-produccion/b2-2-y-b2-3-db.json` (`legacy_entrypoints_enabled: false`).
+- Dónde: `apps/web/src/routes/internal/jobs/generate-reminder-dispatches/+server.ts:7-17` y `apps/web/src/routes/internal/jobs/process-message-dispatches/+server.ts:7-16`.
+- Efecto para Natalia o sus pacientes: Ninguno hoy porque sólo las conoce quien tenga `INTERNAL_JOB_SECRET`; si algún flujo heredado llamara a esas URL, ejecutaría envíos sin el presupuesto ni la exclusión del programador unificado.
+- Corrección propuesta: Retirar ambas rutas heredadas (o exigir `legacyJobEntrypointsEnabled` -> `410`) en fase 2 con prueba en `job.server.test.ts`.
 - Estado: abierto
 
 ## Pendientes
@@ -428,3 +485,13 @@ Marcas posibles:
 - Resultado: `B2.5 [x]` cerrado sin desvíos; `B4.1 [x]` y `B4.2 [~]` en marcha.
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b2-produccion/b2-5-rehearsal-tail.txt`.
 - Siguiente: continuar lectura de código/base del Bloque B5 mientras termina la corrida Firefox `44474284831`.
+
+### 2026-11-19 03:56 hora argentina — B5 Lectura completa del código y de la base (Zonas 1 a 14)
+- Hecho:
+  - Revisadas todas las zonas de código fuente (`apps/web/src`, `apps/scheduler/src`, `packages/shared/src`) y migraciones/funciones SQL relevantes (`supabase/migrations/`), más el inventario de pruebas (`87` `pgTAP`, `293` unitarias/servidor/cliente y `42` especificaciones E2E en `apps/web/e2e/`).
+  - Confirmado el origen SQL de `AF1-010` en `supabase/migrations/20261014030000_patient_instructions_public_contact.sql:38,62-69` y la restricción explícita `allowedServiceIds`/`allowedProfessionalIds` en la integración web de Natalia (`natalia-config.json`).
+  - Documentados los `3` hallazgos nuevos bajos (`AF1-011` restos de terminología odontológica y «procedimiento» en cuentas `medicine`, `AF1-012` `assign_team_default_services` reactivando `Consulta` y `Otro servicio` en alta de equipo que atiende, y `AF1-013` dos rutas heredadas en `/internal/jobs/` sin guard `legacyJobEntrypointsEnabled`), más la tabla de cobertura y brechas por zona.
+- Comando o herramienta: Lectura directa de código/migraciones y búsqueda estructurada con `rg`.
+- Resultado: Las `14` zonas de B5 quedan cerradas (`[x]`); `0` hallazgos críticos/altos/medios nuevos en lectura, `3` bajos nuevos (`AF1-011`..`AF1-013`). Total acumulado: `0` críticos, `1` alto, `4` medios, `8` bajos; `4` pendientes (`AF1-P01`..`AF1-P04`).
+- Evidencia: Tabla «Lectura completa del código y de la base (B5)» y hallazgos `AF1-010`..`AF1-013` en este registro.
+- Siguiente: commit de B5 y consultar el estado de la corrida Firefox `44474284831` para ejecutar B4.3 (o iniciar B6 en el gemelo si Firefox aún continúa, respetando un solo proceso local).
