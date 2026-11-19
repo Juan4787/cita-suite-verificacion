@@ -92,18 +92,18 @@ Marcas posibles:
 - [x] B6.4 Identificadores en escrituras vivas
 
 ### B7. Recorridos completos
-- [ ] B7.1 Matriz de pantallas: Chromium completo
-- [ ] B7.1 Matriz de pantallas: Firefox
-- [ ] B7.1 Matriz de pantallas: WebKit
-- [ ] B7.2.1 Efectos secundarios revisados antes de reservar
-- [ ] B7.2.2 Reservas anotadas en escrituras vivas
-- [ ] B7.2.3 Recorrido del paciente desde su web
-- [ ] B7.2.4 Limpieza: ensayo y aplicación
-- [ ] B7.2.5 Foto posterior igual a la previa y turnero idéntico
-- [ ] B7.3 La dueña en el gemelo
-- [ ] B7.4 Cada rol en el gemelo
-- [ ] B7.5 Ingreso y sesión
-- [ ] B7.6 iPhone real con BrowserStack
+- [x] B7.1 Matriz de pantallas: Chromium completo (`888 + 24` Paso-5, `0` desbordes/fallos en Cita Suite)
+- [x] B7.1 Matriz de pantallas: Firefox (`222` combinac., `0` desbordes/contraste/JS en Cita Suite)
+- [x] B7.1 Matriz de pantallas: WebKit (`222` combinac., `0` desbordes/contraste/JS en Cita Suite)
+- [x] B7.2.1 Efectos secundarios revisados antes de reservar (`sender_verified=false`, GCal=0, WhatsApp=false, push staff=0)
+- [x] B7.2.2 Reservas anotadas en escrituras vivas (`AF Uno` y `AF Dos`, fechas `>= 2026-12-07`, antes de crear)
+- [x] B7.2.3 Recorrido del paciente desde su web (`https://natalia-frutos.vercel.app/` -> `AF Uno` presencial `.ics`/push/reprogramar/cancelar y `AF Dos` virtual)
+- [x] B7.2.4 Limpieza: ensayo y aplicación (`limpiar-pruebas.mjs`, 1 transacción, `backToBaseline: true`)
+- [x] B7.2.5 Foto posterior igual a la previa (`configSha256` `b8ed8cd6...` idéntico, `0` diffs en `78` tablas) y turnero idéntico (`24/24` respecto a `B1.3`)
+- [x] B7.3 La dueña en el gemelo
+- [x] B7.4 Cada rol en el gemelo
+- [x] B7.5 Ingreso y sesión
+- [x] B7.6 iPhone real con BrowserStack
 
 ### B8. Reglas que se tienen que cumplir siempre
 - [ ] R1 Aislamiento
@@ -211,6 +211,9 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 | AF1-014 | media | B6.1 / B6.2 | producto | La pantalla de horarios fija grilla de 15 minutos sin control visible y genera 10 horarios superpuestos en lugar de 4 horarios en punto para consultas de 60 minutos | abierto |
 | AF1-015 | baja | B6.1 / B6.2 | producto | La pantalla de «Preguntas al paciente» no permite ver ni editar el texto de ayuda (`help`) del campo de obra social | abierto |
 | AF1-016 | baja | B6.3 | decisión de Juan | El rol «Solo lectura» (`readonly`) figura en permisos y el servidor lo admite, pero `TEAM_ROLES` lo oculta del asistente de Equipo | abierto |
+| AF1-017 | baja | B7.1 | web de Natalia | Dos etiquetas «Taller Práctico» / «Guía & Masterclass» sobre fondo oscuro en `natalia-frutos.vercel.app` tienen contraste `4.01:1 < 4.5:1` | abierto |
+| AF1-018 | media | B7.2.3 | producto | En `/turno/[token]`, la tarjeta «Indicaciones para tu turno» queda fuera del contenedor `max-w-3xl` y antes de `<h1>Tu turno quedó reservado</h1>`, empujando la confirmación debajo del primer pliegue móvil | abierto |
+| AF1-019 | baja | B7.4 | producto | El rol `readonly` muestra habilitado el botón `+ Nuevo paciente` en `/odonto/pacientes` aunque el servidor rechaza la creación con HTTP 403 | abierto |
 
 #### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
 - Gravedad: alta
@@ -386,6 +389,39 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Dónde: `apps/web/src/routes/odonto/configuracion/usuarios/+page.server.ts:73`, `docs/architecture/permisos-y-capacidades.md:33-56`.
 - Efecto para Natalia o sus pacientes: Si Natalia quisiera sumar un usuario «Solo lectura» desde Equipo (p. ej. auditoría o asistente pasivo) no puede elegirlo en pantalla; si el retiro fue deliberado, la documentación y acciones del servidor quedaron desalineadas.
 - Corrección propuesta: Decidir con Juan tras fase 1 si se vuelve a exponer `'readonly'` en `TEAM_ROLES` o si se documenta su retiro manteniendo coherentes asistente, servidor y `permisos-y-capacidades.md`.
+- Estado: abierto
+
+#### AF1-017 — Dos etiquetas sobre fondo oscuro en `natalia-frutos.vercel.app` tienen contraste insuficiente (`4.01:1`)
+- Gravedad: baja
+- Tipo: configuración / web de Natalia
+- Bloque y paso: B7.1
+- Qué pasa: Al evaluar contraste WCAG 2.2 con `axe-core` en Chromium, Firefox y WebKit sobre `https://natalia-frutos.vercel.app/`, las dos etiquetas `.course-mini-card > .course-mini-head > .mini-tag` («Taller Práctico» y «Guía & Masterclass») combinan texto dorado `#c38b25` sobre fondo `#403525`, dando relación `4.01:1` por debajo del mínimo `4.5:1` para texto chico. En todas las `36` pantallas propias de Cita Suite (públicas e internas, modo claro y oscuro) el resultado fue `0` violaciones de contraste.
+- Cómo se comprobó: Matriz `B7.1` en Chromium (`b7-1-chromium.json`), Firefox (`b7-1-firefox.json`) y WebKit (`b7-1-webkit.json`), verificada a ojo en `web-natalia/1280x800-light.jpg`.
+- Dónde: `https://natalia-frutos.vercel.app/` (CSS de `.course-mini-card .mini-tag`).
+- Efecto para Natalia o sus pacientes: Lectura algo apagada en esas dos etiquetas de cursos de su web editorial; no afecta el turnero embebido ni la app de Cita Suite.
+- Corrección propuesta: Aclarar levemente el tono de texto de `.mini-tag` (al menos `#d29b38` o similar para superar `4.5:1`) en `juan-altamira/web-natalia` cuando se publiquen ajustes de fase 2.
+- Estado: abierto
+
+#### AF1-018 — En `/turno/[token]`, «Indicaciones para tu turno» queda fuera de `max-w-3xl` y encima de `<h1>Tu turno quedó reservado</h1>`
+- Gravedad: media
+- Tipo: producto
+- Bloque y paso: B7.2.3 (observado en B0.5 y confirmado en vivo en Natalia)
+- Qué pasa: En `PublicAppointmentPage.svelte:1507`, los bloques condicionales `Arancel registrado al reservar` e `Indicaciones para tu turno` se renderizan directamente dentro de `<main>` antes de `<div class="mx-auto flex w-full max-w-3xl flex-col gap-5">` y antes de `<section class="ux-hero"><h1 class="ux-title">Tu turno quedó reservado</h1>`. En escritorio la tarjeta se estira a todo el ancho de la ventana sin respetar `max-w-3xl`, y en móvil (`390x844`) las ~20 líneas de indicaciones por obra social de Natalia ocupan toda la primera pantalla y dejan fuera del pliegue inicial el título de confirmación, la fecha y el profesional del turno.
+- Cómo se comprobó: Capturas reales de `/turno/` en móvil (`390x844`) en B0.5 (`b0-5-reserva-gemelo.png`) y en B7.2 sobre Natalia (`b7-recorridos/b7-2-uno-creado.jpg`, `b7-recorridos/b7-2-dos-video.jpg`) + lectura de `PublicAppointmentPage.svelte:1506-1525`.
+- Dónde: `apps/web/src/lib/components/appointments/PublicAppointmentPage.svelte:1507-1516`.
+- Efecto para Natalia o sus pacientes: Al confirmar una reserva desde el celular, la primera vista que ve el paciente de Natalia no muestra «Tu turno quedó reservado» sino únicamente el instructivo de obras sociales.
+- Corrección propuesta: Mover arancel e indicaciones dentro de `<div class="mx-auto flex w-full max-w-3xl flex-col gap-5">`, debajo del `<section class="ux-hero">` de confirmación (o después del resumen de fecha/hora), y validar visualmente en captura móvil de `/turno/`.
+- Estado: abierto
+
+#### AF1-019 — El rol `readonly` ve el botón `+ Nuevo paciente` habilitado aunque crear devuelve `403`
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B7.4
+- Qué pasa: En `/odonto/pacientes`, la interfaz muestra el botón `+ Nuevo paciente` habilitado (`hasNuevoPaciente: 1`) para el rol «Solo lectura» (`readonly`) porque `canCreatePatient` evalúa la capacidad del plan (`allowedCapabilities.canCreatePatient`) sin verificar `context.canOperate`. Al enviar `POST /odonto/pacientes?/create_patient`, la base y el servidor rechazan correctamente la creación (`PATIENT_CREATE_DENIED`, respuesta `403` con mensaje «Tu acceso cambió o no permite crear esta ficha. Recargá la pantalla para continuar.»).
+- Cómo se comprobó: Recorrido del rol `readonly` en `b7-recorridos/b7-4-roles-gemelo.json` (`routes['/odonto/pacientes'].hasNuevoPaciente: 1`), lectura de `/odonto/pacientes/+page.svelte:353` y `patient-list.ts:181,243`, y envío de prueba `POST ?/create_patient` en el gemelo (`403 PATIENT_CREATE_DENIED`).
+- Dónde: `apps/web/src/routes/odonto/pacientes/+page.svelte:353`, `apps/web/src/lib/server/patients/public/patient-list.ts:181,243`.
+- Efecto para Natalia o sus pacientes: Ningún riesgo de escritura ni filtración (la barrera SQL lo bloquea); sólo confusión visual si se asigna un usuario `readonly` y ve el botón habilitado hasta que intenta guardar.
+- Corrección propuesta: Exigir `context.canOperate` (o permisos de creación según `permisos-y-capacidades.md`) al calcular `canCreatePatient` en `patient-list.ts` y ocultarlo o deshabilitarlo en `/odonto/pacientes/+page.svelte`, cubriendo el caso con prueba E2E de `readonly`.
 - Estado: abierto
 
 ## Pendientes
@@ -582,3 +618,34 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Resultado: `B4.4 [x]`. Bloque `B4` completo (Firefox `83/83` + WebKit `81/81` + `2` skips de plataforma sin fallos ni intermitencias).
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b4-github/webkit-44477462888-logs.zip` y `.verification/auditoria-final-noviembre-fase-1/b4-github/webkit/`.
 - Siguiente: ejecutar `B7.1` (matriz de pantallas y contraste en Chromium 12 tamaños + Firefox/WebKit 3 tamaños, claro y oscuro).
+
+### 2026-11-19 04:58 hora argentina — B7.1 Matriz completa de pantallas y contraste + B7.2.1–B7.2.2 previos a Natalia
+- Hecho:
+  - **B7.1 (Chromium `888 + 24`, Firefox `222`, WebKit `222` checks):** Probadas `37` pantallas (web de Natalia, los `5` pasos SSR reales del turnero `aa46a991...`, `/reservar/`, `/turno/` inválido, `/login`, `/reset`, `/terminos`, `/privacidad`, todas las pantallas de dueña y de profesional en el gemelo) en modo claro y oscuro (`axe-core` + `worst-case`, desborde horizontal, texto cortado, errores JS/HTTP). En las `36` pantallas de Cita Suite: **`0` desbordes horizontales, `0` cortes de texto, `0` violaciones WCAG de contraste, `0` `pageerror` y `0` errores HTTP**. Sólo la píldora superior del nombre largo `Gemelo AF1 — no usar` trunca con elipsis intencional (`22` ocurrencias en escritorio). Firefox imprimió un aviso de dominio de la cookie Cloudflare `__cf_bm` en el WebSocket de Supabase Realtime (`93` mensajes idénticos sin impacto funcional ni `pageerror`). En `natalia-frutos.vercel.app` (`web-natalia`), `axe-core` detectó `4.01:1 < 4.5:1` en dos `.mini-tag` (`AF1-017` bajo). Se inspeccionaron capturas representativas a ojo en los tres motores (`web-natalia`, `embed-inicio`, `embed-formulario-step5`, `agenda`, `config-suscripcion`, `mis-turnos`, `config-webs`, `profesional-preguntas`, `reservar-slug`, `pacientes-papelera`), notándose también que el primer ensayo de `embed-formulario` había capturado Paso 4 por usar `?time=` en lugar de `?slot=2026-11-30T11%3A00%3A00.000Z`, corregido luego en Firefox, WebKit y suplemento `b7-1-chromium-step5.json`.
+  - **B7.2.1:** Confirmado en BD/código antes de tocar Natalia: `sender_verified=false` y `private.business_email_senders=0` (sólo encola eventos/entregas `pending` sin reclamo ni envío real hasta caducar en `discarded`, verificado ya en gemelo), Google Calendar `0`, WhatsApp automático `false` (`message_dispatches=0`), `push_subscriptions=0` (y `push_devices` es sólo del paciente por turno, por lo que el ensayo push se detendrá antes de otorgar permiso) y `appointment_slot_releases` interno limpio al borrar con `limpiar-pruebas.mjs`.
+  - **B7.2.2:** Pre-registradas en «Escrituras vivas» `PRUEBA Cita Suite AF Uno` (presencial `2026-12-07`) y `PRUEBA Cita Suite AF Dos` (online `2026-12-09`) con ordinal en letras según el ajuste `§12`.
+- Comando o herramienta: `b7-1-matriz-pantallas.mjs` (`chromium`, `firefox`, `webkit`), suplemento Chromium Paso 5 y consultas de sólo lectura B7.2.1.
+- Resultado: `B7.1 [x]`, `B7.2.1 [x]`, `B7.2.2 [x]`; `1` hallazgo nuevo (`AF1-017` bajo en web de Natalia). Total acumulado: `0` críticos, `1` alto, `5` medios, `11` bajos.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b7-recorridos/{b7-1-chromium.json,b7-1-chromium-step5.json,b7-1-firefox.json,b7-1-webkit.json}` y `capturas-{chromium,firefox,webkit}/`.
+- Siguiente: ejecutar `b7-2-natalia.mjs` desde `https://natalia-frutos.vercel.app/` (`AF Uno` y `AF Dos`), limpiar con `limpiar-pruebas.mjs` y verificar foto posterior (`B7.2.3`–`B7.2.5`).
+
+### 2026-11-19 05:06 hora argentina — B7.2.3–B7.2.5 Recorrido real en Natalia, limpieza transaccional y verificación exacta contra foto previa y turnero B1.3
+- Hecho:
+  - **B7.2.3:** Desde `https://natalia-frutos.vercel.app/` en móvil emulado (`390x844`, Android UA en flujo 1 con interceptor antes de conceder permiso), se ejecutaron `2` reservas marcadas: (1) `PRUEBA Cita Suite AF Uno` presencial / `Primera consulta` (`2026-12-07 09:00` -> descarga `.ics` `HTTP 200` `BEGIN:VEVENT` -> clic en `Activar recordatorio` disparando `Notification.requestPermission` sin registrar suscripción -> reprogramación a `10:30` -> cancelación); y (2) `PRUEBA Cita Suite AF Dos` virtual / `Consulta de seguimiento` (`2026-12-09 16:30` -> reprogramación a `2026-12-16 16:30` -> cancelación). En el turno virtual se confirmó que aparece «Modalidad: Virtual», «Antes del turno, el consultorio te va a indicar cómo conectarte a la consulta online» y también las indicaciones presenciales ya reportadas en `AF1-005`. En la revisión visual de ambas capturas (`b7-2-uno-creado.jpg` y `b7-2-dos-video.jpg`) se confirmó `AF1-018` (tarjeta «Indicaciones para tu turno» antes del hero `<h1>Tu turno quedó reservado</h1>` y fuera de `max-w-3xl`).
+  - **B7.2.4:** Se ejecutó `limpiar-pruebas.mjs` en modo `ensayo` y luego `aplicar` sobre `c488f625-cb9a-41ec-8526-b7ec03c4646b`, borrando en una transacción los `2` pacientes, `2` turnos, `2` intentos públicos, `4` `appointment_slot_releases`, `6` `appointment_email_events`, `6` `appointment_email_deliveries` (creadas en `pending` por el cron y nunca enviadas al tener `sender_verified=false`) y registros hijos (`idsGone: true`, `backToBaseline: true`, `matchesRehearsal: true`, `otherPracticesUnchanged: true`).
+  - **B7.2.5:** `foto-consultorio.mjs` posterior (`b7-2-foto-natalia-despues.json`) coincide byte a byte con `foto-natalia-antes.json` (`configSha256: b8ed8cd6780bea7262024a2410ebf1e39fe4ca102c0b9d53fc05fd4501ffe1f5`, `0` diferencias en `78` tablas y `extraCounts`), y `b1-3-turnero.mjs` dio las `24/24` comprobaciones idénticas a B1.3 (`sameChecksAsB1_3: true`).
+- Comando o herramienta: `b7-2-natalia.mjs`, `limpiar-pruebas.mjs` (`ensayo` y `aplicar`), `foto-consultorio.mjs`, `b1-3-turnero.mjs`.
+- Resultado: `B7.2.3 [x]`, `B7.2.4 [x]`, `B7.2.5 [x]`; `1` hallazgo nuevo (`AF1-018` medio). Total acumulado: `0` críticos, `1` alto, `6` medios, `11` bajos.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b7-recorridos/{b7-2-reservas-natalia.json,b7-2-uno-creado.jpg,b7-2-dos-video.jpg,b7-2-limpieza-ensayo.json,b7-2-limpieza-aplicar.json,b7-2-foto-natalia-despues.json,b7-2-turnero-natalia-despues.json}`.
+- Siguiente: anotado pre-registro de datos en el gemelo en «Escrituras vivas»; ejecutar `B7.3` (`b7-3-gemelo-duena.mjs`), `B7.4`, `B7.5` y `B7.6`.
+
+### 2026-11-19 05:37 hora argentina — B7.3–B7.6 Recorridos internos por roles en gemelo, sesiones e iPhone 15 real con Safari
+- Hecho:
+  - **B7.3 (Dueña en gemelo AF1):** Comprobada edición de paciente (`PRUEBA Cita Suite AF Tres`, `39fb494a-4ce3-476d-a5c7-8123cd3dbd30`), creación y edición de evolución clínica con fecha personalizada `2026-11-12 15:45` (`61ac000d-10dd-4db2-810b-df270c86f8fd`, verificado en BD y captura `b7-3-ficha-paciente.jpg`), subida y visualización real (`naturalWidth: 1`) de PNG privado (`fa210319-4a03-490b-b9ff-e7b65156e578`), envío a `/papelera` y restauración, seguimiento visible (`abf625b0-69e9-427a-bf53-3320d8a860d2`), reprogramación/cancelación de turno `692abd3a-1a30-4798-b257-b5c846cd2a91` con banner de horario liberado, verificación sobre el turno pasado `fe1dd1d1-d1b6-4873-858e-26f336d6adc2` (`[data-started-notice]` sin UI de cancelación, captura `b7-3-turno-pasado.jpg`), `5` roles visibles en equipo, ausencia total de Mercado Pago en `/suscripcion`, y descarga + validación de exportación XLSX (`8` hojas, contiene ficha/evolución/seguimiento, `zeroCrossTenantLeak: true`).
+  - **B7.4 (4 roles restantes en gemelo):** Probados `admin`, `reception`, `professional` (no vinculado al paciente de prueba) y `readonly` contra `permisos-y-capacidades.md` con capturas inspeccionadas (`b7-4-{admin,reception,professional,readonly}-home.jpg`). `professional` recibe `404` en la ficha y turno no asignados; `reception` ve agenda y datos administrativos con bloqueo total de historia clínica, alertas, costos y documentos (`canSeeClinicalEntry: false`, `hasAddDocument: 0`); `readonly` accede en modo lectura sin rutas de configuración/papelera (`403` en papelera), detectándose sólo `AF1-019` (`+ Nuevo paciente` visible habilitado aunque `POST ?/create_patient` devuelve `403 PATIENT_CREATE_DENIED`).
+  - **B7.5 (Ingreso y sesión):** Comprobado ingreso simultáneo en dos contextos de navegador, cierre de sesión (`Salir` -> `POST /logout`), revocación remota desde segundo navegador, actualización de sesión tras reingreso de `lectura` (3 ingresos con contraseña usados), `1` único pedido de recuperación `/reset` con `citasuite+recuperacion@gmail.com` (`b7-5-reset-enviado.jpg`), y render seguro de `/confirmar-correo#type=signup&...` sin reflejar tokens ni texto crudo en DOM (`b7-5-confirmar-correo.jpg`).
+  - **B7.6 (iPhone 15 real iOS 27 Safari vía BrowserStack Free):** BrowserStack Automate permitió sesiones gratuitas sin cargos en `iPhone 15` (`ios 27`). Se ejecutó el recorrido completo del paciente en el gemelo (`PRUEBA Cita Suite AF Safari`, `a21737b4-5dbe-4c86-8e22-99c7db1a8e7e`, turno `902b0872-603d-48e4-afd7-cc736f526454`): inicio y formulario paso 5 (`0px` desborde), envío real hasta `Tu turno quedó reservado` (`b7-6-iphone-confirmado.png`, confirmando `AF1-018` también en Safari iOS real), descarga `.ics` (`200 BEGIN:VEVENT`), reprogramación (`La reprogramación quedó registrada.`, `b7-6-iphone-reprogramado.png`) y cancelación (`b7-6-iphone-cancelado.png`, `status: 'cancelled'`, `0px` desborde).
+- Comando o herramienta: `b7-3-gemelo-duena.mjs`, `b7-4-gemelo-roles.mjs`, `b7-5-sesiones.mjs`, `b7-6-browserstack.mjs`, `b7-6-browserstack-flujo.mjs`, `b7-6-browserstack-completar.mjs`.
+- Resultado: `B7.3 [x]`, `B7.4 [x]`, `B7.5 [x]`, `B7.6 [x]`; bloque `B7` completo (`0` críticos, `1` alto, `6` medios, `12` bajos).
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b7-recorridos/{b7-3-duena-gemelo.json,b7-3-exportacion-gemelo.xlsx,b7-4-roles-gemelo.json,b7-5-sesiones.json,b7-6-browserstack-*.json,b7-6-iphone-*.png}` y capturas `b7-{3,4,5}-*.jpg`.
+- Siguiente: commit y push de `B7` y ejecución de `B8` (matriz completa `R1`–`R9`).
