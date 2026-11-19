@@ -1,5 +1,7 @@
 # Auditoría final pre lanzamiento
 
+> **Antecedente de agosto y septiembre de 2026.** La auditoría vigente es la auditoría final de noviembre, cuya [fase 1](docs/plans/auditoria-final-noviembre-fase-1.md) se planificó el 19 de noviembre. Ninguna casilla marcada de este archivo cuenta para ella: desde el 31 de agosto se modificaron 1.086 archivos de código.
+
 > Documento operativo de certificación. Este archivo conserva íntegramente el plan de auditoría y debe utilizarse como registro vivo durante su ejecución.
 >
 > Regla de uso: marcar una casilla únicamente cuando exista evidencia verificable y enlazada. Si una casilla no aplica, registrar por qué, quién lo aprobó y qué riesgo residual queda; no eliminarla ni omitirla.

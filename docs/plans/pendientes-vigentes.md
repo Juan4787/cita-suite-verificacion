@@ -6,6 +6,8 @@
 
 ## 1. Lo que sigue para la entrega a Natalia
 
+**Auditoría de la entrega:** el plan de la [fase 1 de la auditoría final de noviembre](auditoria-final-noviembre-fase-1.md) está escrito desde el 19 de noviembre y se ejecuta cuando Juan lo ordene. Lo que necesite datos, conexiones o decisiones queda para la fase 2 (sección 10 de ese plan).
+
 1. **Cargar los datos que faltan** (punto 2), empezando por la dirección del consultorio. Cada uno se carga con el mismo cuidado: ensayo, aplicación y comprobación como paciente.
 2. **Revisar con Natalia** las observaciones de las pruebas del 1 de noviembre:
    - las indicaciones de documentación también se muestran en la consulta online y hablan de «traer» la orden;

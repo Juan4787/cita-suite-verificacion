@@ -1,7 +1,20 @@
 # Directivas del Proyecto y Restricciones de Entorno
 
-## Encargo vigente: avisos, correo y calendarios (5 de noviembre, noche)
+## Auditoría final de noviembre, fase 1 (plan del 19 de noviembre)
 
+- **Pedido de Juan:** auditar la entrega a Natalia. La fase 1 abarca todo lo que se puede auditar sin conexiones ni datos nuevos, y la ejecuta otro modelo. El plan, la forma de trabajar, las reglas contra la compactación y el punto de control (sección 0) están en el [plan de la fase 1](docs/plans/auditoria-final-noviembre-fase-1.md). La bitácora, los hallazgos, los pendientes y la cobertura, en su [registro](docs/plans/registro-auditoria-final-noviembre-fase-1.md).
+- **No se ejecuta sin una orden expresa de Juan en la conversación en curso.** El 19 de noviembre sólo se escribió el plan. Juan lo aclaró ese día: «te aviso que no te pedi que ejecutes, estamos planeando la auditoria».
+- **Durante la ejecución, autonomía real.** Juan: «no me pidas datos ni conectar nada, basicamente que no te detengas porque falta algo». Lo que falte queda como pendiente y se sigue con lo demás.
+- **Límites:**
+  - la app no se cambia ni se publica;
+  - en producción, sólo lecturas en transacciones de sólo lectura por el puerto 6543;
+  - y sólo tres tipos de escritura (plan, sección 5.4): el consultorio gemelo, las reservas marcadas en el consultorio de Natalia con foto previa y limpieza comprobada, y los turnos de prueba en Ramírez.
+- **Después de una compactación:** hacer la sección 5.1 del plan, empezando por su sección 0.
+- **Hechos del 19 de noviembre:** no hay pacientes reales. El consultorio de Natalia tiene que enviar comprobantes y recordatorios por correo; falta configurar su remitente, y eso es de la fase 2.
+
+## Encargo de avisos, correo y calendarios (5 de noviembre, noche): cumplido
+
+- **Cumplido:** E se publicó el 6 de noviembre, y P1, P2 y P3 el 7. Lo que queda está en los [pendientes vigentes](docs/plans/pendientes-vigentes.md). El encargo en curso es la auditoría final de noviembre (sección anterior). Lo que sigue en esta sección es la historia del encargo.
 - **Mandato vigente de Juan, prioritario:** ejecutar de punta a punta notificaciones, correo, recordatorios y calendarios, cerrar E y publicar. [Mandato literal](docs/plans/mandato-integral-avisos-20261105.md), [plan canónico y checkpoint](docs/plans/plan-integral-avisos-20261105.md). Sustituye la detención documental de 12.31 ([plan 12.32](docs/plans/propuesta-senas-avisos-natalia.md#mandato-integral-20261105)). Después de una compactación, releer mandato, plan y especificación antes de seguir.
 - **Antecedente, ya sustituido:** el 5 de noviembre a la tarde Juan detuvo la implementación para el traspaso ([12.31](docs/plans/propuesta-senas-avisos-natalia.md#traspaso-e-documental-20261105), [traspaso técnico](docs/plans/traspaso-etapa-e-20261105.md)). Ese traspaso es evidencia histórica, no un plan obligatorio.
 
