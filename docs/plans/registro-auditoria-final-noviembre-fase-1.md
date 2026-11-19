@@ -33,7 +33,7 @@ Marcas posibles:
 - [x] B0.2 Carpeta de evidencia
 - [x] B0.3 Conexión a la base por el puerto 6543
 - [x] B0.4 Inventario del esquema
-- [~] B0.5 Herramientas de foto y limpieza, probadas en el gemelo (`foto-consultorio.mjs` probada en el gemelo en B0.8; `limpiar-pruebas.mjs` se prueba en el gemelo al terminar B6.1 antes de B7.2)
+- [x] B0.5 Herramientas de foto y limpieza, probadas en el gemelo (`foto-consultorio.mjs` probada en B0.8; `limpiar-pruebas.mjs` probada y verificada en gemelo al cerrar B6 antes de B7.2)
 - [x] B0.6 Foto previa del consultorio de Natalia
 - [x] B0.7 Gemelo creado, con dueña y plan pagado aparte
 - [x] B0.8 Gemelo comprobado
@@ -65,9 +65,9 @@ Marcas posibles:
 
 ### B4. GitHub: Firefox y WebKit
 - [x] B4.1 Sin corridas en espera
-- [~] B4.2 Firefox lanzado (corrida: `44474284831`, `verify/pagador-f147d127`, `artifact_run=44442536738`)
-- [ ] B4.3 Firefox analizado
-- [ ] B4.4 WebKit lanzado y analizado (corrida: …)
+- [x] B4.2 Firefox lanzado (corrida: `44474284831`, `verify/pagador-f147d127`, `artifact_run=44442536738`)
+- [x] B4.3 Firefox analizado (`83/83 passed`, `0` reintentos, `0` skipped)
+- [~] B4.4 WebKit lanzado (`44477462888`, `verify/pagador-f147d127`, `artifact_run=44442536738`, esperando finalización)
 
 ### B5. Lectura completa del código y de la base
 - [x] Reserva pública
@@ -86,10 +86,10 @@ Marcas posibles:
 - [x] Textos por rubro
 
 ### B6. El gemelo
-- [ ] B6.1 Configuración cargada como dueña
-- [ ] B6.2 Configuración comparada con la de Natalia
-- [ ] B6.3 Equipo e invitaciones, incluido el caso de las prestaciones genéricas
-- [ ] B6.4 Identificadores en escrituras vivas
+- [x] B6.1 Configuración cargada como dueña
+- [x] B6.2 Configuración comparada con la de Natalia
+- [x] B6.3 Equipo e invitaciones, incluido el caso de las prestaciones genéricas
+- [x] B6.4 Identificadores en escrituras vivas
 
 ### B7. Recorridos completos
 - [ ] B7.1 Matriz de pantallas: Chromium completo
@@ -206,8 +206,11 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 | AF1-009 | baja | B3.3 | configuración | `robots.txt` de `natalia-frutos.vercel.app` tiene `Allow: /` aunque todas las páginas piden `noindex` | abierto |
 | AF1-010 | media | B3.4 / B3.5 | producto | `/api/public/contacto/...` devuelve 404 con `public_contact_enabled: false` pero `/catalogo` expone teléfono y dirección, y `/contacto` en la web falla | abierto |
 | AF1-011 | baja | B5 (Zonas 1, 3, 5, 9, 14) | producto | Restos odontológicos (`Ej: 11-12`, `Panorámica`, `Piezas`, `radiografías`) y «procedimiento» visibles para rubro `medicine` | abierto |
-| AF1-012 | baja | B5 (Zona 8) | producto | Agregar o habilitar un miembro que atiende crea y publica automáticamente «Consulta» y «Otro servicio» (30 min) | abierto |
+| AF1-012 | baja | B5 (Zona 8) / B6.1–B6.2 | producto | Agregar o habilitar un miembro que atiende crea y publica «Consulta» y «Otro servicio» (30 min), y la UI/servidor no permiten ocultarlos ni quitarlos | abierto |
 | AF1-013 | baja | B5 (Zona 13) | producto | Dos rutas heredadas en `/internal/jobs/` no validan `legacyJobEntrypointsEnabled` tras el apagado global | abierto |
+| AF1-014 | media | B6.1 / B6.2 | producto | La pantalla de horarios fija grilla de 15 minutos sin control visible y genera 10 horarios superpuestos en lugar de 4 horarios en punto para consultas de 60 minutos | abierto |
+| AF1-015 | baja | B6.1 / B6.2 | producto | La pantalla de «Preguntas al paciente» no permite ver ni editar el texto de ayuda (`help`) del campo de obra social | abierto |
+| AF1-016 | baja | B6.3 | decisión de Juan | El rol «Solo lectura» (`readonly`) figura en permisos y el servidor lo admite, pero `TEAM_ROLES` lo oculta del asistente de Equipo | abierto |
 
 #### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
 - Gravedad: alta
@@ -330,15 +333,15 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Corrección propuesta: Acordar con Juan tras la fase 1 qué textos se parametrizan por `industry` y si se generaliza «procedimiento» (p. ej. «consulta»/«turno») antes del lanzamiento general; cubrir `workbook` y diálogos clínicos con pruebas unitarias por `industry`.
 - Estado: abierto
 
-#### AF1-012 — Agregar o habilitar un miembro que atiende crea y publica automáticamente «Consulta» y «Otro servicio» (30 min)
+#### AF1-012 — Agregar o habilitar un miembro que atiende crea y publica «Consulta» y «Otro servicio» (30 min), y la UI/servidor no permiten ocultarlos ni quitarlos
 - Gravedad: baja
 - Tipo: producto
-- Bloque y paso: B5 (Zona 8)
-- Qué pasa: Las RPC `public.create_team_member_profile` y `public.make_team_member_attending` llaman siempre a `private.assign_team_default_services`, que busca servicios llamados `'Consulta'` o `'Otro servicio'` y, si el consultorio los había reemplazado por prestaciones propias (como Natalia con `Primera consulta` y `Consulta de seguimiento` de 60 min), los vuelve a crear o reactivar con `duration_minutes = 30`, `is_active = true` e `is_public = true` y los asigna al nuevo profesional. (En la integración web `/embed/v1/aa46a991...` de Natalia no aparecerían por tener `allowedServiceIds` acotado, pero sí en el enlace directo `/reservar/natalia-frutos` y en la agenda interna si alguna vez agregara equipo; se verificará en vivo en el gemelo en `B6.3`.)
-- Cómo se comprobó: Lectura de `supabase/migrations/20261018050000_team_profile_onboarding.sql:7-24,44,112` y `apps/web/src/lib/server/team/public/default-services.ts`.
-- Dónde: `supabase/migrations/20261018050000_team_profile_onboarding.sql:7-24,44,112`, `apps/web/src/lib/server/team/public/default-services.ts:1`.
-- Efecto para Natalia o sus pacientes: Mientras Natalia trabaje sola no ocurre; si el día de mañana invita o habilita a otro profesional desde Equipo, se publicarían en `/reservar/natalia-frutos` dos prestaciones genéricas de 30 min que ella no usa.
-- Corrección propuesta: Decidir en fase 2 si `assign_team_default_services` sólo debe ejecutarse cuando el consultorio no tiene servicios activos propios (o no forzar `is_public = true`), respaldado por prueba `pgTAP` y E2E en `Equipo`.
+- Bloque y paso: B5 (Zona 8) / B6.1–B6.2
+- Qué pasa: Las RPC `public.create_team_member_profile` y `public.make_team_member_attending` llaman siempre a `private.assign_team_default_services`, que inserta o reactiva `'Consulta'` y `'Otro servicio'` (`duration_minutes = 30`, `is_active = true`, `is_public = true`) y los asigna al profesional. Además, tanto la pantalla de servicios del profesional como el servidor prohíben renombremos, desmarcarlos, desactivarlos o ponerlos no visibles (`is_active: true`, `is_public: true` ocultos), impidiendo igualar desde la UI un consultorio que usa prestaciones propias como Natalia (`Primera consulta` y `Consulta de seguimiento` de 60 min). Sólo quedan ocultos al público cuando una integración marcada como predeterminada (`is_default: true` y `limit_services`) acota `allowedServiceIds` en `/embed/v1/` y `/reservar/`.
+- Cómo se comprobó: Lectura de `20261018050000_team_profile_onboarding.sql:7-24,44,112`, `ProfessionalServicesPanel.svelte:224,299,332-335`, `service-editor.ts:60,102-103`, más ejecución en vivo en el gemelo (`b6-gemelo/b6-1-configuracion.json`, captura `b6-1-servicio-base-no-ocultable.png` y comparación `b6-gemelo/b6-2-comparacion.json`: `servicesOnlyInGemelo`).
+- Dónde: `supabase/migrations/20261018050000_team_profile_onboarding.sql:7-24,44,112`, `apps/web/src/lib/server/team/public/{default-services.ts,service-editor.ts:60,102-103}` y `apps/web/src/lib/components/team/ProfessionalServicesPanel.svelte:224,299,332-335`.
+- Efecto para Natalia o sus pacientes: Mientras Natalia trabaje sola sin usar Equipo no se crean; si agrega otro profesional (o cualquiera arma un consultorio nuevo desde la UI), quedan activos y sin poder borrarse u ocultarse «Consulta» y «Otro servicio» de 30 min.
+- Corrección propuesta: Permitir archivar/ocultar los servicios base (o no recrearlos cuando ya existen prestaciones activas propias), cubierto por prueba `pgTAP` y prueba de integración en `Equipo`.
 - Estado: abierto
 
 #### AF1-013 — Dos rutas heredadas en `/internal/jobs/` no validan `legacyJobEntrypointsEnabled` tras el apagado global
@@ -350,6 +353,39 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Dónde: `apps/web/src/routes/internal/jobs/generate-reminder-dispatches/+server.ts:7-17` y `apps/web/src/routes/internal/jobs/process-message-dispatches/+server.ts:7-16`.
 - Efecto para Natalia o sus pacientes: Ninguno hoy porque sólo las conoce quien tenga `INTERNAL_JOB_SECRET`; si algún flujo heredado llamara a esas URL, ejecutaría envíos sin el presupuesto ni la exclusión del programador unificado.
 - Corrección propuesta: Retirar ambas rutas heredadas (o exigir `legacyJobEntrypointsEnabled` -> `410`) en fase 2 con prueba en `job.server.test.ts`.
+- Estado: abierto
+
+#### AF1-014 — La pantalla de horarios fija grilla de 15 minutos sin control visible y genera 10 horarios superpuestos en lugar de 4 horarios en punto para consultas de 60 minutos
+- Gravedad: media
+- Tipo: producto
+- Bloque y paso: B6.1 / B6.2
+- Qué pasa: La pantalla de horarios del profesional (`ProfessionalSchedulePanel.svelte`) muestra únicamente el campo «Descanso entre consultas» (`break_minutes`) y no ofrece ningún control para `slot_interval_minutes` (`gridInterval`), que por defecto queda en `'15'` para todo bloque nuevo (`createEmptyScheduleBlock` / `createDefaultScheduleBlock`). Mientras la configuración cargada inicialmente en base para Natalia conserva `slot_interval_minutes: 60` (`scheduleBlocksFromRules` preserva `gridInterval` en bloques sin recrear), al cargar los mismos bloques de Natalia en el gemelo por la UI con descanso `0`, todas las reglas quedaron en `slot_interval_minutes: 15`. Como consecuencia, para `Primera consulta` (60 min) el lunes `2026-11-30` Natalia ofrece `4` turnos limpios (`08:00, 09:00, 10:30, 11:30`), mientras el gemelo ofrece **`10` inicios superpuestos cada 15 min** (`08:00, 08:15, 08:30, 08:45, 09:00, 10:30, 10:45, 11:00, 11:15, 11:30`).
+- Cómo se comprobó: Configuración en vivo del gemelo vía UI (`b6-gemelo/b6-1-configuracion.json`) y comparación SQL + SSR de `/embed/v1/` entre Natalia y gemelo (`b6-gemelo/b6-2-comparacion.json`, más lectura de `schedule-blocks.ts:46,54,194,278`).
+- Dónde: `apps/web/src/lib/utils/schedule-blocks.ts:46,54,194`, `apps/web/src/lib/components/team/ProfessionalSchedulePanel.svelte:378-438`.
+- Efecto para Natalia o sus pacientes: Hoy su agenda vigente conserva los 4 turnos en punto porque ya tiene `slot_interval_minutes = 60` en la base; sin embargo, si Natalia borrara y creara un bloque horario nuevo o sumara otro profesional desde la pantalla, aparecerían turnos cada 15 minutos para consultas de 1 hora sin forma de cambiarlo desde la UI.
+- Corrección propuesta: Exponer un selector visible de paso horario / grilla (o derivarlo cuando el descanso es 0 si esa es la regla deseada por Juan), cubierto por prueba unitaria en `schedule-blocks` y E2E sobre `/profesionales/[id]` verificando `/reservar/`.
+- Estado: abierto
+
+#### AF1-015 — La pantalla de «Preguntas al paciente» no permite ver ni editar el texto de ayuda (`help`) del campo de obra social
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B6.1 / B6.2
+- Qué pasa: Aunque `parseBookingIntakeFields` y el turnero público soportan `field.help` (en Natalia muestra `"Si tu obra social es AMUR, Avalian, OSPAC, Sancor o Swiss Medical, requiere token: deberás enviarlo al momento de la consulta."`), `BookingQuestionDetails.svelte` sólo tiene controles para título, tipo de respuesta, opciones o límite de caracteres, sin campo alguno para `help`. Al configurar el mismo formulario desde la UI en el gemelo, la aclaración sobre el token no se pudo cargar (`hasHelpInput: false` en `b6-gemelo/b6-1-configuracion.json` y ausencia de `help` en `b6-gemelo/b6-2-comparacion.json`).
+- Cómo se comprobó: Inspección del DOM y envío en `/odonto/profesionales/[id]/preguntas`, comparación SQL en `b6-2-comparacion.json` y lectura completa de `BookingQuestionDetails.svelte:17-72`.
+- Dónde: `apps/web/src/lib/booking/BookingQuestionDetails.svelte:17-72`.
+- Efecto para Natalia o sus pacientes: Si Natalia recreara la pregunta desde la UI, o para cualquier nuevo profesional/consultorio, no podría agregar la aclaración del token en la pregunta de Obra social.
+- Corrección propuesta: Agregar un campo opcional «Texto de ayuda» (`help`) en `BookingQuestionDetails.svelte` (preservando `maxLength` de contrato) y probar el guardado ida y vuelta en E2E.
+- Estado: abierto
+
+#### AF1-016 — El rol «Solo lectura» (`readonly`) figura en permisos y el servidor lo admite, pero `TEAM_ROLES` lo oculta del asistente de Equipo
+- Gravedad: baja
+- Tipo: decisión de Juan
+- Bloque y paso: B6.3
+- Qué pasa: Tanto `docs/architecture/permisos-y-capacidades.md` como las políticas SQL de RLS y la propia acción `add_user` / `update_role` de `usuarios/+page.server.ts` admiten el rol `'readonly'` («Solo lectura»), e incluso `usuarios/+page.svelte:67-70` muestra la categoría «Solo lectura» si existe un integrante con ese rol. Sin embargo, `usuarios/+page.server.ts:73` define `const TEAM_ROLES = BUSINESS_ROLES.filter((role) => role !== 'readonly')`, por lo que en el asistente «Agregar integrante» sólo aparecen Administrador, Recepción y Profesional (plus Dueño). En el gemelo se pudo invitar a `citasuite+af1-lectura@gmail.com` únicamente enviando el formulario directo contra la acción `?/add_user` (`status: 200`), tras lo cual la categoría «Solo lectura» apareció en pantalla y la cuenta ingresó normalmente a `/odonto/agenda`.
+- Cómo se comprobó: Falla controlada del selector `'Solo lectura'` en el asistente UI (`b6-gemelo/b6-3-wizard-sin-readonly.png`), lectura de `usuarios/+page.server.ts:73,219`, e invitación vía `POST ?/add_user` + login real en `b6-gemelo/b6-3-equipo.json`.
+- Dónde: `apps/web/src/routes/odonto/configuracion/usuarios/+page.server.ts:73`, `docs/architecture/permisos-y-capacidades.md:33-56`.
+- Efecto para Natalia o sus pacientes: Si Natalia quisiera sumar un usuario «Solo lectura» desde Equipo (p. ej. auditoría o asistente pasivo) no puede elegirlo en pantalla; si el retiro fue deliberado, la documentación y acciones del servidor quedaron desalineadas.
+- Corrección propuesta: Decidir con Juan tras fase 1 si se vuelve a exponer `'readonly'` en `TEAM_ROLES` o si se documenta su retiro manteniendo coherentes asistente, servidor y `permisos-y-capacidades.md`.
 - Estado: abierto
 
 ## Pendientes
@@ -495,3 +531,42 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Resultado: Las `14` zonas de B5 quedan cerradas (`[x]`); `0` hallazgos críticos/altos/medios nuevos en lectura, `3` bajos nuevos (`AF1-011`..`AF1-013`). Total acumulado: `0` críticos, `1` alto, `4` medios, `8` bajos; `4` pendientes (`AF1-P01`..`AF1-P04`).
 - Evidencia: Tabla «Lectura completa del código y de la base (B5)» y hallazgos `AF1-010`..`AF1-013` en este registro.
 - Siguiente: commit de B5 y consultar el estado de la corrida Firefox `44474284831` para ejecutar B4.3 (o iniciar B6 en el gemelo si Firefox aún continúa, respetando un solo proceso local).
+
+### 2026-11-19 04:10 hora argentina — B4.3–B4.4 Análisis de Firefox (`44474284831`) y lanzamiento de WebKit (`44477462888`)
+- Hecho:
+  - Descargado el paquete de registros de `44474284831` (`60 MiB`, SHA-256 `582b1185fad27dd2a4ec7b2717d666ae9600f13c088b8413c7a57ba3abf511d5`, `740` archivos extraídos). `browser-diagnostic.json` confirmó **`83` pruebas esperadas aprobadas (`17.3m`), `0` fallas, `0` reintentos, `0` omitidas** en Firefox `150.0.2`. Inspeccionadas visualmente capturas representativas (`availability-dates-natalia-320.jpg`, `team-1280-light-schedule.jpg`).
+  - Verificada ausencia de corridas activas y despachada la corrida WebKit **`44477462888`** (`refactoring-verification.yml`, `--ref verify/pagador-f147d127`, `browser_engine=webkit`, `browser_grep=.`, `artifact_run=44442536738`, iniciada `07:09:40 UTC`).
+- Comando o herramienta: `gh api .../44474284831/logs`, `python3 -I scripts/collect-verification-evidence.py`, `gh workflow run refactoring-verification.yml`.
+- Resultado: `B4.3 [x]` sin desvíos; `B4.4 [~]` en marcha (`44477462888`).
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b4-github/firefox-44474284831-logs.zip` y `b4-github/firefox/`.
+- Siguiente: continuar con B6 (`B6.3`–`B6.4`) y esperar finalización de `44477462888` (>= 5 min entre consultas).
+
+### 2026-11-19 04:11 hora argentina — B6.1–B6.2 Gemelo configurado desde la UI y comparado contra Natalia
+- Hecho:
+  - **B6.1:** Como dueña del gemelo en Chromium (`b6-1-configurar-gemelo.mjs`), se replicó paso a paso por pantalla la configuración de Natalia (rubro `medicine`, contacto y WhatsApp, perfil profesional por `make_attending`, servicios `Primera consulta` y `Consulta de seguimiento` de `60` min con indicaciones y descripción, bloques horarios L–J, pregunta `Obra social` de `24` opciones obligatoria, reglas de reserva `90` días / `60` min, integración `Web Gemelo AF1` tema `natalia` presencial + Mié `16:30` virtual con filtro de los `2` servicios y `is_default: true`, preferencias de correo y chequeo de señas/documentos). Cero errores de consola/página/HTTP.
+  - **B6.2:** Al comparar la base y `/embed/v1/` del gemelo contra Natalia (`b6-2-comparacion.json`), aparecieron tres imposibilidades reales de la UI: (1) `slot_interval_minutes` quedó en `15` (`10` horarios superpuestos el lunes en vez de los `4` en punto de Natalia, `AF1-014`); (2) la pregunta de `Obra social` no tiene campo `help` para la aclaración de token (`AF1-015`); y (3) `make_team_member_attending` creó `'Consulta'` y `'Otro servicio'` de `30` min y ni la UI ni el servidor permiten ocultarlos o quitarlos (se refuerza `AF1-012` con evidencia visual `b6-1-servicio-base-no-ocultable.png`; sólo el filtro `allowedServiceIds` de `Web Gemelo AF1` + `is_default: true` los oculta en el turnero público).
+- Comando o herramienta: `b6-1-configurar-gemelo.mjs` (Chromium headless) y `b6-2-comparar-gemelo.mjs` (SQL read-only + HTTP `/embed/v1/` y `/reservar/`).
+- Resultado: `B6.1 [x]`, `B6.2 [x]`; `2` hallazgos nuevos (`AF1-014` medio, `AF1-015` bajo) y actualización con evidencia en vivo de `AF1-012`. Total acumulado: `0` críticos, `1` alto, `5` medios, `9` bajos.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b6-gemelo/{b6-1-configuracion.json,b6-1-servicio-base-no-ocultable.png,b6-2-comparacion.json}`.
+- Siguiente: anotados pre-registros en «Escrituras vivas»; ejecutar `B6.3` (4 roles de equipo), validar `limpiar-pruebas.mjs` en el gemelo para cerrar `B0.5` y cerrar `B6.4`.
+
+### 2026-11-19 04:18 hora argentina — B6.3–B6.4 Equipo del gemelo: 4 roles invitados, cuentas creadas e ingresos reales
+- Hecho:
+  - Desde `/odonto/configuracion/usuarios` con la dueña se invitó vía asistente a `admin`, `reception` y `professional` (`Lic. Prueba AF1`), comprobando en el resumen (`b6-3-resumen-prof.png`) que la app vuelve a mostrar automáticamente `Consulta, Otro servicio` incluidos al agregar un profesional (`AF1-012`), aunque gracias a `Web Gemelo AF1` (`limit_services`, `is_default: true`) no se filtran al enlace público.
+  - Al intentar invitar a `readonly`, se constató que `TEAM_ROLES` lo oculta del asistente (`b6-3-wizard-sin-readonly.png`, `AF1-016`), pero la acción `?/add_user` lo acepta: se registró vía `POST ?/add_user` (`200`), tras lo cual la UI mostró la categoría «Solo lectura».
+  - Se crearon las `4` cuentas confirmadas con Supabase Admin API (sin enviar correos) y cada cuenta inició sesión en navegador aislado (`session-{admin,recepcion,prof,lectura}.json`), aceptando su invitación en el gemelo con cero consultorios sueltos creados (`strayBusinesses: []`) y aterrizando en sus rutas esperadas (`agenda` para admin/recepción/solo lectura; `mis-turnos` para profesional).
+- Comando o herramienta: `b6-3-equipo-gemelo.mjs` y `foto-consultorio.mjs` (foto `b0-5-foto-gemelo-antes.json` previa a validar `limpiar-pruebas.mjs`).
+- Resultado: `B6.3 [x]` y `B6.4 [x]`; `1` hallazgo nuevo (`AF1-016` bajo, decisión de Juan); `5/5` roles activos en el gemelo. Total acumulado: `0` críticos, `1` alto, `5` medios, `10` bajos.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b6-gemelo/{b6-3-equipo.json,b6-3-resumen-prof.png,b6-3-wizard-sin-readonly.png}` y `b0-preparacion/b0-5-foto-gemelo-antes.json`.
+- Siguiente: validar `limpiar-pruebas.mjs` sobre una reserva marcada en el gemelo para cerrar `B0.5`, revisar WebKit (`44477462888`) y cometer B6.
+
+### 2026-11-19 04:28 hora argentina — B0.5 Validación real y ajuste de `limpiar-pruebas.mjs` en el gemelo (previo a B7.2)
+- Hecho:
+  - El primer intento de reserva pública con «PRUEBA Cita Suite AF1 0» fue bloqueado en el formulario por `patient-name.ts:8-30` (sólo admite letras y rechaza dígitos). Se documentó el ajuste técnico en `§12 Ajustes al plan` del plan para usar ordinales en letras (`PRUEBA Cita Suite AF Cero`, `Uno`…) en reservas públicas y aceptar el prefijo `PRUEBA Cita Suite AF` en `limpiar-pruebas.mjs`.
+  - Se completó la reserva marcada `PRUEBA Cita Suite AF Cero` (`patient 5e9e2ac8...`, `appointment 4341a878...`) desde `/embed/v1/2c05fae1...`. El primer ensayo de `limpiar-pruebas.mjs` detectó `diff={"public.public_booking_attempts": 1}` porque `recordPublicBookingAttempt` guarda `appointment_id` en `metadata->>'appointment_id'` dejando nula la columna `appointment_id`.
+  - Se actualizó `limpiar-pruebas.mjs` (y `b0-5-probar-limpieza-gemelo.mjs`) para cubrir también `appointment_id` y `metadata->>'appointment_id'`, y se ejecutó `b0-5-limpieza-v2` (`ensayo` y `aplicar`) borrando las `13` filas generadas en una única transacción (`idsGone: true`, `backToBaseline: true`, `matchesRehearsal: true`, `otherPracticesUnchanged: true`).
+  - Se verificó `b0-5-foto-gemelo-despues.json` contra `b0-5-foto-gemelo-antes.json`: `configSha256` idéntico (`9f46b903d57446dd0d2ced2a9d62a82659cc9776f0a4ddc42f92fd1428c13955`) y `0` diferencias en las `78` tablas.
+- Comando o herramienta: `b0-5-probar-limpieza-gemelo.mjs`, `limpiar-pruebas.mjs` (`ensayo` + `aplicar`), `foto-consultorio.mjs`.
+- Resultado: `B0.5 [x]` validado sin residuos; herramientas listas y probadas antes de entrar a Natalia en `B7.2`.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/{b0-5-reserva-gemelo.json,b0-5-reserva-gemelo.png,b0-5-limpieza-v2-ensayo.json,b0-5-limpieza-v2-aplicar.json,b0-5-foto-gemelo-despues.json}`.
+- Siguiente: consultar WebKit `44477462888` (`>= 04:30 AR`) para cerrar `B4.4` y ejecutar `B7.1` (matriz de pantallas y contraste).

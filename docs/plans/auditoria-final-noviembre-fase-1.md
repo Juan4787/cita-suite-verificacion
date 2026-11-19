@@ -10,14 +10,14 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 |---|---|
 | Estado | Ejecución **en curso** |
 | Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
-| Bloque en curso | B4 / B6 (esperando cierre de Firefox `44474284831` para B4.3 y preparando B6 en el gemelo) |
-| Último paso terminado | B5 (14 zonas de código y base leídas, tabla B5 y `AF1-011`..`AF1-013` anotados en el registro) |
-| Siguiente paso exacto | Consultar corrida Firefox `44474284831` para B4.3 (`gh run view 44474284831`); si terminó, analizar logs y lanzar WebKit `B4.4`, y en paralelo/secuencia ejecutar `B6.1` en el gemelo |
-| Corridas de GitHub en curso | `Juan4787/cita-suite-verificacion` (`44474284831`, Firefox) |
-| Archivos tocados sin commit | Ninguno |
-| Hallazgos | 0 críticos, 1 alto, 4 medios, 8 bajos |
+| Bloque en curso | B7 (navegadores, escritorio/móvil en gemelo y reserva/limpieza en Natalia) |
+| Último paso terminado | B0.5 cerrado en gemelo (`PRUEBA Cita Suite AF Cero` creada en `/embed/v1/`, limpiada transaccionalmente con `limpiar-pruebas.mjs` y verificada con `foto-consultorio.mjs`: 0 diffs y mismo `configSha256`) |
+| Siguiente paso exacto | Consultar corrida WebKit `44477462888` (`>= 04:30 AR`) para cerrar `B4.4` y ejecutar `B7.1` (matriz de pantallas y contraste) |
+| Corridas de GitHub en curso | `Juan4787/cita-suite-verificacion` (`44477462888`, WebKit, lanzada 04:09:40 AR / 07:09:40 UTC sobre `verify/pagador-f147d127`, `artifact_run=44442536738`) |
+| Archivos tocados sin commit | ninguno después del commit actual |
+| Hallazgos | 0 críticos, 1 alto, 5 medios, 10 bajos |
 | Pendientes que necesitan a Juan, a Natalia o a terceros | 4 (`AF1-P01`, `AF1-P02`, `AF1-P03`, `AF1-P04`) |
-| Última actualización | 19 de noviembre de 2026, 03:56 hora argentina (06:56 UTC) |
+| Última actualización | 19 de noviembre de 2026, 04:28 hora argentina (07:28 UTC) |
 
 ### Escrituras vivas en producción
 
@@ -25,7 +25,9 @@ Todo lo que la fase 1 crea en producción y todavía no se limpió ni se archiv�
 
 | Qué | Consultorio | Identificadores | Estado | Evidencia |
 |---|---|---|---|---|
-| Consultorio gemelo «Gemelo AF1 — no usar» + cuenta dueña `citasuite+af1-duena@gmail.com` + acceso manual 12 meses + 7 días | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Consultorio `9b15c9b9-0368-4700-bb68-505d20f118ef`, slug `gemelo-af1-no-usar`, dueña `5c492b1e-3066-455f-9d6b-c125325ef448` (`citasuite+af1-duena@gmail.com`), acceso manual hasta `2027-11-21T06:14:57Z` | Activo (en uso para B6–B10; se archiva en B11.1) | `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/gemelo-creado.json` y `gemelo-comprobado.json` |
+| Consultorio gemelo «Gemelo AF1 — no usar» + cuenta dueña `citasuite+af1-duena@gmail.com` + acceso manual 12 meses + 7 días | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Consultorio `9b15c9b9-0368-4700-bb68-505d20f118ef`, slug `gemelo-af1-no-usar`, dueña `5c492b1e-3066-455f-9d6b-c125325ef448` (`citasuite+af1-duena@gmail.com`), perfil profesional `931fd89b-14fd-49d4-8f80-f3dc11858f4a`, integración `698e04d5-3cfc-4566-8a40-d3e6d6cda22e` (`2c05fae1aa307b3c3e3bdad6bc0e6762`), acceso manual hasta `2027-11-21T06:14:57Z` | Activo (configurado en B6.1; se archiva en B11.1) | `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/gemelo-creado.json`, `b6-gemelo/b6-1-configuracion.json` |
+| 4 invitaciones y cuentas de equipo del gemelo (`admin`, `reception`, `professional`, `readonly`) para B6.3 / B7.4 / B10 | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | `admin` `e23846ec-465f-4616-a5a0-ab68a7948861` (mem `d0265bcb-b059-4eac-a646-79e21b66eb33`); `reception` `8e5c6938-cf64-4d70-9e5c-8e804ed22bfe` (mem `8e91a2a8-a6e0-4e5a-8f5d-14e4dcfdcf21`); `professional` `ec43265d-ad45-48a8-b648-d4e1e83712ab` (mem `05bdfdc7-a693-4975-9f08-129ceabd5522`, prof `87123b79-73c1-4153-89cb-e4173f4f8fa7` «Lic. Prueba AF1»); `readonly` `a0780a3b-f2ad-4ab1-aa01-e2eb7b345bc9` (mem `edd783c2-89b7-416d-b28a-6d56093b949f`) | Activas (en uso para B7.4 y B10; se archivan/limpian en B11.1) | `.verification/auditoria-final-noviembre-fase-1/b6-gemelo/b6-3-equipo.json` |
+| 1 reserva marcada temporal (`PRUEBA Cita Suite AF Cero`, `citasuite@gmail.com`) en gemelo para validar `limpiar-pruebas.mjs` (cierre de B0.5) | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Paciente `5e9e2ac8-5688-4dac-a3b0-7b408dd48c8c`, turno `4341a878-95b7-491a-85b1-07ac8ea1c86c`, intento `d0408668-044c-48f8-8f77-69f50b695ad3` | **Limpia y verificada contra foto previa** (`configSha256` `9f46b903...` idéntico y 0 diffs en 78 tablas) | `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/{b0-5-limpieza-v2-aplicar.json,b0-5-foto-gemelo-despues.json}` |
 
 ## 1. Pedido de Juan, textual (19 de noviembre de 2026)
 
@@ -757,4 +759,4 @@ En este orden:
 
 Sólo crece hacia abajo. Cada ajuste lleva fecha, quién lo decidió (Juan o el ejecutor, si es técnico), el motivo y qué secciones reemplaza. Nunca se edita en silencio el texto de arriba.
 
-Ninguno todavía.
+- **2026-11-19 04:25 AR — Ejecutor (ajuste técnico) — Reemplaza la convención numérica de `§5.5` (`«PRUEBA Cita Suite AF1 <número>»`):** La validación de nombres de pacientes en reserva pública (`apps/web/src/lib/utils/patient-name.ts:8-30`, cliente y servidor) exige letras (`\p{L}\p{M}`) y rechaza dígitos (`0`–`9`), por lo que cualquier nombre con `AF1` o números falla en el formulario público. Para reservas marcadas vía web pública (`B0.5` y `B7.2`) se usa el prefijo sólo-letras `PRUEBA Cita Suite AF <ordinal en letras>` (`PRUEBA Cita Suite AF Cero`, `PRUEBA Cita Suite AF Uno`…`Cuatro`), y `limpiar-pruebas.mjs` verifica el prefijo `PRUEBA Cita Suite AF`.
