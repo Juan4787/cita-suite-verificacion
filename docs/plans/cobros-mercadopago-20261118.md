@@ -676,7 +676,7 @@ Juan la autorizó: «publicalo». Incluye el plan pagado aparte (8.8) y las corr
   - quitar la ruta mientras la página pide sus módulos dejó, con el servidor en frío, el módulo de entrada sin respuesta.
 
   El mecanismo exacto de ese pedido sin respuesta **no quedó identificado**: ocurrió una vez en 37 arranques y no se repitió en los 34 siguientes, cinco de ellos con el registro completo del protocolo entre Playwright y Chromium.
-- **Corrección** (commit siguiente a `a5db8462`): la prueba ya no intercepta pedidos.
+- **Corrección** (commit `e8f54dba`): la prueba ya no intercepta pedidos.
   - Lee el HTML del servidor con el transporte del navegador (`browserRequest`) y lo analiza con `DOMParser`, que no corre sus scripts. Exige exactamente un botón «+ Registrar consulta» y que esté deshabilitado. Después navega normalmente y exige el botón habilitado.
   - **La comprobación detecta el defecto que protege:** con el botón habilitado a propósito en el servidor, la lectura devolvió `[false]`, y la prueba falla. Se restauró el archivo.
   - Tipos de las pruebas de navegador: sin errores.
@@ -689,5 +689,24 @@ Juan la autorizó: «publicalo». Incluye el plan pagado aparte (8.8) y las corr
   - **Corrección:** la sección llega `inert` hasta que la página está lista (`createClientReadiness`). Comprobado en un navegador: el clic de Playwright espera a que se quite `inert` y se hace una sola vez, así que la prueba no cambia.
   - **Prueba nueva, primero en rojo:** `page.ssr.test.ts`, al lado de la página, dibuja la página del turno con `svelte/server` y exige la sección inerte. Falló con el código anterior, que mandaba `<details id="reprogramar" class="ux-disclosure">`, y aprobó con la corrección. Los datos del turno pasaron a `page-fixture.ts`, compartido con la prueba de componente.
   - **Locales:** la prueba nueva, 1 de 1; la de componente del turno, 34 de 34; `svelte-check`, 1.575 archivos sin errores; el control de dependencias, 1.019 módulos sin violaciones.
-- **Tercera instantánea:** `verify/pagador-f147d127` (commit `f147d127`, instantánea `68cc273385c169e02e22504a7d0d00b2ed532b85`). Verificación completa: corrida 44442511625. Paquete: corrida 44442536738, en espera detrás de la completa.
-- **Punto exacto:** esperar esas dos corridas y lanzar el navegador sobre el paquete (`level=browser`, `browser_grep=.`, `artifact_run=44442536738`). Con todo aprobado, publicar sin migración (sección 9.6): Juan ya lo autorizó.
+- **Tercera instantánea:** `verify/pagador-f147d127` (commit `f147d127`, instantánea `68cc273385c169e02e22504a7d0d00b2ed532b85`). Las tres verificaciones aprobaron:
+  - completa 44442511625: 2.243 pruebas de servidor en 246 archivos, 368 de componentes en 46 archivos, todas las suites SQL, Chromium con 83 de 83, las reservas de Natalia, la demostración y la medición de Natalia;
+  - paquete 44442536738;
+  - Chromium sobre el paquete 44445038985, con 83 de 83.
+
+### 10.5 Publicación: 18 de noviembre de 2026, 23:47 hora argentina (02:47 UTC del 19)
+
+Juan la autorizó: «publicalo». Sin migración: las 169 del repositorio son las de producción, así que no hubo ensayo ni respaldo nuevo. Sirve el de las 18:54 UTC. El programador no cambió: empaqueta sólo `apps/scheduler/` y `packages/shared/src/scheduled-jobs.ts`.
+
+| Paso | Resultado |
+|---|---|
+| 0. Paquete | Descargado de 44442536738 en `.verification/releases/pagador-68cc2733`; su manifiesto dice la revisión `68cc273385c169e02e22504a7d0d00b2ed532b85`, con 240 archivos |
+| 1. App | Versión `ef410385-86de-46b7-a804-80ba592a2a9c`, a las 02:47 UTC |
+| 2. Verificación | `verify-production-release.mjs` a las 02:47:26: 152 archivos idénticos y 78 relaciones sin exposición anónima |
+| 3. Historia | `git merge -s ours --no-ff 68cc2733` (`f49995d1`); el código de `main` quedó igual al publicado |
+
+**Comprobación en producción:** los dos `/_app/version.json` dicen `68cc273385c169e02e22504a7d0d00b2ed532b85`.
+
+**Vuelta atrás:** `3d6d34af-b35b-40de-8fca-ecacbae95d72`, la de las 18:27, con el mismo esquema.
+
+**Punto exacto:** descifrar el rechazo con el correo de «Mark» (10.3). Juan repite el intento en el consultorio de prueba con ese correo. La pantalla dice la categoría, y la transmisión en vivo de los registros (`npx wrangler tail app --format json`) muestra la categoría y los códigos de causa. El consultorio de prueba usó 8 de sus 10 intentos diarios de suscripción.
