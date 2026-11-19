@@ -10,14 +10,14 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 |---|---|
 | Estado | Ejecución **en curso** |
 | Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
-| Bloque en curso | B3. Su web |
-| Último paso terminado | B2.8 (B2 completo salvo finalización del ensayo `44473588567` en `cita-suite-respaldos`) |
-| Siguiente paso exacto | B3.1: exportar `origin/main` de `../Web Natalia` en `.verification/auditoria-final-noviembre-fase-1/b3-web/` |
+| Bloque en curso | B4. GitHub: Firefox y WebKit + B5 en paralelo |
+| Último paso terminado | B3.5 (web `natalia-frutos.vercel.app`: 36/36 archivos byte a byte idénticos; ensayo `44473588567` aún en curso en `cita-suite-respaldos`) |
+| Siguiente paso exacto | B4.1–B4.2: verificar `Juan4787/cita-suite-verificacion` libre y lanzar Firefox completo sobre `verify/pagador-f147d127` |
 | Corridas de GitHub en curso | `Juan4787/cita-suite-respaldos` (`backup.yml -f mode=rehearsal`, corrida `44473588567`) |
 | Archivos tocados sin commit | Ninguno |
-| Hallazgos | 0 críticos, 1 alto, 3 medios, 4 bajos |
-| Pendientes que necesitan a Juan, a Natalia o a terceros | 3 (`AF1-P01`, `AF1-P02`, `AF1-P03`) |
-| Última actualización | 19 de noviembre de 2026, 03:40 hora argentina (06:40 UTC) |
+| Hallazgos | 0 críticos, 1 alto, 4 medios, 5 bajos |
+| Pendientes que necesitan a Juan, a Natalia o a terceros | 4 (`AF1-P01`, `AF1-P02`, `AF1-P03`, `AF1-P04`) |
+| Última actualización | 19 de noviembre de 2026, 03:43 hora argentina (06:43 UTC) |
 
 ### Escrituras vivas en producción
 

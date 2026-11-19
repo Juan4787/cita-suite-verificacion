@@ -57,11 +57,11 @@ Marcas posibles:
 - [x] B2.8 Exposición de la base
 
 ### B3. Su web
-- [ ] B3.1 Árbol de GitHub exportado
-- [ ] B3.2 Archivos publicados contra GitHub
-- [ ] B3.3 Indexación
-- [ ] B3.4 Enlaces e integración
-- [ ] B3.5 Contenido contra el turnero
+- [x] B3.1 Árbol de GitHub exportado
+- [x] B3.2 Archivos publicados contra GitHub
+- [x] B3.3 Indexación
+- [x] B3.4 Enlaces e integración
+- [x] B3.5 Contenido contra el turnero
 
 ### B4. GitHub: Firefox y WebKit
 - [ ] B4.1 Sin corridas en espera
@@ -182,6 +182,8 @@ Marcas posibles:
 | AF1-006 | baja | B1.2 / B1.4 | documentación | `pendientes-vigentes.md` sigue listando como faltantes datos y reglas que Natalia ya editó el 4 de noviembre | abierto |
 | AF1-007 | baja | B2.3 | producto | El aviso previo de 14 días del crédito de Zoho todavía no aparece el 19 de noviembre para un vencimiento del 3 de diciembre | abierto |
 | AF1-008 | baja | B2.1 | configuración | En Cloudflare Worker `app` quedan secretos heredados sin uso activo en producción | abierto |
+| AF1-009 | baja | B3.3 | configuración | `robots.txt` de `natalia-frutos.vercel.app` tiene `Allow: /` aunque todas las páginas piden `noindex` | abierto |
+| AF1-010 | media | B3.4 / B3.5 | producto | `/api/public/contacto/...` devuelve 404 con `public_contact_enabled: false` pero `/catalogo` expone teléfono y dirección, y `/contacto` en la web falla | abierto |
 
 #### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
 - Gravedad: alta
@@ -271,6 +273,28 @@ Marcas posibles:
 - Corrección propuesta: Acordar con Juan tras la fase 1 qué secretos heredados retirar de Cloudflare y del código (`wrangler secret delete`).
 - Estado: abierto
 
+#### AF1-009 — `robots.txt` de `natalia-frutos.vercel.app` tiene `Allow: /` aunque todas las páginas piden `noindex`
+- Gravedad: baja
+- Tipo: configuración
+- Bloque y paso: B3.3
+- Qué pasa: Las 14 páginas HTML de `https://natalia-frutos.vercel.app` incluyen `<meta name="robots" content="noindex">` y no existe mapa del sitio (`/sitemap.xml` y `/sitemap-index.xml` devuelven `HTTP 404`). Sin embargo, `https://natalia-frutos.vercel.app/robots.txt` responde `User-agent: *` y `Allow: /` (en `site/robots.txt` de `web-natalia`), contradiciendo el requisito B3.3 de que `robots.txt` también pida no rastrear/indexar. Nota técnica para fase 2: si un buscador ve `Disallow: /` no entra a leer `meta noindex`, por lo que conviene usar cabecera `X-Robots-Tag: noindex, nofollow` en Vercel o decidir con Juan si mantener `meta noindex` + `X-Robots-Tag` vs `Disallow: /`.
+- Cómo se comprobó: Verificación de `b3-web/tree/site/robots.txt` y pedido HTTP en vivo (`b3-web/verificacion-web.json`).
+- Dónde: `web-natalia` (`origin/main` `8ac6dfee28121e6f5abc7bf4e9d5608e68ab0d0a`, archivo `site/robots.txt`).
+- Efecto para Natalia o sus pacientes: Los buscadores tienen permitido rastrear el sitio (aunque `meta noindex` les pide no indexarlo) hasta que Natalia tenga dominio propio.
+- Corrección propuesta: Definir en fase 2 si `robots.txt` debe decir `Disallow: /` o sumarse cabecera `X-Robots-Tag: noindex, noarchive` en `vercel.json`; probar con `curl -sSI` tras desplegar en `web-natalia`.
+- Estado: abierto
+
+#### AF1-010 — `/api/public/contacto/...` devuelve 404 con `public_contact_enabled: false` pero `/catalogo` expone teléfono y dirección, y `/contacto` en la web falla
+- Gravedad: media
+- Tipo: producto
+- Bloque y paso: B3.4 / B3.5
+- Qué pasa: En producción Natalia tiene `public_contact_enabled: false` y `whatsapp_contact_enabled: true`, con teléfono, dirección, mapa y WhatsApp cargados (`natalia-config.json`). La web pública `natalia-frutos.vercel.app` (`PublicLayout...js`) llama a `GET /api/public/contacto/aa46a991730483b855ae11445c95b9bf` (que responde **`HTTP 404`** `«El contacto del consultorio todavía no está habilitado.»` sin cabecera CORS) y en la portada llama además a `GET /api/public/reservas/aa46a991730483b855ae11445c95b9bf/catalogo` (que responde **`HTTP 200`** con CORS y **sí incluye** `contact.phone`, `contact.address` y `contact.whatsapp_phone`). En la subpágina `/contacto` (donde no existe `#public-catalogue`) sólo corre el pedido a `/api/public/contacto/...`, falla en red y la página muestra *«No pudimos consultar los datos de contacto…»* / *«El teléfono y la dirección se publicarán cuando el consultorio confirme sus datos»*.
+- Cómo se comprobó: Lectura de `PublicLayout...js`, prueba HTTP real con `Origin: https://natalia-frutos.vercel.app` (`b3-web/endpoints-web.json`) y `b1-configuracion/natalia-config.json`.
+- Dónde: Endpoints `/api/public/contacto/[integrationKey]` y `/api/public/reservas/[integrationKey]/catalogo` en la app (se auditará el código completo en B5), y configuración `public_contact_enabled` de Natalia.
+- Efecto para Natalia o sus pacientes: Error HTTP 404 visible en consola y en `/contacto` no se ven el teléfono ni la dirección que Natalia ya cargó, mientras `/catalogo` sí expone esos mismos datos aunque `public_contact_enabled` sea `false`.
+- Corrección propuesta: Unificar el criterio de `public_contact_enabled` entre `/api/public/contacto/...` y `/catalogo` (y decidir en fase 2 habilitar `public_contact_enabled` si Natalia desea mostrar sus datos en `/contacto`), cubriendo ambos endpoints con prueba automatizada de integración.
+- Estado: abierto
+
 ## Pendientes
 
 | Identificador | Qué no se pudo comprobar | Necesita | Bloque |
@@ -278,6 +302,7 @@ Marcas posibles:
 | AF1-P01 | Límites de envío y plantillas reales cargadas en Supabase Auth (incluyendo comparación con `supabase/templates/recovery.html`) | panel de Supabase | B2.4 |
 | AF1-P02 | Descifrado y restauración completa desde copia guardada en Google Drive con la clave privada | clave privada y decisión de Juan | B2.5 |
 | AF1-P03 | Registros SPF (`TXT @`) y DMARC (`TXT _dmarc`) del dominio raíz `cita-suite.com.ar` | configuración DNS de Juan en Cloudflare | B2.6 |
+| AF1-P04 | Cuatro consultas editoriales con honorarios de referencia (`$32.000 ARS`) en la web vs dos prestaciones generales sin precio en el turnero | decisión de Natalia | B3.5 |
 
 #### AF1-P01 — Límites de envío y plantillas reales cargadas en Supabase Auth
 - Bloque y paso: B2.4
@@ -296,6 +321,12 @@ Marcas posibles:
 - Por qué: `dig` confirmó que hoy `cita-suite.com.ar TXT` sólo contiene `google-site-verification=...` y `_dmarc.cita-suite.com.ar TXT` está vacío; ya figuraba en los pendientes de Juan.
 - Necesita: proveedor (Cloudflare DNS, en manos de Juan).
 - Qué se hizo en su lugar: Se verificaron `app.cita-suite.com.ar` (`A`/`AAAA` vía Cloudflare proxy) y los dos registros de `ramirez.cita-suite.com.ar` (`913208._domainkey` TXT y `bounce-zem` CNAME), que coinciden exactamente con Zoho.
+
+#### AF1-P04 — Cuatro consultas editoriales con honorarios en la web vs dos prestaciones generales en el turnero
+- Bloque y paso: B3.5
+- Por qué: La portada y subpáginas de `https://natalia-frutos.vercel.app` presentan 4 consultas editoriales (`Consulta Médica Integrativa`, `Consulta de Seguimiento y Evolución`, `Medicina del Estrés y Regulación del Descanso`, `Fitoterapia, Hongos Medicinales y Microbiota`, con «Honorarios de referencia \$32.000 ARS»), mientras el turnero (y la sección dinámica `#public-catalogue`) ofrece 2 prestaciones (`Primera consulta` y `Consulta de seguimiento`, `price_label: null`). Depende de que Natalia defina cómo alinear texto comercial, honorarios y prestaciones reales.
+- Necesita: dato de Natalia (definición en fase 2).
+- Qué se hizo en su lugar: Se comprobó que cada tarjeta de la web aclara «La agenda muestra las prestaciones, duraciones y aranceles que habilite el consultorio» y que `#public-catalogue` en la portada consume en vivo las 2 prestaciones reales de `/api/public/reservas/.../catalogo`.
 
 ## Decisiones del ejecutor
 
@@ -377,3 +408,14 @@ Marcas posibles:
 - Resultado: `2` hallazgos bajos nuevos (`AF1-007`, `AF1-008`) y `3` pendientes (`AF1-P01`..`AF1-P03`); `B2.5` queda pendiente sólo de la finalización del ensayo `44473588567`.
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b2-produccion/` (`b2-1-*`, `b2-2-y-b2-3-db.json`, `b2-3-*`, `maestro-correo.png`, `b2-4-supabase-auth.json`, `b2-5-*`, `b2-6-dns.txt`, `b2-7-headers.txt`, `b2-8-api-exposure.json`).
 - Siguiente: commit de B2 y ejecutar Bloque B3 (`Su web` `https://natalia-frutos.vercel.app`).
+
+### 2026-11-19 03:43 hora argentina — B3.1–B3.5 Verificación de la web pública de Natalia (`https://natalia-frutos.vercel.app`)
+- Hecho:
+  - **B3.1–B3.2:** Exportado el árbol limpio de `origin/main` (`8ac6dfee28121e6f5abc7bf4e9d5608e68ab0d0a`) de `../Web Natalia` y verificados los **36 archivos** de `site/` contra `https://natalia-frutos.vercel.app` byte a byte (SHA-256): `36/36` idénticos, `0` discrepancias.
+  - **B3.3:** Las `14` páginas HTML tienen `<meta name="robots" content="noindex">` y `/sitemap.xml` y `/sitemap-index.xml` dan `HTTP 404`, pero `robots.txt` tiene `Allow: /` (`AF1-009`).
+  - **B3.4:** `0` menciones a `workers.dev`; todas las referencias de reserva enlazan a `https://app.cita-suite.com.ar/embed/v1/aa46a991730483b855ae11445c95b9bf?color_mode=light` (navegación directa, sin `<iframe>`). Al probar los dos `fetch` de `PublicLayout`, `/api/public/reservas/.../catalogo` devolvió `200` con CORS y datos de contacto, pero `/api/public/contacto/...` devolvió `404` por `public_contact_enabled: false` (`AF1-010`).
+  - **B3.5:** Confirmadas las 4 consultas editoriales (con referencia `\$32.000 ARS`) vs 2 prestaciones reales sin precio en el turnero (`AF1-P04`).
+- Comando o herramienta: `git -C "../Web Natalia" fetch/archive`, `b3-verificar-web.mjs`, prueba HTTP con cabecera `Origin` en `catalogo` y `contacto`.
+- Resultado: `36/36` archivos byte-a-byte idénticos; `2` hallazgos nuevos (`AF1-009` bajo, `AF1-010` medio) y `1` pendiente nuevo (`AF1-P04`).
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b3-web/verificacion-web.json`, `endpoints-web.json` y `tree/`.
+- Siguiente: commit de B3, verificar ausencia de corridas en `Juan4787/cita-suite-verificacion`, lanzar Firefox en B4 y empezar B5 en paralelo.
