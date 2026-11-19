@@ -10,14 +10,14 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 |---|---|
 | Estado | Ejecución **en curso** |
 | Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
-| Bloque en curso | B7 (navegadores, escritorio/móvil en gemelo y reserva/limpieza en Natalia) |
-| Último paso terminado | B0.5 cerrado en gemelo (`PRUEBA Cita Suite AF Cero` creada en `/embed/v1/`, limpiada transaccionalmente con `limpiar-pruebas.mjs` y verificada con `foto-consultorio.mjs`: 0 diffs y mismo `configSha256`) |
-| Siguiente paso exacto | Consultar corrida WebKit `44477462888` (`>= 04:30 AR`) para cerrar `B4.4` y ejecutar `B7.1` (matriz de pantallas y contraste) |
-| Corridas de GitHub en curso | `Juan4787/cita-suite-verificacion` (`44477462888`, WebKit, lanzada 04:09:40 AR / 07:09:40 UTC sobre `verify/pagador-f147d127`, `artifact_run=44442536738`) |
+| Bloque en curso | B7 (matriz de pantallas y contraste, luego Natalia B7.2, roles en gemelo y BrowserStack) |
+| Último paso terminado | B4.4 cerrado (`44477462888` WebKit `success`: `81` aprobadas, `2` omitidas documentadas en Linux WebKit, `0` fallos/flaky; `762` archivos de evidencia extraídos) |
+| Siguiente paso exacto | Ejecutar `B7.1` (matriz Chromium 12 tamaños + Firefox/WebKit 3 tamaños, claro/oscuro, desborde/texto cortado/axe-core) |
+| Corridas de GitHub en curso | ninguna |
 | Archivos tocados sin commit | ninguno después del commit actual |
 | Hallazgos | 0 críticos, 1 alto, 5 medios, 10 bajos |
 | Pendientes que necesitan a Juan, a Natalia o a terceros | 4 (`AF1-P01`, `AF1-P02`, `AF1-P03`, `AF1-P04`) |
-| Última actualización | 19 de noviembre de 2026, 04:28 hora argentina (07:28 UTC) |
+| Última actualización | 19 de noviembre de 2026, 04:30 hora argentina (07:30 UTC) |
 
 ### Escrituras vivas en producción
 

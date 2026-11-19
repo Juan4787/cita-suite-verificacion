@@ -67,7 +67,7 @@ Marcas posibles:
 - [x] B4.1 Sin corridas en espera
 - [x] B4.2 Firefox lanzado (corrida: `44474284831`, `verify/pagador-f147d127`, `artifact_run=44442536738`)
 - [x] B4.3 Firefox analizado (`83/83 passed`, `0` reintentos, `0` skipped)
-- [~] B4.4 WebKit lanzado (`44477462888`, `verify/pagador-f147d127`, `artifact_run=44442536738`, esperando finalización)
+- [x] B4.4 WebKit ejecutado y analizado (`44477462888`, `verify/pagador-f147d127`, `artifact_run=44442536738`: `81` passed, `2` skipped documentadas en Linux WebKit, `0` fallos/reintentos)
 
 ### B5. Lectura completa del código y de la base
 - [x] Reserva pública
@@ -570,3 +570,15 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Resultado: `B0.5 [x]` validado sin residuos; herramientas listas y probadas antes de entrar a Natalia en `B7.2`.
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/{b0-5-reserva-gemelo.json,b0-5-reserva-gemelo.png,b0-5-limpieza-v2-ensayo.json,b0-5-limpieza-v2-aplicar.json,b0-5-foto-gemelo-despues.json}`.
 - Siguiente: consultar WebKit `44477462888` (`>= 04:30 AR`) para cerrar `B4.4` y ejecutar `B7.1` (matriz de pantallas y contraste).
+
+### 2026-11-19 04:30 hora argentina — B4.4 WebKit completo en GitHub (`44477462888`): resultado y evidencia
+- Hecho:
+  - Finalizó en `success` la corrida `44477462888` (`WebKit`, `17m30s` totales; `runId 59ab5bd8-6f38-4e0f-a03e-7b2b290957fd`, `artifact 68cc273385c169e02e22504a7d0d00b2ed532b85`).
+  - Descargado e inspeccionado el ZIP (`62M`, SHA-256 `0a0f2b460465726a5c17675d2764253ac8e999e349f28ed15a365facbfb90b50`) y extraídos `762` archivos con `collect-verification-evidence.py` (`SHA-256 a01227e843de2c34aeb76bbab386ad2908f22b2de13a8e6f78b48e53a5acb665`).
+  - `browser-diagnostic.json` reporta `expected: 81, skipped: 2, unexpected: 0, flaky: 0, errors: []` (`duration: 793.3s`).
+  - Verificados los `2` `test.skip` esperados para Linux WebKit: `request-transport.spec.ts:6` (WebKit Linux descarta cookies `Secure` sobre `http://127.0.0.1` sin TLS) y `booking-embed.spec.ts:43` (WebKit bloquea contenido mixto `http://` de la maqueta embebida dentro de sitio `https://`; en producción ambos van por HTTPS).
+  - Inspeccionadas visualmente capturas representativas (`agenda-320.jpg` y `aviso-horario-dark-1280.jpg`): contraste oscuro nítido y diseño consistente; en `320px` la barra inferior abrevia `Recordatorios` / `Pacientes` (`Recor...`, `Pacie...`) y se toma nota para revisarlo en detalle en `B7.1`.
+- Comando o herramienta: `gh run view 44477462888`, `gh api .../logs`, `unzip -t`, `python3 -I scripts/collect-verification-evidence.py`, lectura directa de `browser-diagnostic.json`, `request-transport.spec.ts:6`, `booking-embed.spec.ts:43` y capturas.
+- Resultado: `B4.4 [x]`. Bloque `B4` completo (Firefox `83/83` + WebKit `81/81` + `2` skips de plataforma sin fallos ni intermitencias).
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b4-github/webkit-44477462888-logs.zip` y `.verification/auditoria-final-noviembre-fase-1/b4-github/webkit/`.
+- Siguiente: ejecutar `B7.1` (matriz de pantallas y contraste en Chromium 12 tamaños + Firefox/WebKit 3 tamaños, claro y oscuro).
