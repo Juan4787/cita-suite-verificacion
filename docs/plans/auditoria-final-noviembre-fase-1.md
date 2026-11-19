@@ -8,16 +8,16 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 
 | Dato | Valor |
 |---|---|
-| Estado | Plan escrito. Ejecución **no iniciada** |
-| Orden de Juan para empezar | Todavía no llegó. Cuando llegue, se copia acá textual, con fecha y hora |
-| Bloque en curso | Ninguno |
-| Último paso terminado | Ninguno |
-| Siguiente paso exacto | Al recibir la orden de Juan: bloque B0, paso B0.1 |
+| Estado | Ejecución **en curso** |
+| Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
+| Bloque en curso | B1. La configuración real de Natalia contra lo acordado |
+| Último paso terminado | B0.8 (gemelo `9b15c9b9-0368-4700-bb68-505d20f118ef` comprobado y aislado de Natalia; falta probar `limpiar-pruebas.mjs` en el gemelo tras B6.1 y antes de B7.2) |
+| Siguiente paso exacto | B1.1: leer en sólo lectura toda la configuración real de Natalia |
 | Corridas de GitHub en curso | Ninguna |
 | Archivos tocados sin commit | Ninguno |
 | Hallazgos | 0 críticos, 0 altos, 0 medios, 0 bajos |
 | Pendientes que necesitan a Juan, a Natalia o a terceros | 0 |
-| Última actualización | 19 de noviembre de 2026, 02:55 hora argentina |
+| Última actualización | 19 de noviembre de 2026, 03:18 hora argentina (06:18 UTC) |
 
 ### Escrituras vivas en producción
 
@@ -25,7 +25,7 @@ Todo lo que la fase 1 crea en producción y todavía no se limpió ni se archiv�
 
 | Qué | Consultorio | Identificadores | Estado | Evidencia |
 |---|---|---|---|---|
-| Ninguna todavía | | | | |
+| Consultorio gemelo «Gemelo AF1 — no usar» + cuenta dueña `citasuite+af1-duena@gmail.com` + acceso manual 12 meses + 7 días | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Consultorio `9b15c9b9-0368-4700-bb68-505d20f118ef`, slug `gemelo-af1-no-usar`, dueña `5c492b1e-3066-455f-9d6b-c125325ef448` (`citasuite+af1-duena@gmail.com`), acceso manual hasta `2027-11-21T06:14:57Z` | Activo (en uso para B6–B10; se archiva en B11.1) | `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/gemelo-creado.json` y `gemelo-comprobado.json` |
 
 ## 1. Pedido de Juan, textual (19 de noviembre de 2026)
 
