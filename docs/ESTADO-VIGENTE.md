@@ -52,10 +52,14 @@ M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.server.ts
 M	apps/web/src/routes/odonto/configuracion/suscripcion/+page.svelte
 M	apps/web/src/routes/odonto/configuracion/suscripcion/page.client.test.ts
 M	apps/web/src/routes/odonto/configuracion/suscripcion/suscripcion.server.test.ts
+M	apps/web/src/routes/odonto/turnos/[appointmentId]/+page.svelte
+A	apps/web/src/routes/odonto/turnos/[appointmentId]/page-fixture.ts
+M	apps/web/src/routes/odonto/turnos/[appointmentId]/page.client.test.ts
+A	apps/web/src/routes/odonto/turnos/[appointmentId]/page.ssr.test.ts
 M	scripts/mercadopago-production-audit.mjs
 ```
 
-Difieren, **sin publicar** (publicarlo se pide aparte): el correo del pagador de Mercado Pago, que pasa a escribirse siempre y se conserva tras un error; la explicación de cada rechazo de Mercado Pago y su registro por categoría; y el correo guardado de las solicitudes, que ya no se borra al cancelar (plan de cobros, sección 10). También la auditoría de Mercado Pago, ampliada con las últimas suscripciones de un consultorio: es una herramienta local de lectura que no se instala en ningún Worker. Y la prueba de navegador de la fecha clínica, que comprueba el botón deshabilitado antes de hidratar leyendo el HTML del servidor, sin interceptar pedidos (plan de cobros, sección 10.4); las pruebas no se instalan en ningún Worker.
+Difieren, **sin publicar** (publicarlo se pide aparte): el correo del pagador de Mercado Pago, que pasa a escribirse siempre y se conserva tras un error; la explicación de cada rechazo de Mercado Pago y su registro por categoría; y el correo guardado de las solicitudes, que ya no se borra al cancelar (plan de cobros, sección 10). También la auditoría de Mercado Pago, ampliada con las últimas suscripciones de un consultorio: es una herramienta local de lectura que no se instala en ningún Worker. Y la prueba de navegador de la fecha clínica, que comprueba el botón deshabilitado antes de hidratar leyendo el HTML del servidor, sin interceptar pedidos; las pruebas no se instalan en ningún Worker. Además, en la página del turno, la sección «Reprogramar» llega inerte hasta que la página está lista: un toque previo a la hidratación la abría y se volvía a cerrar sin pedir los horarios (plan de cobros, sección 10.4).
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
