@@ -681,4 +681,5 @@ Juan la autorizó: «publicalo». Incluye el plan pagado aparte (8.8) y las corr
   - **La comprobación detecta el defecto que protege:** con el botón habilitado a propósito en el servidor, la lectura devolvió `[false]`, y la prueba falla. Se restauró el archivo.
   - Tipos de las pruebas de navegador: sin errores.
   - Regla nueva en `docs/architecture/verificacion.md`, sección de sesiones en las pruebas de navegador.
-- **Punto exacto:** volver a correr sobre la instantánea nueva la verificación completa, el paquete y el navegador sobre el paquete. Con todo aprobado, pedirle a Juan «publicalo».
+- **Segunda instantánea:** `verify/pagador-e8f54dba` (commit `e8f54dba`, instantánea `0e1730ae48e7d3e5f9cb9e6a851a879bb19a0b6e`). Verificación completa: corrida 44438357100. Paquete: corrida 44438391167, en espera detrás de la completa.
+- **Punto exacto:** esperar esas dos corridas y lanzar el navegador sobre el paquete (`level=browser`, `browser_grep=.`, `artifact_run=44438391167`). Con todo aprobado, pedirle a Juan «publicalo».
