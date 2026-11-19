@@ -119,11 +119,11 @@ Marcas posibles:
 ### B9. Correos de punta a punta, en Ramírez
 - [x] B9.1 Regla y remitente de Ramírez
 - [x] B9.2 Comprobante
-- [ ] B9.3 Recordatorios de 72 y 24 horas
-- [ ] B9.4 Reprogramación, cancelación y baja
+- [x] B9.3 Recordatorios de 72 y 24 horas
+- [x] B9.4 Reprogramación, cancelación y baja
 - [x] B9.5 Contenido con los datos de Natalia
-- [ ] B9.6 Limpieza
-- [ ] B9.7 Pendientes de la casilla y del remitente de Natalia
+- [x] B9.6 Limpieza
+- [!] B9.7 Pendientes de la casilla y del remitente de Natalia (`AF1-P05`, `AF1-P06`)
 
 ### B10. Seguridad
 - [x] B10.1 Matriz de permisos
@@ -453,6 +453,8 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 | AF1-P02 | Descifrado y restauración completa desde copia guardada en Google Drive con la clave privada | clave privada y decisión de Juan | B2.5 |
 | AF1-P03 | Registros SPF (`TXT @`) y DMARC (`TXT _dmarc`) del dominio raíz `cita-suite.com.ar` | configuración DNS de Juan en Cloudflare | B2.6 |
 | AF1-P04 | Cuatro consultas editoriales con honorarios de referencia (`$32.000 ARS`) en la web vs dos prestaciones generales sin precio en el turnero | decisión de Natalia | B3.5 |
+| AF1-P05 | Visualización real en la bandeja de entrada de `citasuite@gmail.com` y clic desde correo al enlace de baja | sesión de un panel (casilla `citasuite@gmail.com`) | B9.7 |
+| AF1-P06 | Envío real de comprobantes y recordatorios desde el remitente verificado propio de Natalia | dato de Natalia, Cloudflare DNS y alta Zoho | B9.7 |
 
 #### AF1-P01 — Límites de envío y plantillas reales cargadas en Supabase Auth
 - Bloque y paso: B2.4
@@ -477,6 +479,18 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Por qué: La portada y subpáginas de `https://natalia-frutos.vercel.app` presentan 4 consultas editoriales (`Consulta Médica Integrativa`, `Consulta de Seguimiento y Evolución`, `Medicina del Estrés y Regulación del Descanso`, `Fitoterapia, Hongos Medicinales y Microbiota`, con «Honorarios de referencia \$32.000 ARS»), mientras el turnero (y la sección dinámica `#public-catalogue`) ofrece 2 prestaciones (`Primera consulta` y `Consulta de seguimiento`, `price_label: null`). Depende de que Natalia defina cómo alinear texto comercial, honorarios y prestaciones reales.
 - Necesita: dato de Natalia (definición en fase 2).
 - Qué se hizo en su lugar: Se comprobó que cada tarjeta de la web aclara «La agenda muestra las prestaciones, duraciones y aranceles que habilite el consultorio» y que `#public-catalogue` en la portada consume en vivo las 2 prestaciones reales de `/api/public/reservas/.../catalogo`.
+
+#### AF1-P05 — Visualización real en la casilla `citasuite@gmail.com` y clic desde bandeja al enlace de baja
+- Bloque y paso: B9.7
+- Por qué: No se abrió sesión web en Gmail para respetar la prohibición de abrir sesiones externas durante la fase 1.
+- Necesita: sesión de un panel (ingresar a `citasuite@gmail.com` en fase 2).
+- Qué se hizo en su lugar: Se verificó la entrega real de `8/8` correos en Zoho (`private.appointment_email_deliveries` en estado `delivered`, `8/8` eventos webhook `delivered` en `private.email_provider_events` y `6/8` con `reference=1` inmediato en `scripts/zoho-cpaas.py reference`; los últimos 2 avisos de cancelación tuvieron webhook `delivered` pero aún no aparecían indexados en `reference`), más render HTML/texto local en `B9.5` y prueba real en navegador del enlace `/correo/baja/[token]` (`b9-4-baja-comprobada.json`).
+
+#### AF1-P06 — Correos reales desde el remitente propio de Natalia
+- Bloque y paso: B9.7
+- Por qué: `Dra Natalia Frutos` tiene hoy `email_sender_ready: false` y `verified_from_email: null` en `private.business_email_senders` (`AF1-002`).
+- Necesita: dato de Natalia + proveedor + configuración DNS (definir dirección propuesta `turnos@natalia-frutos.cita-suite.com.ar`, dar de alta en Zoho, cargar registros en Cloudflare, registrar en producción y probar envíos reales en fase 2).
+- Qué se hizo en su lugar: Se probaron en producción los 4 propósitos (`booking_receipt`, `reschedule_receipt`, `cancellation_receipt` y `reminder_24h`) con el código compartido en Consultorio Ramírez (`B9.2`–`B9.4`) y se generaron en local las 4 plantillas con los datos reales de Natalia vía `buildAppointmentEmail` (`B9.5`, con y sin dirección física, modalidad presencial y virtual, horario `America/Argentina/Cordoba`).
 
 ## Decisiones del ejecutor
 
@@ -694,3 +708,15 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Resultado: `B10.1`–`B10.8` `[x]` completo; `1` hallazgo nuevo (`AF1-020` bajo). Total acumulado: `0` críticos, `1` alto, `6` medios, `13` bajos.
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b10-seguridad/{b10-1-a-4-resultado.json,b10-1-acciones-exactas.json,b10-3-exportacion-xss.xlsx,b10-suplemento.json,b10-5-contacto-limit.json,b10-6-historia-repos.json,b10-7-pnpm-audit.json,b10-7-pnpm-audit-all.json,b10-8-y-b10-5-resultado.json,b10-8-wrangler-real.json,b10-8-wrangler-tail-real.ndjson}`.
 - Siguiente: commit y push de `B10`, esperar el cron `06:48 AR` (`09:48Z`) para cerrar `B9` (`reminder_24h` de `CorreoTres`, baja y cancelación previa) y luego ejecutar `B11`.
+
+### 2026-11-19 13:40 hora argentina (16:40 UTC) — B9 Completo: correos E2E en Ramírez, baja, plantillas de Natalia y cierre sin pendientes
+- Hecho:
+  - **B9.1 y B9.2:** Comprobada la regla y remitente verificado de Ramírez (`email_sender_ready: true`, `ramirez.cita-suite.com.ar`) y reservadas las pruebas marcadas en Ramírez hacia `citasuite@gmail.com` (`CorreoUno` `cfd006ab-06bd-47b1-b562-eb84cf55ca97`, `CorreoDos` `7fb3ecb7-1ee9-457d-a8f2-4258ddd4fa2f`, `CorreoTres` `37b20570-366f-40da-a961-d2b96c28f9f3`), todas con `booking_receipt` emitido y entregado (`delivered`).
+  - **B9.3 (Recordatorios):** Confirmada en producción la regla `covered_by_receipt` de la función SQL `claim_appointment_email_batch`: cuando `due_at` cae dentro de los 30 minutos posteriores a `accepted_at` de un comprobante, el recordatorio se descarta limpiamente (`reminder_72h` de `CorreoUno` y `reminder_24h` de `CorreoDos` con `state: 'discarded'`, `discard_reason: 'covered_by_receipt'`). Con `CorreoTres` (`starts_at: 2026-11-20T09:48:00+00:00`, `+39m45s` después del comprobante `09:08:15Z`), el cron de las `09:48:15 UTC` (`06:48:15 AR`) envió y entregó en vivo `reminder_24h` (`546c8641-0209-44ee-b1d8-7bb0600283a7`, `delivered_at: 2026-11-19T09:48:16Z`, webhook `2d6f.44ffa8780f7f4792.w1.5f48c940...`, `zoho-cpaas.py reference = 1`).
+  - **B9.4 (Reprogramación, cancelación y baja):** Reprogramación (`d7b8e764...`) y cancelación (`72615d89...`) de `CorreoUno` vía Playwright entregadas por Zoho (`delivered`); baja probada en UI real sobre `/correo/baja/<token>` (`GET` sólo muestra formulario con `suppressionsAfterGetOnly: 0`, `POST` confirma y registra `suppressionsAfterPost: 1`, revertido al instante) más prueba SQL en `ROLLBACK` con `apply_email_unsubscribe` confirmando `cancellation_receipt` en `state: 'discarded'`, `discard_reason: 'suppressed'` sin dejar suprimido a `citasuite@gmail.com`.
+  - **B9.5 (Plantillas de Natalia):** Generadas en local las 4 variantes con los datos reales de `Dra Natalia Frutos` (`buildAppointmentEmail`), verificando horario `America/Argentina/Cordoba` (`09:00`), omisión limpia de «Dirección» y «Cómo llegar» en modalidad virtual o si faltara dirección, botones `Ver mi turno`/`Reprogramar`/`Cancelar`, enlace de baja, cabecera `List-Unsubscribe`, aviso de correo automático y `0` menciones de software.
+  - **B9.6 y B9.7 (Limpieza y pendientes):** Cancelados `CorreoDos` (`16:34:56Z`) y `CorreoTres` (`16:34:59Z`) en `/turno/[token]` mucho antes de sus inicios del `20-nov`, verificando tras el cron `16:38:15Z` la entrega de ambos `cancellation_receipt` (`201f78d7...` y `3dfc77b6...`), totalizando **`8/15`** correos reales enviados en toda la fase (`8/8` `delivered` por webhook de Zoho, `6/8` indexados en `reference`), **`0`** entregas pendientes, **`0`** eventos en `appointment_email_events` con `processed_at is null` y **`0`** supresiones activas para `citasuite@gmail.com`. Anotados `AF1-P05` y `AF1-P06`.
+- Comando o herramienta: `b9-2-crear-ramirez.mjs`, `b9-2-dos.mjs`, `b9-3-tres.mjs`, `b9-4-{reprogramar-uno-pw,cancelar-uno,baja-ui}.mjs`, `b9-5-plantillas-natalia.mjs`, `b9-6-cerrar-ramirez.mjs --check-and-cancel` y `--final-verify`, `python3 scripts/zoho-cpaas.py {logs,reference}`.
+- Resultado: `B9.1`–`B9.6` `[x]` completos, `B9.7` `[!]` (`AF1-P05`, `AF1-P06`), `0` hallazgos nuevos.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b9-correos/{b9-1-ramirez-config.json,b9-2-ramirez-creados.json,b9-3-tres-creado.json,b9-3-reminder24h-vivo.json,b9-4-uno-reprogramado-ok.json,b9-4-uno-cancelado.json,b9-4-baja-comprobada.json,b9-5-natalia-resumen.json,b9-5-*.html,b9-5-*.txt,b9-6-cancelados.json,b9-6-cierre-ramirez.json}`.
+- Siguiente: commit y push de `B9`, y ejecución completa de `B11` (cierre de gemelo, verificación final de Natalia, informe final y coherencia documental).
