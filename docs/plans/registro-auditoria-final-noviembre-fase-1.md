@@ -51,7 +51,7 @@ Marcas posibles:
 - [x] B2.2 Tareas programadas
 - [x] B2.3 Zoho: cuenta, crédito, aviso de vencimiento y aviso de rebotes
 - [x] B2.4 Supabase: confirmación obligatoria del correo
-- [~] B2.5 Copias de seguridad (corrida `44473588567` de `mode=rehearsal` en curso en `Juan4787/cita-suite-respaldos`)
+- [x] B2.5 Copias de seguridad (ensayo `44473588567` en `Juan4787/cita-suite-respaldos` completado en `success`)
 - [x] B2.6 Dominio
 - [x] B2.7 Encabezados y redirecciones
 - [x] B2.8 Exposición de la base
@@ -64,8 +64,8 @@ Marcas posibles:
 - [x] B3.5 Contenido contra el turnero
 
 ### B4. GitHub: Firefox y WebKit
-- [ ] B4.1 Sin corridas en espera
-- [ ] B4.2 Firefox lanzado (corrida: …)
+- [x] B4.1 Sin corridas en espera
+- [~] B4.2 Firefox lanzado (corrida: `44474284831`, `verify/pagador-f147d127`, `artifact_run=44442536738`)
 - [ ] B4.3 Firefox analizado
 - [ ] B4.4 WebKit lanzado y analizado (corrida: …)
 
@@ -419,3 +419,12 @@ Marcas posibles:
 - Resultado: `36/36` archivos byte-a-byte idénticos; `2` hallazgos nuevos (`AF1-009` bajo, `AF1-010` medio) y `1` pendiente nuevo (`AF1-P04`).
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b3-web/verificacion-web.json`, `endpoints-web.json` y `tree/`.
 - Siguiente: commit de B3, verificar ausencia de corridas en `Juan4787/cita-suite-verificacion`, lanzar Firefox en B4 y empezar B5 en paralelo.
+
+### 2026-11-19 03:51 hora argentina — B2.5 cierre del ensayo de respaldo + B4.1–B4.2 Firefox lanzado
+- Hecho:
+  - **B2.5 cierre:** La corrida `44473588567` (`backup.yml -f mode=rehearsal`) finalizó en **`success`** (`06:38:02Z`–`06:44:58Z`): `ok: true`, `sqlRestoreVerifiedThisRun: true`, `tables: 129`, `rows: 4501`, `migrations: 169`, `objectReferences: 26`, `objectMismatches: 0`, `managedObjectsMissing: 0`, `sourceObjectBytes: 11655962`, `isolatedServicesRemoved: true`. `AF1-P02` se mantiene por el descifrado con la clave GPG privada de Juan.
+  - **B4.1–B4.2:** Verificado `Juan4787/cita-suite-verificacion` sin corridas en espera ni en curso; despachada la corrida Firefox `44474284831` (`refactoring-verification.yml`, `--ref verify/pagador-f147d127`, `browser_engine=firefox`, `browser_grep=.`, `artifact_run=44442536738`), actualmente `in_progress` en el paso `Verify sequentially`.
+- Comando o herramienta: `gh run view 44473588567 -R Juan4787/cita-suite-respaldos`, `gh workflow run refactoring-verification.yml -R Juan4787/cita-suite-verificacion`, `gh run view 44474284831`.
+- Resultado: `B2.5 [x]` cerrado sin desvíos; `B4.1 [x]` y `B4.2 [~]` en marcha.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b2-produccion/b2-5-rehearsal-tail.txt`.
+- Siguiente: continuar lectura de código/base del Bloque B5 mientras termina la corrida Firefox `44474284831`.

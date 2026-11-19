@@ -10,14 +10,14 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 |---|---|
 | Estado | Ejecución **en curso** |
 | Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
-| Bloque en curso | B4. GitHub: Firefox y WebKit + B5 en paralelo |
-| Último paso terminado | B3.5 (web `natalia-frutos.vercel.app`: 36/36 archivos byte a byte idénticos; ensayo `44473588567` aún en curso en `cita-suite-respaldos`) |
-| Siguiente paso exacto | B4.1–B4.2: verificar `Juan4787/cita-suite-verificacion` libre y lanzar Firefox completo sobre `verify/pagador-f147d127` |
-| Corridas de GitHub en curso | `Juan4787/cita-suite-respaldos` (`backup.yml -f mode=rehearsal`, corrida `44473588567`) |
+| Bloque en curso | B5. Lectura completa del código y de la base (en paralelo con B4 Firefox) |
+| Último paso terminado | B4.2 (corrida Firefox `44474284831` lanzada y en ejecución sobre `verify/pagador-f147d127` / paquete `44442536738`) |
+| Siguiente paso exacto | Completar Bloque B5 (Zonas 7–14 y verificación SQL) mientras corre `44474284831` |
+| Corridas de GitHub en curso | `Juan4787/cita-suite-verificacion` (`44474284831`, Firefox) |
 | Archivos tocados sin commit | Ninguno |
 | Hallazgos | 0 críticos, 1 alto, 4 medios, 5 bajos |
 | Pendientes que necesitan a Juan, a Natalia o a terceros | 4 (`AF1-P01`, `AF1-P02`, `AF1-P03`, `AF1-P04`) |
-| Última actualización | 19 de noviembre de 2026, 03:43 hora argentina (06:43 UTC) |
+| Última actualización | 19 de noviembre de 2026, 03:51 hora argentina (06:51 UTC) |
 
 ### Escrituras vivas en producción
 
