@@ -44,6 +44,7 @@ Autorización de implementación, pruebas y publicación vigente: [plan 12.32](p
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/e2e/clinical-entry-date.spec.ts
 M	apps/web/src/lib/server/integrations/public/mercadopago.test.ts
 M	apps/web/src/lib/server/integrations/public/mercadopago.ts
 M	apps/web/src/routes/odonto/+layout.svelte
@@ -54,7 +55,7 @@ M	apps/web/src/routes/odonto/configuracion/suscripcion/suscripcion.server.test.t
 M	scripts/mercadopago-production-audit.mjs
 ```
 
-Difieren, **sin publicar** (publicarlo se pide aparte): el correo del pagador de Mercado Pago, que pasa a escribirse siempre y se conserva tras un error; la explicación de cada rechazo de Mercado Pago y su registro por categoría; y el correo guardado de las solicitudes, que ya no se borra al cancelar (plan de cobros, sección 10). También la auditoría de Mercado Pago, ampliada con las últimas suscripciones de un consultorio: es una herramienta local de lectura que no se instala en ningún Worker.
+Difieren, **sin publicar** (publicarlo se pide aparte): el correo del pagador de Mercado Pago, que pasa a escribirse siempre y se conserva tras un error; la explicación de cada rechazo de Mercado Pago y su registro por categoría; y el correo guardado de las solicitudes, que ya no se borra al cancelar (plan de cobros, sección 10). También la auditoría de Mercado Pago, ampliada con las últimas suscripciones de un consultorio: es una herramienta local de lectura que no se instala en ningún Worker. Y la prueba de navegador de la fecha clínica, que comprueba el botón deshabilitado antes de hidratar leyendo el HTML del servidor, sin interceptar pedidos (plan de cobros, sección 10.4); las pruebas no se instalan en ningún Worker.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 

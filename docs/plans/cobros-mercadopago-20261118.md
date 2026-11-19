@@ -655,3 +655,30 @@ Juan la autorizó: «publicalo». Incluye el plan pagado aparte (8.8) y las corr
 - **Con esta versión publicada:** repetir el intento con el correo de «Mark». La pantalla va a decir la categoría, y la transmisión en vivo de los registros (`npx wrangler tail app`) va a mostrar la categoría y los códigos.
 - **Sin publicar, con las credenciales de prueba:** Juan puede correr en su terminal `node scripts/mercadopago-e2e.mjs probar-creacion --produccion --pagador <correo de «Mark»> --monto 15`. Muestra el texto completo de Mercado Pago y cancela en el acto lo que se haya creado. No le pasa a nadie el correo. Es el entorno de prueba, así que confirma la regla, no el comportamiento de producción.
 - **Intentos:** el consultorio de prueba usó 8 de sus 10 intentos diarios de suscripción.
+
+### 10.4 Verificación de las correcciones
+
+- **Primera instantánea:** `verify/pagador-a5db8462` (commit `a5db8462`, instantánea `12f22c51356647137c4d9ddad27212de8e41af68`). Su paquete, la corrida 44409720114, aprobó.
+- **Verificación completa:** la corrida 44409688705 falló en una prueba ajena a estos cambios, `e2e/clinical-entry-date.spec.ts:96`. El botón «+ Registrar consulta» de la ficha del paciente siguió deshabilitado durante los 10 segundos de espera: la página nunca terminó de cargar su código.
+  - **No viene de estos cambios:** el único cambio en el navegador está en la pantalla de bloqueo, que esa ficha no muestra; el resto es código del servidor.
+  - **Evidencia:** el registro de diagnóstico del navegador no tiene ningún error de JavaScript, ningún pedido fallido ni ninguna respuesta de error en la ficha. En las cinco corridas completas anteriores la misma prueba tardó entre 1,1 y 1,4 segundos.
+- **Qué hacía la prueba:** para comprobar que el botón llega deshabilitado antes de hidratar, retenía todos los scripts con una ruta de Playwright, iba a la ficha, liberaba los scripts y **quitaba la ruta en el mismo instante**, mientras la página empezaba a pedir sus módulos. Las otras cuatro pruebas que retienen scripts quitan la ruta recién con la página lista, o no la quitan.
+- **Reproducción local**, con el servidor de desarrollo en modo de demostración, sin ninguna base real:
+  - **con el servidor arrancado en frío,** como en la primera visita a la ficha en CI, la secuencia de la prueba falló **una vez en 37 arranques**. Quedó un solo pedido sin respuesta durante 15 segundos: el módulo de entrada de la aplicación, `.svelte-kit/generated/client/app.js`, pedido justo cuando se quitaba la ruta;
+  - **con el servidor ya compilado no falló nunca:** 15 repeticiones de la secuencia, 30 quitando la ruta cuando la página pide su primer script, 40 moviendo ese instante entre 0 y 40 milisegundos, y 10 abandonando la agenda con módulos a medio bajar.
+- **Lo que se descartó, y cómo:**
+  - **que Chromium deje colgado un pedido pausado al apagarse la intercepción,** con un experimento directo: lo libera. El código de Chromium que lo hace (`InterceptionJob::Detach`) también arranca los pedidos que todavía se estaban preparando;
+  - **que se pierda en Playwright,** leyendo su código (versión 1.60): en todos los caminos el pedido se continúa;
+  - **que el optimizador de dependencias de Vite haya recompilado y recargado,** porque no dejó mensajes ni en la corrida fallida ni en la aprobada;
+  - **que un módulo abortado al dejar la agenda deje tomada la caché del navegador,** frenando la red para abortarlos a propósito: 0 fallas en 10.
+- **Causa:** la prueba dependía de interceptar pedidos durante el arranque de la página, y eso tiene dos efectos:
+  - mientras hay una ruta activa, Playwright desactiva la caché del navegador. La página vuelve a bajar de Internet la hoja de Google Fonts, que según el estándar demora el script de arranque hasta terminar de bajar;
+  - quitar la ruta mientras la página pide sus módulos dejó, con el servidor en frío, el módulo de entrada sin respuesta.
+
+  El mecanismo exacto de ese pedido sin respuesta **no quedó identificado**: ocurrió una vez en 37 arranques y no se repitió en los 34 siguientes, cinco de ellos con el registro completo del protocolo entre Playwright y Chromium.
+- **Corrección** (commit siguiente a `a5db8462`): la prueba ya no intercepta pedidos.
+  - Lee el HTML del servidor con el transporte del navegador (`browserRequest`) y lo analiza con `DOMParser`, que no corre sus scripts. Exige exactamente un botón «+ Registrar consulta» y que esté deshabilitado. Después navega normalmente y exige el botón habilitado.
+  - **La comprobación detecta el defecto que protege:** con el botón habilitado a propósito en el servidor, la lectura devolvió `[false]`, y la prueba falla. Se restauró el archivo.
+  - Tipos de las pruebas de navegador: sin errores.
+  - Regla nueva en `docs/architecture/verificacion.md`, sección de sesiones en las pruebas de navegador.
+- **Punto exacto:** volver a correr sobre la instantánea nueva la verificación completa, el paquete y el navegador sobre el paquete. Con todo aprobado, pedirle a Juan «publicalo».
