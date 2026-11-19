@@ -1,6 +1,6 @@
 # Auditoría final punto por punto
 
-> **Antecedente de octubre de 2026.** La auditoría vigente es la auditoría final de noviembre, cuya [fase 1](../plans/auditoria-final-noviembre-fase-1.md) se planificó el 19 de noviembre.
+> **Antecedente de octubre de 2026.** La auditoría vigente es la auditoría final de noviembre, cuya [fase 1](../plans/auditoria-final-noviembre-fase-1.md) se cerró el 19 de noviembre de 2026 con veredicto **Listo con condiciones** ([informe final](../plans/registro-auditoria-final-noviembre-fase-1.md#informe-final)).
 
 ## Actualización de continuidad — 31 de octubre
 

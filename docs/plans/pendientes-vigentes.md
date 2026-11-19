@@ -6,23 +6,24 @@
 
 ## 1. Lo que sigue para la entrega a Natalia
 
-**Auditoría de la entrega:** el plan de la [fase 1 de la auditoría final de noviembre](auditoria-final-noviembre-fase-1.md) está escrito desde el 19 de noviembre y se ejecuta cuando Juan lo ordene. Lo que necesite datos, conexiones o decisiones queda para la fase 2 (sección 10 de ese plan).
+**Auditoría de la entrega (fase 1 cerrada el 19 de noviembre de 2026 — veredicto `Listo con condiciones`):** se completaron de punta a punta los bloques `B0` a `B11` de la [fase 1 de la auditoría final de noviembre](auditoria-final-noviembre-fase-1.md), sin modificar la aplicación ni la configuración real de Natalia (`0` críticos, `1` alto `AF1-001`, `6` medios, `13` bajos y `6` pendientes externos `AF1-P01`–`AF1-P06`). Detalle completo, correcciones propuestas, decisiones para Juan y secuencia de fase 2 en el [informe final](registro-auditoria-final-noviembre-fase-1.md#informe-final).
 
-1. **Cargar los datos que faltan** (punto 2), empezando por la dirección del consultorio. Cada uno se carga con el mismo cuidado: ensayo, aplicación y comprobación como paciente.
-2. **Revisar con Natalia** las observaciones de las pruebas del 1 de noviembre:
-   - las indicaciones de documentación también se muestran en la consulta online y hablan de «traer» la orden;
+1. **Resolver y decidir los hallazgos de la auditoría (`AF1-001` a `AF1-020`):** en especial `AF1-001` (`allow_same_day_booking: false` ignorado hoy en `calculateAvailabilitySlots` y ausente en UI), `AF1-002` (correo obligatorio en reserva mientras falta remitente verificado), `AF1-003` (preaviso de 24 h en plan anual pagado aparte), `AF1-004` (`<title>` SSR en enlace compartido), `AF1-010` (`/api/public/contacto` vs `/catalogo`), `AF1-014` (grilla de 15 min al crear bloques horarios en UI) y `AF1-018` (tarjeta de indicaciones por encima de «Tu turno quedó reservado» en móvil).
+2. **Completar los pendientes externos de fase 2 (`AF1-P01` a `AF1-P06`):** panel de Supabase Auth (`AF1-P01`), ensayo completo con clave privada de Drive (`AF1-P02`), `SPF`/`DMARC` de `cita-suite.com.ar` (`AF1-P03`), alineación comercial de 4 tarjetas web vs 2 prestaciones con Natalia (`AF1-P04`), lectura visual de `citasuite@gmail.com` (`AF1-P05`) y alta/verificación del remitente de Natalia (`AF1-P06`: `turnos@natalia-frutos.cita-suite.com.ar` en Zoho + Cloudflare + pruebas reales).
+3. **Revisar y confirmar con Natalia** los puntos observados el 1 y 19 de noviembre:
+   - las indicaciones de documentación también se muestran en la consulta online (`video`) y falta tilde en «Médica» (`AF1-005`);
+   - sus cambios propios del 4 de noviembre (nombre `Dra Natalia Frutos`, horizonte 90 días, anticipación mínima 60 min, bloqueo 20–23 nov y 1 paciente/turno virtual residual sin prefijo `PRUEBA`, `AF1-006`);
    - el paso «¿Con quién?» ofrece «Equipo de profesionales» aunque haya una sola profesional; es un comportamiento general de la app, y puede mejorarse si molesta.
-3. **Pruebas finales antes de la entrega,** con los datos completos y su remitente de correo configurado (sección 3, punto 2). Se hacen como el 1 de noviembre: reservas marcadas «PRUEBA Cita Suite…» con `reservar-prueba.mjs`, y limpieza comprobada contra una foto previa con `limpiar-pruebas.mjs`, adaptando sus identificadores.
-4. **Contarle a Natalia** que su cuenta ya tiene la agenda cargada. Si edita los datos del consultorio antes de cargar la dirección, la app se la va a pedir.
+4. **Pruebas finales antes de la entrega,** con los datos completos, los parches de fase 2 y su remitente de correo configurado (`AF1-P06`), igual que el 1 de noviembre: reservas marcadas con limpieza comprobada contra foto previa.
 
-## 2. Datos que faltan de Natalia (se cargan cuando lleguen; no se inventan)
+## 2. Datos y decisiones de Natalia (relevados y actualizados el 19 de noviembre)
 
-Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5, y plan 12.16.
+Fuente inicial: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5, y plan 12.16. **Nota de auditoría (`AF1-006`, 19 de noviembre):** la cuenta de Natalia ingresó el **4 de noviembre** (`11:44–12:33 UTC`) y editó varios puntos; los antecedentes originales de octubre se conservan abajo indicando su estado real actual.
 
-1. **Dirección del consultorio.** Es lo más importante antes de la entrega: el comprobante de un turno presencial la muestra, y la app la exige para guardar los datos del consultorio mientras la reserva pública está encendida. Si Natalia edita sus datos antes de cargarla, la app se la va a pedir.
+1. **Dirección y teléfono del consultorio:** *(Antecedente de octubre: faltaba la dirección).* **Actualizado (`AF1-006`):** el 4 de noviembre Natalia cargó teléfono, dirección física, instrucciones de dirección y enlace de mapa (`public_contact_enabled` sigue `false` y `whatsapp_contact_enabled` `true`). Falta decidir si habilita `public_contact_enabled` (`AF1-010`) y confirmar el nombre visible `Dra Natalia Frutos` (sin punto).
 2. **Cómo es la consulta online del miércoles a las 16:30** (plataforma o enlace). Hoy el texto es provisorio: «Antes del turno, el consultorio te va a indicar cómo conectarte a la consulta online.» Hay que confirmarlo o reemplazarlo.
 3. **Modalidad de lunes, martes y jueves.** Hoy esos días se ofrecen sólo presenciales (provisorio aprobado por Juan).
-4. **Honorarios vigentes** (proyección de noviembre a marzo) y cómo informarlos (sección 4, puntos 1 y 3). Hoy no se publica ningún precio: los de octubre ya no rigen.
+4. **Honorarios vigentes** (proyección de noviembre a marzo) y cómo informarlos (`AF1-P04`): la web `natalia-frutos.vercel.app` muestra 4 consultas editoriales con honorarios de referencia (`$32.000 ARS`), mientras el turnero ofrece 2 prestaciones (`Primera consulta` y `Consulta de seguimiento`) sin precio publicado. Hay que confirmarlo con Natalia.
 5. **Seña:**
    - alias, CBU y titular;
    - si es la misma para las dos prestaciones y si se actualiza (pregunta 2);
@@ -30,13 +31,13 @@ Fuente: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5,
    - las condiciones de cancelación y reprogramación (pregunta 8).
 
    La seña sigue apagada: interruptor general apagado y ninguna política cargada.
-6. **Token:** confirmar que IAPOS y las de orden impresa, salvo OSPAC, no lo requieren (pregunta 4). Hoy hay una ayuda fija bajo la pregunta de obra social; mostrarla sólo al elegir esas obras sociales necesita una función nueva (sección 4, punto 2).
-7. **Equipo:** el correo y el rol de Aye. Los tipos de teléfono ya no son requisito de D: el aviso al celular fue reemplazado por avisos internos (plan 12.23). Si Aye se agrega como profesional, la app crea las prestaciones genéricas «Consulta» y «Otro servicio» de 30 minutos: hay que ocultarlas o borrarlas para no romper la grilla de 60.
-8. **Web:**
-   - fotos, presentación y datos de contacto (pregunta 7);
-   - revisar con Natalia que la web presenta cuatro tipos de consulta (entre ellas fitoterapia y medicina del estrés), mientras el turnero ofrece las dos que ella pidió;
+6. **Token:** confirmar que IAPOS y las de orden impresa, salvo OSPAC, no lo requieren (pregunta 4). Hoy hay una ayuda fija bajo la pregunta de obra social (la pantalla «Preguntas al paciente» todavía no permite ver ni editar ese texto `help`, `AF1-015`).
+7. **Equipo:** el correo y el rol de Aye. Los tipos de teléfono ya no son requisito de D: el aviso al celular fue reemplazado por avisos internos (plan 12.23). Si Aye se agrega como profesional, la app crea las prestaciones genéricas «Consulta» y «Otro servicio» de 30 minutos (`AF1-012`), y las grillas creadas por UI quedan en 15 min si no se ajusta el paso (`AF1-014`).
+8. **Web (`natalia-frutos.vercel.app`):**
+   - fotos, presentación y datos de contacto (pregunta 7) y contraste `4.01:1` en dos `.mini-tag` (`AF1-017`);
+   - revisar con Natalia las 4 tarjetas editoriales frente a las 2 prestaciones reales del turnero (`AF1-P04`);
    - blog y talleres siguen fuera del alcance.
-9. **Anticipación de las reservas:** hoy rigen los valores por omisión (hasta 60 días, sin reservas para el mismo día y sin anticipación mínima). Hay que confirmarlos con ella.
+9. **Anticipación de las reservas:** *(Antecedente de octubre: regían 60 días y 0 min).* **Actualizado (`AF1-006`):** el 4 de noviembre Natalia subió el horizonte a **90 días** (`max_booking_days_ahead = 90`) y la anticipación mínima a **60 minutos** (`min_booking_notice_minutes = 60`), cargó un bloqueo del 20 al 23 de noviembre y quedó 1 paciente/turno `video` del 4-nov sin prefijo `PRUEBA`. Además `allow_same_day_booking: false` hoy **no se aplica** (`AF1-001`): confirmar todas estas reglas con ella y con Juan.
 10. **Su dominio propio:** cuando lo compre, se carga en `PRODUCTION_NATALIA_SITE_URL` (`scripts/lib/production-deploy.mjs`), se agrega como origen de su integración y como dominio en Vercel, se redirige la dirección provisoria y se publica. Desde ahí la web se indexa, con dirección canónica en cada página y mapa del sitio. Hasta entonces, cada página pide no ser indexada (decisión propia 12 del registro).
 
 ## 3. Etapas D y E: alcance actual

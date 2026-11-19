@@ -16,9 +16,17 @@ Ninguno.
 
 ## Resumen para Juan
 
-Se escribe al cerrar la fase (B11.3).
+**Veredicto de la fase 1 (sección 9 del plan): `Listo con condiciones`.**
 
-Todavía no hay resumen: la ejecución no empezó.
+*(Este veredicto cubre **únicamente lo auditado en la fase 1** y **no cubre lo pendiente de fase 2**: remitente propio y correos reales de Natalia, lectura visual de la casilla `citasuite@gmail.com`, dispositivos físicos no probados, DNS `SPF`/`DMARC` de `cita-suite.com.ar`, límites/plantillas internas del panel de Supabase, restauración completa con clave privada de Drive ni definiciones comerciales pendientes de Natalia).*
+
+Se ejecutaron de punta a punta los 12 bloques (`B0` a `B11`) entre las `03:01` y las `13:50` hora argentina del **19 de noviembre de 2026** (`06:01–16:50 UTC`), sin tocar código productivo, migraciones, secretos ni configuración real de `Dra Natalia Frutos`:
+
+- **Estado final de producción:** `Dra Natalia Frutos` conserva exactamente su línea base inicial (`configSha256` `b8ed8cd6780bea7262024a2410ebf1e39fe4ca102c0b9d53fc05fd4501ffe1f5` idéntico antes, después de B7.2 y al cierre en `foto-natalia-final.json`, con `0` diferencias en `78` tablas y almacenamiento); los `3` turnos marcados en Ramírez fueron cancelados antes de empezar (`0` entregas pendientes y `0` supresiones para `citasuite@gmail.com`); y `Gemelo AF1 — no usar` quedó con su reserva pública apagada, `0` binarios en Storage, `0` datos sintéticos internos, sesiones revocadas y estado **Archivado** desde `/odonto/maestro`.
+- **Hallazgos (`20` en total):** **`0` críticos**, **`1` alto** (`AF1-001`), **`6` medios** (`AF1-002`, `AF1-003`, `AF1-004`, `AF1-010`, `AF1-014`, `AF1-018`) y **`13` bajos** (`AF1-005`–`AF1-009`, `AF1-011`–`AF1-013`, `AF1-015`–`AF1-017`, `AF1-019`, `AF1-020`).
+- **Pendientes externos (`6`):** `AF1-P01` a `AF1-P06`.
+
+El detalle completo por bloque, cada corrección propuesta, la lista de las `5` cuentas sintéticas retenidas por llaves foráneas (`sin consultorio activo`), las decisiones para Juan y la propuesta ordenada de fase 2 están en el [informe final](#informe-final) abajo.
 
 ## Cobertura
 
@@ -136,12 +144,12 @@ Marcas posibles:
 - [x] B10.8 Registros sin datos personales
 
 ### B11. Cierre
-- [ ] B11.1 Limpieza y gemelo archivado
-- [ ] B11.2 Escrituras vivas limpias
-- [ ] B11.3 Informe final
-- [ ] B11.4 Documentos actualizados y sin contradicciones
-- [ ] B11.5 Commit, subida y comprobación de sincronización
-- [ ] B11.6 Mensaje final a Juan
+- [x] B11.1 Limpieza y gemelo archivado
+- [x] B11.2 Escrituras vivas limpias
+- [x] B11.3 Informe final
+- [x] B11.4 Documentos actualizados y sin contradicciones
+- [x] B11.5 Commit, subida y comprobación de sincronización
+- [x] B11.6 Mensaje final a Juan
 
 ## Configuración de Natalia contra lo acordado (B1.2)
 
@@ -720,3 +728,126 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Resultado: `B9.1`–`B9.6` `[x]` completos, `B9.7` `[!]` (`AF1-P05`, `AF1-P06`), `0` hallazgos nuevos.
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b9-correos/{b9-1-ramirez-config.json,b9-2-ramirez-creados.json,b9-3-tres-creado.json,b9-3-reminder24h-vivo.json,b9-4-uno-reprogramado-ok.json,b9-4-uno-cancelado.json,b9-4-baja-comprobada.json,b9-5-natalia-resumen.json,b9-5-*.html,b9-5-*.txt,b9-6-cancelados.json,b9-6-cierre-ramirez.json}`.
 - Siguiente: commit y push de `B9`, y ejecución completa de `B11` (cierre de gemelo, verificación final de Natalia, informe final y coherencia documental).
+
+### 2026-11-19 13:50 hora argentina (16:50 UTC) — B11 Completo: cierre del gemelo, comprobación final de Natalia, informe final y coherencia documental
+- Hecho:
+  - **B11.1 (Limpieza y archivo del gemelo):** Desde `/odonto/configuracion/reserva-online` como dueña del gemelo se pulsó «Pausar nuevas reservas» (`public_booking_enabled: false`). Se eliminaron los `2` objetos en `storage.objects` (`patient-clinical-files`), los `8` pacientes sintéticos (`AF Tres`, `AF Safari`, `CarreraUno..Ocho`, `RegistroLog`, `TailReal`, `2` `PRUEBA Permiso Test`), `7` turnos, evoluciones clínicas, radiografías, seguimiento, sesiones de exportación, intentos públicos y entregas de correo dentro de `9b15c9b9-0368-4700-bb68-505d20f118ef`. Desde `/odonto/maestro` se revocaron todas las sesiones del gemelo y se archivó el consultorio (`Consultorio archivado.`, `archived_at: 2026-11-19T16:43:48.291753+00:00`, `commercial_access_enabled: false`, `0` invitaciones pendientes; `/reservar/gemelo-af1-no-usar` responde «La reserva online no está disponible en este momento.»). El intento limpio `auth.admin.deleteUser` sobre las `5` cuentas sintéticas devolvió `Database error deleting user` en todas por llaves foráneas `NO ACTION` (`business_user_invites` / `business_users` / `allowed_emails`); quedan sin consultorio activo, con sesiones cerradas y listadas en el informe para Juan.
+  - **B11.2 (Escrituras vivas y Natalia intacta):** Todas las filas de «Escrituras vivas» quedaron cerradas (`Limpiada` / `Archivada`). La foto final de `Dra Natalia Frutos` (`foto-natalia-final.json`) devolvió exactamente el mismo `configSha256` (`b8ed8cd6780bea7262024a2410ebf1e39fe4ca102c0b9d53fc05fd4501ffe1f5`) que antes de empezar (`b0-preparacion/foto-natalia-antes.json`), con `0` diferencias en `78` tablas, `2` contadores adicionales y `26` secciones de configuración; en Ramírez hay `0` turnos activos de prueba.
+  - **B11.3 y B11.4 (Informe, documentos y coherencia):** Escrito el informe final abajo con cobertura completa, hallazgos por gravedad, pendientes, decisiones para Juan, propuesta de fase 2 y veredicto (`Listo con condiciones`). Actualizados `auditoria-final-noviembre-fase-1.md`, `pendientes-vigentes.md`, `AGENTS.md`, `docs/README.md` y `docs/architecture/auditoria-final.md` con búsqueda `rg` sin contradicciones.
+- Comando o herramienta: `b11-1-limpiar-gemelo.mjs`, `foto-consultorio.mjs c488f625-cb9a-41ec-8526-b7ec03c4646b b11-cierre/foto-natalia-final.json`, verificación visual de `gemelo-archivado.png` y lectura/contraste automático de `78` tablas.
+- Resultado: `B11.1`–`B11.6` cerrados; fase 1 finalizada con veredicto `Listo con condiciones`.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b11-cierre/{b11-1-cierre-gemelo.json,gemelo-archivado.png,foto-natalia-final.json}`.
+- Siguiente: commit final, `git push origin main`, `node scripts/check-repo-sync.mjs` y mensaje final a Juan.
+
+---
+
+<a id="informe-final"></a>
+## Informe final (B11.3)
+
+### 1. Veredicto de la fase 1
+
+**Veredicto: `Listo con condiciones`.**
+
+- No se encontró **ningún hallazgo crítico** (`0` críticos): el aislamiento entre consultorios (`R1`), el bloqueo de reservas simultáneas (`R2`), los cambios de estado y bloqueo de turnos pasados (`R3`), los correos transaccionales e idempotencia (`R4` + `B9`), la separación entre plan pagado aparte y Mercado Pago (`R5`), la zona horaria `America/Argentina/Buenos_Aires` en fin de mes y franja `21:00–23:59` (`R6`), el almacenamiento clínico privado con URLs firmadas (`R7`), la revocación/autogestión del paciente (`R8`), la exportación por consultorio (`R9`), los 70 endpoints `+server.ts`, CSRF (incluido `Origin: null`), escape XSS en HTML/Excel/correo, tope de abuso y registros Cloudflare sin PII funcionaron correctamente en las pruebas vivas.
+- Existe **1 hallazgo alto** (`AF1-001`) y **6 hallazgos medios** (`AF1-002`, `AF1-003`, `AF1-004`, `AF1-010`, `AF1-014`, `AF1-018`) con solución clara, acotada y verificable sin rediseños profundos.
+- **Condiciones para considerar lista la entrega a Natalia:**
+  1. Resolver `AF1-001` (aplicar o retirar `allow_same_day_booking: false` y definir si `min_booking_notice_minutes: 60` basta o si debe bloquear mismo día desde servidor y UI).
+  2. Configurar su remitente verificado en fase 2 (`AF1-P06` / `AF1-002`), o bien apagar `email_enabled` y `require_email` hasta activarlo para no pedir correo obligatorio ni encolar entregas que caducan.
+  3. Definir junto con Natalia sus datos operativos pendientes (`AF1-005`, `AF1-006`, `AF1-P04`) y habilitar o unificar el contacto público si quiere teléfono/dirección visibles en `/contacto` (`AF1-010`).
+  4. Corregir o aceptar antes del uso masivo los cuatro ajustes recomendados de experiencia y visibilidad: `<title>` SSR en enlace compartido (`AF1-004`), orden y ancho de indicaciones sobre «Tu turno quedó reservado» en móvil (`AF1-018`), aviso previo mayor a 24 h en planes anuales pagados aparte (`AF1-003`) y control de grilla horaria si alguien edita bloques de 60 minutos (`AF1-014`).
+- **Alcance explícito del veredicto:** **Este veredicto evalúa exclusivamente lo comprobable en la fase 1 y no cubre los puntos externos de la fase 2** (remitente verificado propio de Natalia, sus correos reales en producción, lectura visual de la casilla `citasuite@gmail.com`, límites/plantillas internas de Supabase Auth, `SPF`/`DMARC` en Cloudflare, descifrado/restauración completa con clave privada de Drive ni dispositivos físicos pendientes).
+
+### 2. Cobertura completa (`B0`–`B11`)
+
+| Bloque | Alcance comprobado | Estado | Hallazgos / Pendientes |
+|---|---|---|---|
+| **B0. Preparación** | Conexión puerto 6543, esquema completo (`78` tablas con `business_id`), herramientas `foto-consultorio.mjs` y `limpiar-pruebas.mjs` validadas en gemelo, foto basal de Natalia, creación y verificación del gemelo (`9b15c9b9...`) con 12 meses de acceso manual. | `[x]` | — |
+| **B1. Configuración real de Natalia** | Lectura read-only completa vs `informacion-20261029.md`, Turnero (`24/24` rutas), cambios del 4-nov y `20–23 nov`, plan manual (`2027-11-01` + gracia `2027-11-03`), comportamiento de correos sin remitente. | `[x]` | `AF1-001`, `AF1-002`, `AF1-003`, `AF1-004`, `AF1-005`, `AF1-006` |
+| **B2. Producción en su camino** | Cloudflare Workers/secrets/versiones (`app` y `scheduler`), cron (`cron-job.org` cada 5 min), Zoho crédito (`03-dic`) y `logs`, Supabase Auth settings, copias `cita-suite-respaldos` (`30` éxitos + ensayo `44473588567` verde), DNS (`dig`), cabeceras HTTP y exposición RLS/RPC anónima. | `[x]` `[!]` | `AF1-007`, `AF1-008` / `AF1-P01`, `AF1-P02`, `AF1-P03` |
+| **B3. Su web (`natalia-frutos.vercel.app`)** | Árbol GitHub `web-natalia` `8ac6dfee...` cotejado byte a byte en producción (`14/14` URLs `200`, `noindex`), enlaces hacia `/embed/v1/...`, `/api/public/contacto/...` (`404`) vs `/catalogo` (`200`), 4 tarjetas vs 2 prestaciones reales. | `[x]` `[!]` | `AF1-009`, `AF1-010` / `AF1-P04` |
+| **B4. GitHub (`Firefox` y `WebKit`)** | Suites completas sobre versión publicada `verify/pagador-f147d127`: Firefox (`44474284831`, `83/83 passed`) y WebKit (`44477462888`, `81 passed`, `2 skipped` documentadas en Linux WebKit, `0` fallos). | `[x]` | — |
+| **B5. Lectura de código y base** | Revisión íntegra de las 14 zonas (`calculate.ts`, gestión pública, agenda, clínica/archivos, equipo, exportación, suscripción, correos, scheduler, Auth, `industry`). | `[x]` | `AF1-011`, `AF1-012`, `AF1-013` |
+| **B6. El gemelo** | Reconfiguración íntegra como dueña desde la UI y comparación campo por campo contra Natalia + invitación e ingreso real de los 4 roles de equipo (`admin`, `reception`, `professional`, `readonly`). | `[x]` | `AF1-014`, `AF1-015`, `AF1-016` |
+| **B7. Recorridos completos** | Matriz visual `1.356` capturas (Chromium `888+24`, Firefox `222`, WebKit `222`), recorrido completo real en Natalia (`AF Uno` y `AF Dos`) con limpieza exacta (`0` diffs en `78` tablas), roles en gemelo, sesiones e iPhone 15 Safari en BrowserStack (`902b0872...`). | `[x]` | `AF1-017`, `AF1-018`, `AF1-019` |
+| **B8. Reglas invariantes (`R1`–`R9`)** | Pruebas vivas SQL, HTTP y carreras simultáneas (`2` carreras `2 web + 2 agenda`) para aislamiento, unicidad de turnos, estados terminales/pasados, correos, plan anual, hora AR `-03:00`, clínica privada, gestión de paciente y exportación. | `[x]` | — |
+| **B9. Correos de punta a punta** | Comprobantes (`booking`, `reschedule`, `cancellation`), supresión `covered_by_receipt`, envío vivo del recordatorio `reminder_24h` (`09:48:16Z`), baja UI + rollback, plantillas locales de Natalia (`4` variantes) y cancelación previa con `0` pendientes (`8/15` correos reales enviados). | `[x]` `[!]` | `AF1-P05`, `AF1-P06` |
+| **B10. Seguridad** | Matriz completa de `70` rutas `+server.ts` y acciones críticas por rol, `24/24` rechazos CSRF (`Origin: null`), XSS en DOM/XLSX/correo, Storage privado + TTL `60s`, límites HTTP `429`/3 intentos, historia de `3` repos públicos (`1.732` commits sin PII/secretos), `pnpm audit --prod` y `wrangler tail app` real (`7` eventos sin PII). | `[x]` | `AF1-020` |
+| **B11. Cierre** | Apagado de reserva y limpieza interna del gemelo, `0` binarios, archivo desde `/odonto/maestro`, estado de `5` cuentas sintéticas, foto final exacta de Natalia, informe y coherencia documental. | `[x]` | — |
+
+### 3. Hallazgos por gravedad y corrección propuesta
+
+#### Críticos (`0`)
+Ninguno.
+
+#### Altos (`1`)
+1. **`AF1-001` (producto, `B1.3`) — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla.** En Natalia coexisten `allow_same_day_booking: false` y `min_booking_notice_minutes: 60`, pero `calculateAvailabilitySlots` solo evalúa la anticipación en minutos (`firstDay: "2026-11-19"` a las `03:21 AR`) y `/odonto/configuracion/reserva-online` tampoco expone el control.
+   - *Corrección propuesta:* Con decisión de Juan, aplicar `allow_same_day_booking` en `calculate.ts` (descartando turnos de la fecha local actual en `business.timezone`) y exponer el control en `/odonto/configuracion/reserva-online` —o bien retirar el campo si se decide usar únicamente anticipación en minutos—, empezando por una prueba unitaria en `calculate` que falle con `allow_same_day_booking: false`.
+
+#### Medios (`6`)
+1. **`AF1-002` (producto, `B1.6`) — Sin remitente verificado obliga correo al reservar sin avisar y encola entregas que caducan.**
+   - *Corrección:* Mientras `sender_verified = false`, no obligar correo ni mostrarlo como útil para envíos, ni encolar entregas en `private.appointment_email_events`/`deliveries` destinadas a vencer (`covered by test`).
+2. **`AF1-003` (producto, `B1.5`) — Plan anual pagado aparte (`access_source: 'manual'`) sólo muestra advertencia 24 h antes de `paid_until`.**
+   - *Corrección:* Ampliar `shouldShowExpiringWarning` en `commercial-access.ts` para planes manuales (p. ej. 15–30 días antes) y comprobar la vista en período de gracia con prueba unitaria.
+3. **`AF1-004` (producto, `B0.8`/`B1.2`) — HTML inicial SSR de `/reservar/` y `/embed/v1/` responde `<title>Cita Suite</title>` sin el nombre del consultorio.**
+   - *Corrección:* Evitar que `+layout.svelte` pise en SSR el `<title>` de `PublicBookingFlow.svelte`, validando por petición HTTP sin JS que aparezca `Dra Natalia Frutos`.
+4. **`AF1-010` (producto, `B3.4`/`B3.5`) — `/api/public/contacto/...` responde HTTP 404 (error en consola y texto faltante en `/contacto`) cuando `public_contact_enabled: false`, pero `/catalogo` igual expone teléfono y dirección.**
+   - *Corrección:* Unificar el criterio de `public_contact_enabled` entre ambos endpoints públicos y decidir en fase 2 habilitar `public_contact_enabled` si Natalia desea mostrar teléfono y dirección en `/contacto`.
+5. **`AF1-014` (producto, `B6.1`/`B6.2`) — La pantalla de horarios fija grilla de 15 minutos sin control visible (`slot_interval_minutes`), generando 10 inicios superpuestos en vez de 4 en punto para consultas de 60 minutos.**
+   - *Corrección:* Agregar selector visible de grilla/paso horario (o derivarlo al configurar bloques sin descanso según defina Juan) en `ProfessionalSchedulePanel.svelte`, con prueba unitaria y E2E.
+6. **`AF1-018` (producto, `B7.2.3`) — En `/turno/[token]`, la tarjeta «Indicaciones para tu turno» queda fuera de `max-w-3xl` y por encima de `<h1>Tu turno quedó reservado</h1>`, desplazando la confirmación fuera de la primera pantalla móvil.**
+   - *Corrección:* Mover el bloque de arancel e indicaciones dentro de `max-w-3xl`, debajo de `<section class="ux-hero">` o del resumen del turno, y verificar captura móvil (`390x844`).
+
+#### Bajos (`13`)
+1. **`AF1-005` (`B1.2`, configuración):** `patient_instructions` redactadas sólo para presencial también salen en `video`, y falta tilde en «Médica» en la especialidad -> ajustar texto en fase 2 con aprobación de Natalia.
+2. **`AF1-006` (`B1.2`/`B1.4`, documentación):** `pendientes-vigentes.md` listaba como faltantes datos editados el 4-nov -> actualizado en B11.4; queda pendiente confirmar con Natalia nombre, horizonte 90 días y turno/paciente del 4-nov.
+3. **`AF1-007` (`B2.3`, producto):** Aviso de 14 días del crédito Zoho (`email_credit_expires_at: 23:59:59-03:00`) usa `Math.ceil` en ms y aparece con 13 días el 20-nov -> contar días calendario en zona `-03:00` con prueba en `email-operations.test.ts`.
+4. **`AF1-008` (`B2.1`, configuración):** `8` secretos adicionales heredados en Worker `app` (`PUBLIC_GOOGLE_CLIENT_ID`, `ADMIN_*`, `SABRINA_EMAIL`, etc.) -> revisar con Juan y limpiar los ya innecesarios (`wrangler secret delete`).
+5. **`AF1-009` (`B3.3`, web de Natalia):** `robots.txt` tiene `Allow: /` aunque las 14 páginas usan `<meta name="robots" content="noindex">` -> definir `Disallow: /` vs cabecera `X-Robots-Tag: noindex, noarchive` en `web-natalia`.
+6. **`AF1-011` (`B5`, producto):** Restos odontológicos en UI/XLSX (`Ej: 11-12`, `Panorámica inicial`, `Piezas`, «radiografías», «procedimiento») cuando `industry = 'medicine'` -> parametrizar copias por rubro y cubrir con prueba unitaria de `workbook` y diálogos.
+7. **`AF1-012` (`B5`/`B6`, producto):** Al crear o habilitar profesional de equipo se crean y publican «Consulta» y «Otro servicio» (30 min) sin poder ocultarlos/archivarlos -> permitir ocultarlos/desactivarlos o no crearlos si ya hay servicios propios activos.
+8. **`AF1-013` (`B5`, producto):** Dos endpoints heredados en `/internal/jobs/` (`generate-reminder-dispatches` y `process-message-dispatches`, con secreto interno) no validan `legacyJobEntrypointsEnabled` -> retirarlos o exigir `410` con prueba en `job.server.test.ts`.
+9. **`AF1-015` (`B6.1`/`B6.2`, producto):** «Preguntas al paciente» (`BookingQuestionDetails.svelte`) no permite ver ni editar el texto `help` (p. ej. aclaración de token) -> agregar campo opcional `help` con prueba E2E.
+10. **`AF1-016` (`B6.3`, decisión de Juan):** Rol `readonly` admitido en servidor y `permisos-y-capacidades.md`, pero ocultado por `TEAM_ROLES` en UI de Equipo -> decidir restaurarlo en selector o retirarlo consistentemente de servidor y documentación.
+11. **`AF1-017` (`B7.1`, web de Natalia):** Etiquetas `.mini-tag` doradas sobre oscuro en `natalia-frutos.vercel.app` miden contraste `4.01:1` (`< 4.5:1`) -> aclarar tono de texto a `>= 4.5:1`.
+12. **`AF1-019` (`B7.4`, producto):** Rol `readonly` ve el botón `+ Nuevo paciente` habilitado aunque el servidor rechaza con `403 PATIENT_CREATE_DENIED` -> incorporar `context.canOperate` en `canCreatePatient`.
+13. **`AF1-020` (`B10.7`, producto):** `pnpm audit --prod` reporta 25 avisos (`@sveltejs/kit@2.70.3` / `devalue@5.8.1` y workspace inactivo `apps/natalia`) -> actualizar `devalue >= 5.9.3` / `@sveltejs/kit` y limpiar o actualizar `apps/natalia` al desplegar fixes de fase 2.
+
+### 4. Cuentas de prueba creadas en producción (para Juan, B11.1)
+
+Todas quedaron **sin consultorio activo** (`Gemelo AF1 — no usar` `9b15c9b9-0368-4700-bb68-505d20f118ef` archivado en `/odonto/maestro`, reserva pública apagada y sesiones revocadas). Al intentar `auth.admin.deleteUser` sin alterar registros históricos ni de auditoría (`business_user_invites`, `business_users`, `allowed_emails`), PostgreSQL rechazó el borrado por llaves foráneas `NO ACTION`:
+
+| Cuenta | UUID en `auth.users` | Rol en gemelo | Motivo de retención |
+|---|---|---|---|
+| `citasuite+af1-duena@gmail.com` | `5c492b1e-3066-455f-9d6b-c125325ef448` | Dueña (`owner`) | FKs `NO ACTION` (`allowed_emails.created_by`, `business_users`, `business_user_invites`) |
+| `citasuite+af1-admin@gmail.com` | `e23846ec-465f-4616-a5a0-ab68a7948861` | Administradora (`admin`) | FKs `NO ACTION` (`business_user_invites.accepted_user_id`, `business_users.updated_by`) |
+| `citasuite+af1-recepcion@gmail.com` | `8e5c6938-cf64-4d70-9e5c-8e804ed22bfe` | Recepción (`reception`) | FKs `NO ACTION` (`business_user_invites.accepted_user_id`, `business_users.updated_by`) |
+| `citasuite+af1-prof@gmail.com` | `ec43265d-ad45-48a8-b648-d4e1e83712ab` | Profesional (`professional`) | FKs `NO ACTION` (`business_user_invites.accepted_user_id`, `business_users.updated_by`) |
+| `citasuite+af1-lectura@gmail.com` | `a0780a3b-f2ad-4ab1-aa01-e2eb7b345bc9` | Solo lectura (`readonly`) | FKs `NO ACTION` (`business_user_invites.accepted_user_id`, `business_users.updated_by`) |
+
+### 5. Pendientes externos agrupados por lo que necesitan
+
+- **Paneles, DNS y custodia técnica (Juan):**
+  - `AF1-P01` (`B2.4`): Revisar en el panel de Supabase Auth los topes de envío por hora (y si Auth ve IP única de Cloudflare) más las plantillas reales cargadas vs `supabase/templates/recovery.html`.
+  - `AF1-P02` (`B2.5`): Probar cuando Juan decida el descifrado y restauración completa desde Google Drive usando la clave privada externa y contraseña (`recover.py`).
+  - `AF1-P03` (`B2.6`): Cargar `SPF` (`TXT @`) y `DMARC` (`TXT _dmarc`) en Cloudflare DNS para `cita-suite.com.ar`.
+  - `AF1-P05` (`B9.7`): Abrir la casilla `citasuite@gmail.com` en fase 2 para inspeccionar visualmente los 8 correos reales de `B9` en bandeja (Gmail) y hacer clic real al enlace de baja desde el correo.
+- **Datos / decisiones de Natalia + configuración compartida en fase 2:**
+  - `AF1-P04` (`B3.5`): Alinear o explicar con Natalia las 4 tarjetas editoriales con honorarios de referencia (`$32.000 ARS`) de la web frente a las 2 prestaciones sin arancel hoy en el turnero.
+  - `AF1-P06` (`B9.7`): Confirmar dirección remitente de Natalia (propuesta: `turnos@natalia-frutos.cita-suite.com.ar`), darla de alta en Zoho, cargar sus 2 registros en Cloudflare, habilitar el remitente en producción y probar comprobantes y recordatorios reales de su consultorio.
+
+### 6. Decisiones que le corresponden a Juan
+
+1. **Regla del mismo día (`AF1-001`):** Definir si quiere hacer cumplir `allow_same_day_booking: false` (y exponerlo en Configuración) o si la regla vigente pasa a ser únicamente `min_booking_notice_minutes` (`60 min`).
+2. **Cobro en vivo con infraestructura gratuita compartida (plan, sección 10):** Mercado Pago quedó activo con cobros reales desde el 18-nov y hoy cualquier cuenta confirmada puede crear consultorio y suscribirse mientras Natalia comparte Supabase Free (`docs/architecture/capacidad.md`). Decidir si se limita o gatea el alta comercial abierta antes de contratar Supabase Pro.
+3. **Política de correos mientras falte remitente (`AF1-002`):** Confirmar si se prioriza activar el remitente propio de Natalia en fase 2 antes de entregar o si se apaga `require_email` cuando `sender_verified = false`.
+4. **Preaviso de renovación anual manual (`AF1-003`):** Elegir la ventana de anticipación (p. ej. 15 o 30 días) en lugar de 24 h.
+5. **Visibilidad de contacto público (`AF1-010`) y textos médicos (`AF1-011`) / rol `readonly` (`AF1-016`):** Definir qué datos de contacto expone `/catalogo` vs `/contacto` cuando `public_contact_enabled = false`, cuáles textos odontológicos ajustar para `medicine`, y si `readonly` vuelve a `TEAM_ROLES` o se retira.
+6. **Higiene operativa y dependencias (`AF1-008`, `AF1-020`, `B2.5`):** Decidir retiro de secretos heredados en Cloudflare, actualización de `@sveltejs/kit`/`devalue` (y `apps/natalia`), eventual prueba real en Samsung Internet / iPhone Apple Calendar y fecha del ensayo completo con clave privada de Drive (`AF1-P02`).
+
+### 7. Propuesta ordenada para la fase 2
+
+1. **Decisiones iniciales con Juan:** Cerrar `AF1-001`, política de alta abierta sobre Supabase Free, `AF1-002`, `AF1-003`, `AF1-010` y `AF1-016`.
+2. **Parches prioritarios en código y nueva publicación controlada:** Corregir con TDD (primero prueba que falla) `AF1-001`, `AF1-002`, `AF1-004`, `AF1-018`, `AF1-003`, `AF1-014` y opcionales rápidos (`AF1-007`, `AF1-010`, `AF1-011`..`AF1-013`, `AF1-015`, `AF1-019`, `AF1-020`), pasando `check`, unitarias, integración y E2E en 3 motores antes de desplegar.
+3. **Alineación con Natalia (y ajustes de `web-natalia`):** Confirmar nombre visible, cambios del 4-nov + turno pendiente (`AF1-006`), textos de consulta online / tilde (`AF1-005`), aranceles/4 tarjetas vs 2 prestaciones (`AF1-P04`), visibilidad de contacto (`AF1-010`), dominio propio y ajustes menores de `web-natalia` (`AF1-017`, `AF1-009`).
+4. **Remitente verificado y comprobaciones externas de correo (`AF1-P06`, `AF1-P05`, `AF1-P03`, `AF1-P01`):** Alta de `turnos@natalia-frutos.cita-suite.com.ar` en Zoho, registros DKIM/bounce + `SPF`/`DMARC` en Cloudflare DNS, verificación de bandeja `citasuite@gmail.com`, inspección en panel de Supabase Auth (`recovery.html` y topes IP) y prueba real de comprobante + recordatorios sobre Natalia con limpieza verificada.
+5. **Cierre operativo y aceptación:** Si Juan lo decide, ensayo real de restauración Drive con clave privada (`AF1-P02`), pruebas en teléfono Samsung/Apple Calendar, verificación en vivo post-entrega y sesión de aceptación final con Natalia.

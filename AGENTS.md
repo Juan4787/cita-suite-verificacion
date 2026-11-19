@@ -1,16 +1,13 @@
 # Directivas del Proyecto y Restricciones de Entorno
 
-## Auditoría final de noviembre, fase 1 (plan del 19 de noviembre)
+## Auditoría final de noviembre, fase 1 (plan e informe del 19 de noviembre)
 
-- **Pedido de Juan:** auditar la entrega a Natalia. La fase 1 abarca todo lo que se puede auditar sin conexiones ni datos nuevos, y la ejecuta otro modelo. El plan, la forma de trabajar, las reglas contra la compactación y el punto de control (sección 0) están en el [plan de la fase 1](docs/plans/auditoria-final-noviembre-fase-1.md). La bitácora, los hallazgos, los pendientes y la cobertura, en su [registro](docs/plans/registro-auditoria-final-noviembre-fase-1.md).
-- **No se ejecuta sin una orden expresa de Juan en la conversación en curso.** El 19 de noviembre sólo se escribió el plan. Juan lo aclaró ese día: «te aviso que no te pedi que ejecutes, estamos planeando la auditoria».
-- **Durante la ejecución, autonomía real.** Juan: «no me pidas datos ni conectar nada, basicamente que no te detengas porque falta algo». Lo que falte queda como pendiente y se sigue con lo demás.
-- **Límites:**
-  - la app no se cambia ni se publica;
-  - en producción, sólo lecturas en transacciones de sólo lectura por el puerto 6543;
-  - y sólo tres tipos de escritura (plan, sección 5.4): el consultorio gemelo, las reservas marcadas en el consultorio de Natalia con foto previa y limpieza comprobada, y los turnos de prueba en Ramírez.
-- **Después de una compactación:** hacer la sección 5.1 del plan, empezando por su sección 0.
-- **Hechos del 19 de noviembre:** no hay pacientes reales. El consultorio de Natalia tiene que enviar comprobantes y recordatorios por correo; falta configurar su remitente, y eso es de la fase 2.
+- **Estado (19 de noviembre de 2026):** **fase 1 cerrada con veredicto `Listo con condiciones`** ([plan y punto de control](docs/plans/auditoria-final-noviembre-fase-1.md), [registro e informe final](docs/plans/registro-auditoria-final-noviembre-fase-1.md#informe-final)). Se encontraron **`0` críticos**, **`1` alto** (`AF1-001`), **`6` medios** y **`13` bajos**, más **`6` pendientes externos** (`AF1-P01` a `AF1-P06`). `Dra Natalia Frutos` quedó bit a bit intacta (`0` diffs en `78` tablas), Ramírez con `0` envíos pendientes y el gemelo archivado desde `/odonto/maestro`. Lo que sigue (decisiones, parches y remitente real) corresponde a la **fase 2** (plan, sección 10; listado actualizado en [pendientes vigentes](docs/plans/pendientes-vigentes.md)).
+- **Reglas bajo las que se ejecutó la fase 1 (marco de referencia):**
+  - no se cambia ni publica la app durante la fase 1;
+  - en producción, lecturas en transacciones de sólo lectura por el puerto `6543` y únicamente las escrituras autorizadas en la sección 5.4 (gemelo archivado al cierre, reservas marcadas de Natalia comprobadas con foto previa/final y turnos cancelados de Ramírez).
+- **Después de una compactación (si se abre fase 2 o mantenimiento):** verificar `node scripts/check-repo-sync.mjs` y consultar [pendientes vigentes](docs/plans/pendientes-vigentes.md) junto con el [informe final de fase 1](docs/plans/registro-auditoria-final-noviembre-fase-1.md#informe-final).
+- **Hechos confirmados al cierre de la fase 1 (19 de noviembre):** `Dra Natalia Frutos` tiene teléfono, dirección, mapa, 90 días, 60 min de anticipación (editados por su cuenta el 4-nov), sigue sin remitente verificado (`sender_verified = false`, `email_sender_ready = false` — va en fase 2) y conserva un turno/paciente residual del 4-nov a confirmar con ella.
 
 ## Encargo de avisos, correo y calendarios (5 de noviembre, noche): cumplido
 

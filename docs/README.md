@@ -1,6 +1,6 @@
 # Documentación de Cita Suite
 
-**Auditoría final de noviembre, fase 1:** [plan y punto de control](plans/auditoria-final-noviembre-fase-1.md) y [registro](plans/registro-auditoria-final-noviembre-fase-1.md). El plan se escribió el 19 de noviembre; lo ejecuta otro modelo cuando Juan lo ordene.
+**Auditoría final de noviembre, fase 1 (cerrada el 19 de noviembre — veredicto: `Listo con condiciones`):** [plan y punto de control](plans/auditoria-final-noviembre-fase-1.md) y [registro e informe final](plans/registro-auditoria-final-noviembre-fase-1.md#informe-final). Lo pendiente de conexiones, datos, decisiones y correcciones pasa a fase 2 ([pendientes vigentes](plans/pendientes-vigentes.md)).
 
 **Todo lo que queda pendiente está en una sola lista:** [pendientes vigentes](plans/pendientes-vigentes.md). Los datos faltantes de Natalia conservan su tratamiento separado. P1, P2 y P3 están [publicadas](plans/tareas-posteriores-a-e-20261103.md) desde el 7 de noviembre; P3 sustituye D celular. E, con su [especificación con Zoho](plans/etapa-e-correo-autogestion.md), se publicó el 6 de noviembre ([estado vigente](ESTADO-VIGENTE.md)); el [registro activo](plans/ejecucion-etapa-e-20261103.md) tiene su evidencia. La detención documental del 5 de noviembre (12.31) quedó reemplazada ese mismo día por el mandato integral (12.32).
 
