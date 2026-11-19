@@ -117,23 +117,23 @@ Marcas posibles:
 - [x] R9 Exportación
 
 ### B9. Correos de punta a punta, en Ramírez
-- [ ] B9.1 Regla y remitente de Ramírez
-- [ ] B9.2 Comprobante
+- [x] B9.1 Regla y remitente de Ramírez
+- [x] B9.2 Comprobante
 - [ ] B9.3 Recordatorios de 72 y 24 horas
 - [ ] B9.4 Reprogramación, cancelación y baja
-- [ ] B9.5 Contenido con los datos de Natalia
+- [x] B9.5 Contenido con los datos de Natalia
 - [ ] B9.6 Limpieza
 - [ ] B9.7 Pendientes de la casilla y del remitente de Natalia
 
 ### B10. Seguridad
-- [ ] B10.1 Matriz de permisos
-- [ ] B10.2 Formularios desde otro sitio
-- [ ] B10.3 Contenido malicioso
-- [ ] B10.4 Archivos clínicos
-- [ ] B10.5 Abuso de la reserva pública
-- [ ] B10.6 Secretos y datos personales en la historia de los repositorios
-- [ ] B10.7 Bibliotecas de terceros
-- [ ] B10.8 Registros sin datos personales
+- [x] B10.1 Matriz de permisos
+- [x] B10.2 Formularios desde otro sitio
+- [x] B10.3 Contenido malicioso
+- [x] B10.4 Archivos clínicos
+- [x] B10.5 Abuso de la reserva pública
+- [x] B10.6 Secretos y datos personales en la historia de los repositorios
+- [x] B10.7 Bibliotecas de terceros
+- [x] B10.8 Registros sin datos personales
 
 ### B11. Cierre
 - [ ] B11.1 Limpieza y gemelo archivado
@@ -223,6 +223,7 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 | AF1-017 | baja | B7.1 | web de Natalia | Dos etiquetas «Taller Práctico» / «Guía & Masterclass» sobre fondo oscuro en `natalia-frutos.vercel.app` tienen contraste `4.01:1 < 4.5:1` | abierto |
 | AF1-018 | media | B7.2.3 | producto | En `/turno/[token]`, la tarjeta «Indicaciones para tu turno» queda fuera del contenedor `max-w-3xl` y antes de `<h1>Tu turno quedó reservado</h1>`, empujando la confirmación debajo del primer pliegue móvil | abierto |
 | AF1-019 | baja | B7.4 | producto | El rol `readonly` muestra habilitado el botón `+ Nuevo paciente` en `/odonto/pacientes` aunque el servidor rechaza la creación con HTTP 403 | abierto |
+| AF1-020 | baja | B10.7 | producto | `pnpm audit --prod` reporta 25 avisos (`0` críticos, `10` altos, `11` moderados, `4` bajos), incluyendo `devalue@5.8.1` y `@sveltejs/kit@2.70.3` en `apps/web` y cadena `astro`/`undici` en `apps/natalia` | abierto |
 
 #### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
 - Gravedad: alta
@@ -431,6 +432,17 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Dónde: `apps/web/src/routes/odonto/pacientes/+page.svelte:353`, `apps/web/src/lib/server/patients/public/patient-list.ts:181,243`.
 - Efecto para Natalia o sus pacientes: Ningún riesgo de escritura ni filtración (la barrera SQL lo bloquea); sólo confusión visual si se asigna un usuario `readonly` y ve el botón habilitado hasta que intenta guardar.
 - Corrección propuesta: Exigir `context.canOperate` (o permisos de creación según `permisos-y-capacidades.md`) al calcular `canCreatePatient` en `patient-list.ts` y ocultarlo o deshabilitarlo en `/odonto/pacientes/+page.svelte`, cubriendo el caso con prueba E2E de `readonly`.
+- Estado: abierto
+
+#### AF1-020 — Dependencias con avisos de seguridad en `pnpm audit --prod` (`@sveltejs/kit` / `devalue` y paquete `apps/natalia`)
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B10.7
+- Qué pasa: `pnpm audit --prod --json` devuelve código `1` con `25` avisos (`0` críticos, `10` altos, `11` moderados, `4` bajos): en la cadena activa de `apps/web` (`@sveltejs/kit@2.70.3` + `devalue@5.8.1`) aparecen avisos de `devalue` (`<= 5.9.2`, corregidos en `>= 5.9.3`, aunque `devalue.parse`/`uneval` no se exponen directamente a cargas no confiables) y avisos de `@sveltejs/kit` (`remote functions form`, `query.batch`, `adapter-node`, resolución protocol-relative). Los demás avisos corresponden a `apps/natalia` (`astro`, `unifont>undici`, `source-map-js`), plantilla que no está publicada (Natalia usa la web estática sin `package.json` en `juan-altamira/web-natalia`).
+- Cómo se comprobó: `pnpm audit --prod --json`, `pnpm audit --json`, lectura de versiones instaladas en `node_modules` y verificación de ausencia de `package.json` en `../Web Natalia`.
+- Dónde: `pnpm-lock.yaml`, `apps/web/package.json` (`@sveltejs/kit@2.70.3`, `devalue@5.8.1`), `apps/natalia/package.json`.
+- Efecto para Natalia o sus pacientes: Exposición baja hoy mientras no se usen `remote functions`/`query.batch`/`adapter-node`, aunque mantener dependencias desactualizadas acumula deuda de seguridad.
+- Corrección propuesta: Actualizar `@sveltejs/kit` / `devalue >= 5.9.3` (y dependencias de `apps/natalia` o retirar su workspace si queda archivado) tras fase 1, corriendo nuevamente `pnpm audit --prod` y verificación completa antes de desplegar.
 - Estado: abierto
 
 ## Pendientes
@@ -667,3 +679,18 @@ Revisión integral de `apps/web/src`, `packages/shared`, `apps/scheduler` y migr
 - Resultado: `R1`–`R9` `[x]` en la matriz B8 (completando prueba viva de correo con remitente verificado en `B9`); `0` hallazgos nuevos.
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b8-invariantes/{b8-resultado.json,b8-suplemento.json}`.
 - Siguiente: commit y push de `B8`, y arranque de `B9` (`B9.1`–`B9.7`: correos E2E en Ramírez).
+
+### 2026-11-19 06:28 hora argentina — B10 Completo: seguridad, permisos (70 rutas +server), CSRF, XSS, archivos, límites, repos e logs
+- Hecho:
+  - **B10.1 (Matriz de permisos):** Probadas las `70` rutas `+server.ts` y acciones críticas de páginas (`/odonto/agenda`, `/pacientes`, `/pacientes/[id]`, `/configuracion/{negocio,reserva-online,correo,usuarios}`, `/maestro`) con `anónimo`, `dueña de otro consultorio` (en lectura/UUID seguro sobre Natalia), `reception`, `professional` no vinculado y `readonly`. `0` respuestas `>= 500`. Webhooks e `/internal/jobs/*` cortaron con `401`/`403` sin credencial; `reception`/`prof`/`readonly` bloqueados (`403`/`303`) en configuración, maestro, historia clínica y archivos; `otherOwner` recibió `404`/vacío en datos de Natalia. Los `2` pacientes mínimos (`PRUEBA Permiso Test`) creados al verificar que `reception`/`prof` sí tienen permiso de alta quedan registrados en «Escrituras vivas» para limpieza en B11.1.
+  - **B10.2 (CORS/CSRF/`Origin: null`):** `24` envíos cruzados con `Origin: https://evil.example` y `Origin: null` (`application/x-www-form-urlencoded` y `text/plain`) contra formularios internos y públicos devolvieron `100% HTTP 403`; excepciones autoverificadas de `cross-site-form.ts` (`/api/zoho/webhook` y `/correo/baja/`) mantuvieron sus rutas listas para servidor/RFC 8058.
+  - **B10.3 (XSS):** Evolución clínica con `<script>window.__af1Xss=1</script><img src=x onerror=...><svg onload=...>` renderizó literal escapado en `/odonto/pacientes/...` (`dialogs: 0`, `xssExecuted: null`, `mainScriptsCount: 0`, `\u003Cscript>` en hidratación SvelteKit), en XLSX (`&lt;script&gt;...` en XML) y en `buildAppointmentEmail` (`rawScriptInHtml: false`, `escapedInHtml: true`).
+  - **B10.4 (Archivos clínicos):** Rechazados MIME inválido (`image/svg+xml`, `400 INVALID_METADATA`) y exceso sobre `5_000_000` bytes (`5_000_001`, `400 INVALID_METADATA`); GET directo al bucket `public/patient-clinical-files/...` dio `400`; `access-grants` emitió URL firmada (`ttlSeconds: 60`, GET `200`, token manipulado `400`).
+  - **B10.5 (Abuso público):** `/api/public/contacto/...` devolvió `HTTP 429` («Esperá un momento antes de consultar el contacto nuevamente.») en el intento `178` de ráfagas IPv4 tras cruzar el tope `120/min`; la reserva pública en gemelo frenó en el intento `4` (`Se alcanzó el máximo de 3 intentos desde esta conexión en 10 minutos. Esperá unos minutos antes de volver a probar.`), deteniéndose de inmediato.
+  - **B10.6 (Historia de los 3 repositorios públicos):** Analizados `1.132` commits (`Juan4787/cita-suite`), `5` (`juan-altamira/web-natalia` tras `git fetch`) y `595` (`Juan4787/cita-suite-verificacion` clonado `--mirror` en `/tmp` y borrado al terminar). `0` claves privadas, `0` URLs Postgres con contraseña, `0` tokens de Supabase/Zoho/MercadoPago/BrowserStack y `0` menciones al correo personal de Natalia (`MASTER_EMAIL`/`E2E_MASTER_EMAIL`/`CITA_SUITE_TEST_EMAIL` corresponden a correos de prueba documentados). Web de Natalia sin archivos de credenciales versionados.
+  - **B10.7 (`pnpm audit --prod`):** `0` críticos, `10` altos, `11` moderados, `4` bajos (`AF1-020` bajo: `@sveltejs/kit@2.70.3` + `devalue@5.8.1` y cadena `apps/natalia` no desplegada; `web-natalia` es estática sin `package.json`).
+  - **B10.8 (`wrangler tail app` sin PII):** Con `apps/web/node_modules/.bin/wrangler tail app --config apps/web/wrangler.jsonc --format json` capturados `7` eventos reales (`32.855` bytes) durante reserva y cancelación en gemelo (`TailReal`, `52772da4...`), confirmando rutas anonimizadas (`/embed/v1/REDACTED`, `/turno/REDACTED`), `0` excepciones y `0` ocurrencias de nombre, correo o teléfono.
+- Comando o herramienta: `b10-seguridad.mjs`, `b10-suplemento.mjs`, `b10-5-contacto-limit.mjs`, `b10-6-historia-repos.mjs`, `b10-8-y-b10-5.mjs`, `b10-8-wrangler-real.mjs`, consulta directa a `/odonto/pacientes/...?/create_patient` + `/radiografias` y `pnpm audit --prod --json`.
+- Resultado: `B10.1`–`B10.8` `[x]` completo; `1` hallazgo nuevo (`AF1-020` bajo). Total acumulado: `0` críticos, `1` alto, `6` medios, `13` bajos.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b10-seguridad/{b10-1-a-4-resultado.json,b10-1-acciones-exactas.json,b10-3-exportacion-xss.xlsx,b10-suplemento.json,b10-5-contacto-limit.json,b10-6-historia-repos.json,b10-7-pnpm-audit.json,b10-7-pnpm-audit-all.json,b10-8-y-b10-5-resultado.json,b10-8-wrangler-real.json,b10-8-wrangler-tail-real.ndjson}`.
+- Siguiente: commit y push de `B10`, esperar el cron `06:48 AR` (`09:48Z`) para cerrar `B9` (`reminder_24h` de `CorreoTres`, baja y cancelación previa) y luego ejecutar `B11`.
