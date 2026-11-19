@@ -10,14 +10,14 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 |---|---|
 | Estado | Ejecución **en curso** |
 | Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
-| Bloque en curso | B1. La configuración real de Natalia contra lo acordado |
-| Último paso terminado | B0.8 (gemelo `9b15c9b9-0368-4700-bb68-505d20f118ef` comprobado y aislado de Natalia; falta probar `limpiar-pruebas.mjs` en el gemelo tras B6.1 y antes de B7.2) |
-| Siguiente paso exacto | B1.1: leer en sólo lectura toda la configuración real de Natalia |
+| Bloque en curso | B2. Producción en su camino |
+| Último paso terminado | B1.6 (revisión completa de la configuración de Natalia, turnero, deltas vs 1-nov, plan manual y flujo de correo) |
+| Siguiente paso exacto | B2.1: revisar Worker `app` y programador `cita-suite-scheduler` en Cloudflare |
 | Corridas de GitHub en curso | Ninguna |
 | Archivos tocados sin commit | Ninguno |
-| Hallazgos | 0 críticos, 0 altos, 0 medios, 0 bajos |
+| Hallazgos | 0 críticos, 1 alto, 3 medios, 2 bajos |
 | Pendientes que necesitan a Juan, a Natalia o a terceros | 0 |
-| Última actualización | 19 de noviembre de 2026, 03:18 hora argentina (06:18 UTC) |
+| Última actualización | 19 de noviembre de 2026, 03:33 hora argentina (06:33 UTC) |
 
 ### Escrituras vivas en producción
 

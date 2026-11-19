@@ -39,12 +39,12 @@ Marcas posibles:
 - [x] B0.8 Gemelo comprobado
 
 ### B1. Configuración real de Natalia
-- [~] B1.1 Lectura completa de su configuración
-- [ ] B1.2 Comparación con lo acordado
-- [ ] B1.3 Turnero como paciente
-- [ ] B1.4 Restos de pruebas anteriores
-- [ ] B1.5 Vencimiento del plan y Mercado Pago oculto
-- [ ] B1.6 Qué pasa hoy con el correo de un turno suyo
+- [x] B1.1 Lectura completa de su configuración
+- [x] B1.2 Comparación con lo acordado
+- [x] B1.3 Turnero como paciente
+- [x] B1.4 Restos de pruebas anteriores
+- [x] B1.5 Vencimiento del plan y Mercado Pago oculto
+- [x] B1.6 Qué pasa hoy con el correo de un turno suyo
 
 ### B2. Producción en su camino
 - [ ] B2.1 Cloudflare: versión, secretos, variables y cron
@@ -147,6 +147,23 @@ Marcas posibles:
 
 | Punto | Acordado | En producción | Coincide |
 |---|---|---|---|
+| Nombre del consultorio | «Consultorio Natalia Frutos» (1-nov); la usuaria lo renombró | `Dra Natalia Frutos`; `slug_follows_name: false` (cambio propio del 4-nov) | Parcial (`AF1-006`) |
+| Dirección de reserva (`slug`) | `natalia-frutos` sin redirecciones heredadas | `natalia-frutos`; `slugAliases: []` | Sí |
+| Rubro (`industry`) | Medicina (`medicine`, completado el 1-nov) | `medicine` | Sí |
+| Teléfono, dirección, mapa y WhatsApp | Faltaban en `pendientes-vigentes.md` §2; WhatsApp comercial cargado el 1-nov | `phone`, `address` (`addressInstructionsLength: 11`), `maps_url`, `whatsapp_phone` cargados; `whatsapp_contact_enabled: true`, `whatsapp_enabled: false`, `public_contact_enabled: false` (cargados por la usuaria el 4-nov) | Sí en prod; doc atrasada (`AF1-006`) |
+| Profesional y especialidad | Dra. Natalia Frutos, perfil completo | `Dra. Natalia Frutos`, `profile_status: complete`, 1 usuario vinculado (`owner`, `isRealAccount: true`); especialidad `"Medica general y de familia. Especializada en medicina funcional, ortomolecular e integrativa."` | Parcial (`AF1-005`: falta tilde en «Médica») |
+| Prestaciones | `Primera consulta` y `Consulta de seguimiento`, 60 min, sin precios ni buffers | Iguales nombres, 60 min, `buffer_before=0`, `buffer_after=0`, `price_label: null`, `service_price_policies: []`, `is_public: true`, `is_active: true` | Sí |
+| Indicaciones al paciente y online | Detalle por obra social + instrucción provisoria online | `video_instructions` configurado; `patient_instructions` idéntico en ambos servicios empieza con «Qué traer a la consulta según tu obra social:» incluso en modalidad `video` | Parcial (`AF1-005`) |
+| Horarios semanales y turnero | Presencial Lun/Mar 08:00/09:00/10:30/11:30; Mié 13:00/14:00/15:00; Jue 14:00/15:00/16:30/17:30; online Mié 16:30; Vie-Dom sin horarios | 8 reglas activas; `turnero-natalia.json` dio `24/24` controles `ok: true` para la semana del 30-nov y horizonte sólo en días `[1,2,3,4]` (`in_person`) y `[3]` (`video`) | Sí |
+| Reglas de reserva (horizonte, anticipación, mismo día) | Doc (`pendientes-vigentes.md:39`) decía 60 días, sin anticipación y sin reservas el mismo día | `max_booking_days_ahead: 90`, `min_booking_notice_minutes: 60` (editados el 4-nov), `allow_same_day_booking: false`; sin embargo `/api/public/slots` ofreció hoy `firstDay: "2026-11-19"` (mismo día) | No (`AF1-001`, `AF1-006`) |
+| Formulario por profesional | Pregunta obligatoria `Obra social` con 24 opciones y ayuda de token | 1 campo `choice` obligatorio (`Obra social`), 24 opciones (`Particular`..`Otra obra social`) y ayuda para token en `AMUR, Avalian, OSPAC, Sancor o Swiss Medical` | Sí |
+| Integración web (`Web de Natalia Frutos`) | Integrada con `natalia-frutos.vercel.app`, tema `natalia`, presencial y Mié 16:30 online | `public_key` == `websiteKey` (`aa46a991730483b855ae11445c95b9bf`), `allowed_origins: ["https://natalia-frutos.vercel.app"]`, 9 `modality_windows` separando Mié 16:30–17:30 para `video`, `intake_schema: []` | Sí |
+| Señas y precios | Apagados para Natalia | `deposit_policy: null`, `deposit_automation.enabled: false`, `service_price_policies: []` | Sí |
+| Correo de turnos y remitente | Debe tener reglas listas pero sin enviar hasta configurar remitente propio en fase 2 | `email_enabled: true`, `require_email: true`, `sender_verified: false`, `emailSender: null`; 0 eventos/entregas hoy, pero al reservar exige correo sin avisar que no envía y encola entregas que caducan a las 24 h | Parcial (`AF1-002`) |
+| Plan y acceso comercial | Pagado aparte por un año; Mercado Pago oculto | `access_source: "manual"`, `is_permanent: false`, `computedStatus: "active"`, `paid_until: 2027-11-02`, `mp_price_ars: null`, `mp_subscriptions: 0`; Mercado Pago oculto comprobado en UI del gemelo, pero sólo avisa 24 h antes | Parcial (`AF1-003`) |
+| Equipo, archivos, calendario y avisos internos | Sólo ella como `owner`; archivos/calendario sin activar aún | 1 `owner` activo (`last_sign_in_at: 2026-11-04T11:44:15Z`), 0 invitaciones, `patient_documents_enabled: false`, 0 filas en `google_calendar_*`, `push_subscriptions` y `messaging_accounts`; `storageBudget.updated_at` al `2026-11-19T03:17:20Z` (a confirmar tarea automática en B2.2) | Sí |
+| Excepciones, pacientes y turnos vs 1-nov | Limpio salvo uso propio real | 1 excepción bloqueada del 20-nov al 23-nov y 1 paciente + 1 turno `reserved` (`2026-11-04 16:30 AR`, `video`, `public_booking`, sin prefijo `PRUEBA`), todos creados en su sesión real del `2026-11-04 12:09–12:33Z`; 0 restos de pruebas | Sí |
+| Título HTML inicial de `/reservar/` y `/embed/` | Mostrar el nombre del consultorio en la pestaña | SSR devuelve `<title>Cita Suite</title>` sin el nombre del consultorio | No (`AF1-004`) |
 
 ## Reglas que se tienen que cumplir siempre (B8)
 
@@ -157,8 +174,78 @@ Marcas posibles:
 
 | Identificador | Gravedad | Bloque | Tipo | Resumen | Estado |
 |---|---|---|---|---|---|
+| AF1-001 | alta | B1.3 | producto | `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla | abierto |
+| AF1-002 | media | B1.6 | producto | Sin remitente verificado obliga correo en la reserva sin avisar y encola entregas que caducan | abierto |
+| AF1-003 | media | B1.5 | producto | El plan anual pagado aparte sólo muestra aviso de vencimiento 24 horas antes del vencimiento | abierto |
+| AF1-004 | media | B0.8 / B1.2 | producto | El HTML inicial de `/reservar/` y `/embed/v1/` devuelve `<title>Cita Suite</title>` sin el nombre del consultorio | abierto |
+| AF1-005 | baja | B1.2 | configuración | Indicaciones de consulta sólo presenciales también en turnos `video` y falta tilde en «Médica» | abierto |
+| AF1-006 | baja | B1.2 / B1.4 | documentación | `pendientes-vigentes.md` sigue listando como faltantes datos y reglas que Natalia ya editó el 4 de noviembre | abierto |
 
-El detalle de cada hallazgo va debajo de la tabla, con el formato 8.1 del plan.
+#### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
+- Gravedad: alta
+- Tipo: producto
+- Bloque y paso: B1.3
+- Qué pasa: Aunque el consultorio de Natalia tiene `allow_same_day_booking: false` y `min_booking_notice_minutes: 60`, al consultar disponibilidad el jueves 19 de noviembre de 2026 a las 03:21 hora argentina (06:21 UTC) el endpoint `/api/public/slots` devolvió `firstDay: "2026-11-19"` (permite reservar el mismo día). `calculateAvailabilitySlots` sólo filtra por `minStartsAt` (anticipación en minutos) sin leer `allow_same_day_booking`, y la pantalla de configuración de reserva online no muestra ni guarda ese campo.
+- Cómo se comprobó: Lectura de producción en `b1-configuracion/natalia-config.json` y prueba del turnero público en `b1-configuracion/turnero-natalia.json` (`in_person`, `firstDay: "2026-11-19"`), más búsqueda en el código (`rg -n "allow_same_day_booking|allowSameDayBooking"`).
+- Dónde: `apps/web/src/lib/availability/calculate.ts:253,281`, `apps/web/src/routes/odonto/configuracion/reserva-online/+page.svelte:173-219`, `apps/web/src/lib/server/sites/public/booking-settings.ts:1-23`.
+- Efecto para Natalia o sus pacientes: Un paciente puede reservar el mismo día aunque el ajuste guardado en base de datos indique lo contrario y Natalia tampoco puede revisar o cambiar esa regla desde Configuración.
+- Corrección propuesta: Decidir en fase 2 si la regla de mismo día debe respetarse desde `businesses.allow_same_day_booking` (en `calculateAvailabilitySlots` y editable en `/odonto/configuracion/reserva-online`) o retirarse si es intencional reemplazarla por `min_booking_notice_minutes`; escribir primero una prueba unitaria en `calculate` que falle al ofrecer turnos del día actual con `allow_same_day_booking: false`.
+- Estado: abierto
+
+#### AF1-002 — Sin remitente verificado obliga correo en la reserva sin avisar y encola entregas que caducan
+- Gravedad: media
+- Tipo: producto
+- Bloque y paso: B1.6
+- Qué pasa: Natalia tiene `appointment_email_policies.email_enabled = true`, `require_email = true`, `sender_verified = false` y ninguna fila en `private.business_email_senders`, mientras `private.appointment_management_runtime.email_producer_enabled` está encendido globalmente. Al reservar, el formulario obliga a completar `Correo electrónico *` sin aclarar que el consultorio todavía no envía correos (a diferencia de la página final `/turno/[token]`, donde `appointment_email_reminders_active` oculta la promesa de recordatorios). Además, cada turno crea eventos en `private.appointment_email_events` y entregas `pending` en `private.appointment_email_deliveries` que nunca se envían (`email_sender_ready = false`) y se descartan al vencer (`discarded / expired`).
+- Cómo se comprobó: Lectura de `b1-configuracion/natalia-config.json`, `b1-configuracion/b1-5-y-b1-6.json`, revisión de `supabase/migrations/20261106010000_appointment_email_delivery.sql` y búsqueda en `PublicBookingConfirmation.svelte`.
+- Dónde: `supabase/migrations/20261106010000_appointment_email_delivery.sql:57,240,281,561`, `apps/web/src/lib/booking/PublicBookingConfirmation.svelte:130-131,275`.
+- Efecto para Natalia o sus pacientes: El paciente está obligado a dar un correo electrónico creyendo implícitamente que le sirve para recibir el turno cuando hoy no se le envía nada, y la cola acumula trabajo muerto hasta que vence.
+- Corrección propuesta: Cuando `sender_verified` sea `false` o no haya remitente listo en el consultorio, no encolar entregas condenadas a vencer y hacer el campo de correo opcional o mostrar un aviso claro en la confirmación hasta verificar el dominio propio de Natalia; agregar una prueba SQL/unitaria que falle si se encola entrega para un consultorio sin remitente listo.
+- Estado: abierto
+
+#### AF1-003 — El plan anual pagado aparte sólo muestra aviso de vencimiento 24 horas antes del vencimiento
+- Gravedad: media
+- Tipo: producto
+- Bloque y paso: B1.5
+- Qué pasa: En `commercial-access.ts`, el indicador `shouldShowExpiringWarning` sólo se activa cuando falta como máximo `ONE_DAY_MS` (24 horas) para `paid_until` (después pasan 2 días de gracia hasta `grace_until`, luego pasa a restringido bloqueando reservas públicas). En UI comprobada sobre el gemelo con plan manual (`gemelo-suscripcion-plan-manual.png`), Mercado Pago queda correctamente oculto mientras está vigente, pero para un plan anual pagado por fuera una advertencia de apenas 24 horas antes del vencimiento deja un margen mínimo para coordinar una renovación manual.
+- Cómo se comprobó: Inspección en vivo sobre el gemelo (`/odonto/configuracion/suscripcion`, `b1-configuracion/b1-5-y-b1-6.json`, `gemelo-suscripcion-plan-manual.png`) y lectura de `apps/web/src/lib/access/commercial-access.ts` (`rg` líneas `110,233-245`).
+- Dónde: `apps/web/src/lib/access/commercial-access.ts:110,233-245`.
+- Efecto para Natalia o sus pacientes: Natalia recién vería el aviso de vencimiento el día previo a que expire su año pagado, con riesgo de entrar en gracia y luego en restricción (que frena reservas online) si la renovación se gestiona en días hábiles.
+- Corrección propuesta: Definir junto con Juan una ventana de preaviso mayor para planes con `access_source = 'manual'` (por ejemplo 15 o 30 días antes de `paid_until`) y verificar también qué muestra la pantalla de suscripción al entrar en período de gracia si no usa Mercado Pago; cubrir con prueba unitaria en `commercial-access.test.ts`.
+- Estado: abierto
+
+#### AF1-004 — El HTML inicial de `/reservar/` y `/embed/v1/` devuelve `<title>Cita Suite</title>` sin el nombre del consultorio
+- Gravedad: media
+- Tipo: producto
+- Bloque y paso: B0.8 / B1.2
+- Qué pasa: A pesar de que `PublicBookingFlow.svelte:252` define `<title>{business?.name ? \`Reservar turno · ${business.name}\` : 'Reserva online'}</title>`, el HTML servido inicialmente por producción en `/reservar/natalia-frutos`, `/reservar/gemelo-af1-no-usar` y `/embed/v1/aa46a991730483b855ae11445c95b9bf` contiene únicamente `<title>Cita Suite</title>` proveniente del layout raíz (`routes/+layout.svelte:13`).
+- Cómo se comprobó: Verificación HTTP sin JavaScript (`curl -sS https://app.cita-suite.com.ar/reservar/natalia-frutos` y `/embed/v1/aa46a991730483b855ae11445c95b9bf`) y `b0-8-comprobar-gemelo.json`.
+- Dónde: `apps/web/src/routes/+layout.svelte:12-15`, `apps/web/src/lib/booking/PublicBookingFlow.svelte:251-256`.
+- Efecto para Natalia o sus pacientes: Al compartir el enlace de reserva de Natalia por WhatsApp o redes sociales, la vista previa del enlace muestra «Cita Suite» en lugar de «Reservar turno · Dra Natalia Frutos». En B7.1 se comprobará además el título en el navegador ya hidratado.
+- Corrección propuesta: Evitar que el `<title>` genérico del layout raíz pise en SSR el `<title>` específico de `PublicBookingFlow.svelte`, con una prueba e2e o HTTP que verifique la presencia de `Dra Natalia Frutos` en el `<title>` de la respuesta HTML inicial.
+- Estado: abierto
+
+#### AF1-005 — Indicaciones de consulta sólo presenciales también en turnos `video` y falta tilde en «Médica»
+- Gravedad: baja
+- Tipo: configuración
+- Bloque y paso: B1.2
+- Qué pasa: (1) Tanto `Primera consulta` como `Consulta de seguimiento` tienen `patient_instructions` redactadas únicamente para consulta presencial («Qué traer a la consulta según tu obra social… orden impresa. Podés traerla…»), que también se muestran cuando el paciente elige modalidad `video`. (2) La especialidad visible del perfil profesional dice «Medica general y de familia…» sin tilde en «Médica».
+- Cómo se comprobó: Lectura de `b1-configuracion/natalia-config.json` (campos `services[*].patientInstructions` y `professionals[0].specialty`).
+- Dónde: Tabla `public.services` y `public.professionals` del consultorio de Natalia (en producción; no modificar en fase 1).
+- Efecto para Natalia o sus pacientes: Un paciente que saca turno online el miércoles a las 16:30 lee instrucciones de «qué traer al consultorio» aunque el turno sea por videollamada; además un texto público visible tiene un error ortográfico menor.
+- Corrección propuesta: En fase 2, proponer a Natalia ajustar el texto para aclarar cómo enviar órdenes en consultas online y corregir la tilde de «Médica».
+- Estado: abierto
+
+#### AF1-006 — `pendientes-vigentes.md` sigue listando como faltantes datos y reglas que Natalia ya editó el 4 de noviembre
+- Gravedad: baja
+- Tipo: documentación
+- Bloque y paso: B1.2 / B1.4
+- Qué pasa: El 4 de noviembre entre las 11:44 y las 12:33 UTC (08:44–09:33 hora argentina) la cuenta real de Natalia ingresó y modificó su consultorio: cambió el nombre a `Dra Natalia Frutos`, cargó teléfono, dirección física, instrucciones de dirección (`addressInstructionsLength: 11`) y enlace de mapa, subió `max_booking_days_ahead` de 60 a 90 y `min_booking_notice_minutes` de 0 a 60, y creó una excepción bloqueada para el 20 al 23 de noviembre. Además se registró un paciente sin prefijo `PRUEBA` y un turno `reserved` por `public_booking` en modalidad `video` (`2026-11-04 16:30` hora argentina). Sin embargo, `docs/plans/pendientes-vigentes.md` sigue indicando que faltan dirección/teléfono y que rigen 60 días y 0 minutos de anticipación.
+- Cómo se comprobó: Comparación entre `b1-configuracion/restos-natalia.json`, `b1-configuracion/natalia-config.json` y búsqueda en `docs/plans/pendientes-vigentes.md` (`rg -n`, línea 39).
+- Dónde: `docs/plans/pendientes-vigentes.md` (sección 2).
+- Efecto para Natalia o sus pacientes: Sin efecto en pacientes; induce a error en futuras intervenciones operativas si alguien consulta `pendientes-vigentes.md` creyendo que falta cargar la dirección o la anticipación.
+- Corrección propuesta: Actualizar `docs/plans/pendientes-vigentes.md` al cierre de fase 1 (B11) reflejando que la dirección, mapa, teléfono, horizonte de 90 días y anticipación de 60 minutos ya fueron cargados por Natalia, y confirmando con ella en fase 2 si el nombre `Dra Natalia Frutos`, los 90 días y el turno del 4-nov corresponden a su uso deseado.
+- Estado: abierto
 
 ## Pendientes
 
@@ -225,3 +312,10 @@ Formato 8.3 del plan. Ninguna todavía.
 - Resultado: `ok: true` en ambos controles; `78` tablas contadas en el gemelo (`8` con filas > 0).
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b0-preparacion/gemelo-comprobado.json` y `foto-gemelo-inicial.json`.
 - Siguiente: commit de B0 y comenzar B1.1 (lectura completa de la configuración real de Natalia).
+
+### 2026-11-19 03:32 hora argentina — B1.1–B1.6 Inspección real del consultorio de Natalia, turnero, deltas, plan y correo
+- Hecho: Se leyó en sólo lectura toda la configuración de Natalia (`business`, prestaciones, profesional, reglas, excepción, integración web, política de correo, plan manual, equipo, calendario, almacenamiento y avisos), se comprobó el turnero público como paciente por modalidad y servicio (semana del `2026-11-30`), se compararon los deltas de las 78 tablas contra `despues-de-limpiar.json` del 1-nov confirmando 0 restos de pruebas y actividad real de Natalia el 4-nov (`11:44–12:33Z`), se verificó en el gemelo que Mercado Pago queda oculto con el plan manual vigente, y se revisó el flujo de correo con `sender_verified = false` y la respuesta HTML de `/reservar/` y `/embed/v1/`. Se abrieron los hallazgos `AF1-001` a `AF1-006`.
+- Comando o herramienta: Scripts `b1-1-configuracion.mjs`, `b1-3-turnero.mjs`, `b1-4-restos.mjs`, `b1-5-gemelo-suscripcion.mjs`, consulta extra `b1-1-extra` y `curl -sS` / `rg -n`.
+- Resultado: `turnero-natalia.json` `24/24` controles `ok: true` en la semana del 30-nov, aunque `firstDay` fue `2026-11-19` pese a `allow_same_day_booking: false` (`AF1-001`); `b1-5-y-b1-6.json` `ok: true` y `0` entregas de correo creadas para Natalia; `6` hallazgos abiertos (`1` alto, `3` medios, `2` bajos).
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b1-configuracion/natalia-config.json`, `b1-1-extra.json`, `turnero-natalia.json`, `restos-natalia.json`, `b1-5-y-b1-6.json` y `gemelo-suscripcion-plan-manual.png`.
+- Siguiente: commit de B1 y comenzar B2.1 (Cloudflare Worker `app` y programador).
