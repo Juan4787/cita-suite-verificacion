@@ -10,14 +10,14 @@ Es el único lugar con el estado exacto y el paso siguiente. Se actualiza antes 
 |---|---|
 | Estado | Ejecución **en curso** |
 | Orden de Juan para empezar | 19 de noviembre de 2026, 03:01 hora argentina (06:01 UTC): «Ejecutá la fase 1 de la auditoría final de noviembre; autorizo lecturas y escrituras de prueba en producción» |
-| Bloque en curso | B8 (matriz de reglas e invariantes R1–R9 sobre el gemelo y consultas de sólo lectura) |
-| Último paso terminado | B7 completo (`B7.1` Chromium/Firefox/WebKit; `B7.2` paciente en Natalia limpio y verificado vs B0.6/B1.3; `B7.3` dueña en gemelo; `B7.4` 4 roles en gemelo con `AF1-019`; `B7.5` ingreso/sesión/recuperación/confirmación; `B7.6` iPhone 15 real Safari en BrowserStack) |
-| Siguiente paso exacto | Ejecutar `B8` (matriz completa de invariantes `R1`–`R9`) |
+| Bloque en curso | B9 (correos de punta a punta en Ramírez y plantillas con datos de Natalia) |
+| Último paso terminado | B8 completo: matriz `R1`–`R9` analizada por escritores y atacada en vivo (`b8-resultado.json` + `b8-suplemento.json`: aislamiento RLS/SSR, carrera 4x simultánea 2 web + 2 agenda, rechazo cancelar pasado/terminal, dedupe correo + bloqueo sin remitente, guard plan manual, fin de mes 30-nov / 21:00–23:59 AR, clínica privada por rol/Storage, revocación/cancelación `/turno/`, exportación por consultorio) |
+| Siguiente paso exacto | Ejecutar `B9` (`B9.1`–`B9.7`: reservas en Ramírez con horarios a 72h y 24h, Zoho logs/webhook, baja, cancelación previa y plantillas locales de Natalia) |
 | Corridas de GitHub en curso | ninguna |
-| Archivos tocados sin commit | ninguno (todo `B7` commiteado) |
+| Archivos tocados sin commit | ninguno (todo `B8` commiteado) |
 | Hallazgos | 0 críticos, 1 alto, 6 medios, 12 bajos |
 | Pendientes que necesitan a Juan, a Natalia o a terceros | 4 (`AF1-P01`, `AF1-P02`, `AF1-P03`, `AF1-P04`) |
-| Última actualización | 19 de noviembre de 2026, 05:37 hora argentina (08:37 UTC) |
+| Última actualización | 19 de noviembre de 2026, 05:50 hora argentina (08:50 UTC) |
 
 ### Escrituras vivas en producción
 
@@ -31,6 +31,7 @@ Todo lo que la fase 1 crea en producción y todavía no se limpió ni se archiv�
 | 2 reservas marcadas de paciente (`PRUEBA Cita Suite AF Uno` presencial 2026-12-07 -> reprogramada -> cancelada; `PRUEBA Cita Suite AF Dos` online 2026-12-09 -> reprogramada 2026-12-16 -> cancelada; `citasuite@gmail.com`) para B7.2 | Dra Natalia Frutos (`c488f625-cb9a-41ec-8526-b7ec03c4646b`) | Pacientes `fcdacdf4-3bb6-4767-8224-4b8ccf66fb41` (`AF Uno`), `40a5e600-d65d-4b23-bf69-d4e0ac98d96e` (`AF Dos`); turnos `c42e7b6c-1e99-4126-9eee-6db344cd90b2`, `44ab2b14-3a93-4686-83b8-083b6ca3ce1b`; intentos `2b435fb5-1721-4b56-beef-2a0315232385`, `f3964405-1e91-4f09-bbf6-d9e18be05330` | **Limpiada y verificada contra foto previa** (`configSha256` `b8ed8cd6...` idéntico, `0` diffs en `78` tablas y `24/24` controles de turnero idénticos a B1.3) | `.verification/auditoria-final-noviembre-fase-1/b7-recorridos/{b7-2-limpieza-aplicar.json,b7-2-foto-natalia-despues.json,b7-2-turnero-natalia-despues.json}` |
 | Datos de prueba completos en gemelo (`PRUEBA Cita Suite AF Tres`, evolución/fecha clínica, 1 imagen PNG en almacenamiento privado, seguimiento, 2 turnos incluyendo turno pasado) para B7.3 / B7.4 / B8 / B10 | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Paciente `39fb494a-4ce3-476d-a5c7-8123cd3dbd30`, evolución `61ac000d-10dd-4db2-810b-df270c86f8fd`, archivo `fa210319-4a03-490b-b9ff-e7b65156e578` (`af1-test-doc.png`), seguimiento `abf625b0-69e9-427a-bf53-3320d8a860d2`, turno cancelado `692abd3a-1a30-4798-b257-b5c846cd2a91`, turno pasado `fe1dd1d1-d1b6-4873-858e-26f336d6adc2` (se limpian/archivan con el gemelo en B11.1) | **Activos en gemelo (B7.3–B10)** | `.verification/auditoria-final-noviembre-fase-1/b7-recorridos/b7-3-duena-gemelo.json` |
 | 1 reserva marcada en iPhone real Safari vía BrowserStack (`PRUEBA Cita Suite AF Safari`, `citasuite@gmail.com`, presencial `2026-12-07 08:00` -> `.ics` -> reprogramación -> cancelación) para B7.6 | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Paciente `a21737b4-5dbe-4c86-8e22-99c7db1a8e7e`, turno `902b0872-603d-48e4-afd7-cc736f526454` (`cancelled` `2026-11-19T08:36:23Z`; se limpia con el gemelo en B11.1) | **Cancelado en B7.6 (pendiente de limpieza con gemelo en B11.1)** | `.verification/auditoria-final-noviembre-fase-1/b7-recorridos/{b7-6-browserstack-flujo.json,b7-6-browserstack-completar.json}` |
+| Carreras simultáneas R2 (`PRUEBA Cita Suite AF CarreraUno..Ocho`, `citasuite@gmail.com`, `2026-12-10 14:00 AR` ganado por `afa2f8d8-087d-46ab-af6b-69213d1742c6` revocado y cancelado; y `2026-12-10 15:00 AR` ganado por `54bdeebb-f7b9-4636-9c33-9b0a0923c96c`, 2 web + 2 agenda, cancelado inmediatamente) para B8 | Gemelo AF1 (`9b15c9b9-0368-4700-bb68-505d20f118ef`) | Ganadores `afa2f8d8-087d-46ab-af6b-69213d1742c6` (enlace revocado y turno cancelado) y `54bdeebb-f7b9-4636-9c33-9b0a0923c96c` (cancelado; `0` futuros activos restantes en gemelo, todo se limpia con el gemelo en B11.1) | **Cancelados tras B8 (pendiente de limpieza con gemelo en B11.1)** | `.verification/auditoria-final-noviembre-fase-1/b8-invariantes/{b8-resultado.json,b8-suplemento.json}` |
 
 ## 1. Pedido de Juan, textual (19 de noviembre de 2026)
 
