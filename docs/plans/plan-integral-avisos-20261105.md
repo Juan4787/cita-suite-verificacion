@@ -267,6 +267,7 @@ Dadas en la conversación del 5 de noviembre, después de que el control de perm
 - **Cuenta Google de las pruebas en teléfonos:** Juan agrega `citasuite@gmail.com` en los dos. No se usan sus calendarios personales.
 - **6 de noviembre, tarde:** Juan autorizó mirar los registros en vivo, publicar los dos arreglos del webhook y seguir con lo pendiente. Él creó la regla de Cloudflare y cargó la clave, porque el control de permisos no dejó escribir ese secreto al agente.
 - **Natalia:** su remitente queda pendiente. No se toca su configuración, no salen correos de su consultorio hasta que Juan lo decida, y todo se prueba con un consultorio sintético.
+  - **Precisión del 19 de noviembre:** Juan decidió que su consultorio envíe comprobantes y recordatorios, como se planificó al incorporar Zoho. Falta configurar su remitente ([pendientes vigentes](pendientes-vigentes.md#etapa-e-pendientes)).
 
 ## 10. Accesos que pueden necesitar a Juan
 
