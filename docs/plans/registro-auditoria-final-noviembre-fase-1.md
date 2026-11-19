@@ -47,14 +47,14 @@ Marcas posibles:
 - [x] B1.6 Qué pasa hoy con el correo de un turno suyo
 
 ### B2. Producción en su camino
-- [ ] B2.1 Cloudflare: versión, secretos, variables y cron
-- [ ] B2.2 Tareas programadas
-- [ ] B2.3 Zoho: cuenta, crédito, aviso de vencimiento y aviso de rebotes
-- [ ] B2.4 Supabase: confirmación obligatoria del correo
-- [ ] B2.5 Copias de seguridad
-- [ ] B2.6 Dominio
-- [ ] B2.7 Encabezados y redirecciones
-- [ ] B2.8 Exposición de la base
+- [x] B2.1 Cloudflare: versión, secretos, variables y cron
+- [x] B2.2 Tareas programadas
+- [x] B2.3 Zoho: cuenta, crédito, aviso de vencimiento y aviso de rebotes
+- [x] B2.4 Supabase: confirmación obligatoria del correo
+- [~] B2.5 Copias de seguridad (corrida `44473588567` de `mode=rehearsal` en curso en `Juan4787/cita-suite-respaldos`)
+- [x] B2.6 Dominio
+- [x] B2.7 Encabezados y redirecciones
+- [x] B2.8 Exposición de la base
 
 ### B3. Su web
 - [ ] B3.1 Árbol de GitHub exportado
@@ -180,6 +180,8 @@ Marcas posibles:
 | AF1-004 | media | B0.8 / B1.2 | producto | El HTML inicial de `/reservar/` y `/embed/v1/` devuelve `<title>Cita Suite</title>` sin el nombre del consultorio | abierto |
 | AF1-005 | baja | B1.2 | configuración | Indicaciones de consulta sólo presenciales también en turnos `video` y falta tilde en «Médica» | abierto |
 | AF1-006 | baja | B1.2 / B1.4 | documentación | `pendientes-vigentes.md` sigue listando como faltantes datos y reglas que Natalia ya editó el 4 de noviembre | abierto |
+| AF1-007 | baja | B2.3 | producto | El aviso previo de 14 días del crédito de Zoho todavía no aparece el 19 de noviembre para un vencimiento del 3 de diciembre | abierto |
+| AF1-008 | baja | B2.1 | configuración | En Cloudflare Worker `app` quedan secretos heredados sin uso activo en producción | abierto |
 
 #### AF1-001 — `allow_same_day_booking: false` no se aplica en el turnero ni se puede editar en pantalla
 - Gravedad: alta
@@ -247,16 +249,57 @@ Marcas posibles:
 - Corrección propuesta: Actualizar `docs/plans/pendientes-vigentes.md` al cierre de fase 1 (B11) reflejando que la dirección, mapa, teléfono, horizonte de 90 días y anticipación de 60 minutos ya fueron cargados por Natalia, y confirmando con ella en fase 2 si el nombre `Dra Natalia Frutos`, los 90 días y el turno del 4-nov corresponden a su uso deseado.
 - Estado: abierto
 
+#### AF1-007 — El aviso previo de 14 días del crédito de Zoho todavía no aparece el 19 de noviembre para un vencimiento del 3 de diciembre
+- Gravedad: baja
+- Tipo: producto
+- Bloque y paso: B2.3
+- Qué pasa: El crédito comprado en Zoho vence el 3 de diciembre de 2026 (`email_credit_expires_at: 2026-12-04T02:59:59+00:00`, o sea `2026-12-03T23:59:59-03:00`). Aunque faltan 14 días calendario desde hoy 19 de noviembre (el umbral configurado es `CREDIT_EXPIRY_NOTICE_DAYS = 14`), `/odonto/maestro/correo` no muestra todavía ninguna advertencia de vencimiento. Esto ocurre porque `parseCreditForm` guarda el vencimiento a las `23:59:59-03:00` y `emailOperationWarnings` calcula `Math.ceil((Date.parse(expiresAt) - now.getTime()) / 86_400_000)`, que devuelve `15` durante todo el día 19 hasta el último segundo.
+- Cómo se comprobó: Visita con sesión maestra a `/odonto/maestro/correo` (`b2-produccion/b2-3-y-b2-7-ui.json`, captura `maestro-correo.png`, lectura `b2-2-y-b2-3-db.json` y lectura de `email-operations.ts:73,94-100,156`).
+- Dónde: `apps/web/src/lib/server/integrations/public/email-operations.ts:73,94-100,156`.
+- Efecto para Natalia o sus pacientes: Ninguno en pacientes; el administrador ve el aviso un día más tarde (el 20 de noviembre, con 13 días calendario completos por delante).
+- Corrección propuesta: Contar días calendario en zona `-03:00` o redondear usando el inicio del día del vencimiento / `Math.floor` según corresponda en fase 2, con una prueba unitaria en `email-operations.test.ts` que falle el 19 de noviembre para vencimiento 3 de diciembre.
+- Estado: abierto
+
+#### AF1-008 — En Cloudflare Worker `app` quedan secretos heredados sin uso activo en producción
+- Gravedad: baja
+- Tipo: configuración
+- Bloque y paso: B2.1
+- Qué pasa: De los 27 secretos presentes en `app`, los 19 exigidos por `PRODUCTION_APP_SECRETS` coinciden todos, pero hay 8 adicionales entre los cuales `PUBLIC_GOOGLE_CLIENT_ID` sólo aparece ya en un test (`google-calendar.test.ts:111`), y `ADMIN_EMAIL`, `ADMIN_SUPABASE_ANON_KEY`, `ADMIN_SUPABASE_URL` y `SABRINA_EMAIL` pertenecen a rutas o nombres heredados (`supabase.ts:25-27,44-46`). `DEMO_MODE` (`false`) y `WHATSAPP_*` sí son leídos por rutas activas.
+- Cómo se comprobó: Comparación automática de `b2-produccion/b2-1-app-secrets.json` contra `PRODUCTION_APP_SECRETS` en `b2-produccion/b2-1-verificacion.json` y `rg -n` en `apps/` y `scripts/`.
+- Dónde: Secretos del Worker `app` en Cloudflare y `apps/web/src/lib/server/platform/supabase.ts:25-27,44-46`.
+- Efecto para Natalia o sus pacientes: Ninguno directo mientras tengan valores válidos o no activos; mantener secretos heredados sin uso aumenta superficie operativa innecesaria.
+- Corrección propuesta: Acordar con Juan tras la fase 1 qué secretos heredados retirar de Cloudflare y del código (`wrangler secret delete`).
+- Estado: abierto
+
 ## Pendientes
 
 | Identificador | Qué no se pudo comprobar | Necesita | Bloque |
 |---|---|---|---|
+| AF1-P01 | Límites de envío y plantillas reales cargadas en Supabase Auth (incluyendo comparación con `supabase/templates/recovery.html`) | panel de Supabase | B2.4 |
+| AF1-P02 | Descifrado y restauración completa desde copia guardada en Google Drive con la clave privada | clave privada y decisión de Juan | B2.5 |
+| AF1-P03 | Registros SPF (`TXT @`) y DMARC (`TXT _dmarc`) del dominio raíz `cita-suite.com.ar` | configuración DNS de Juan en Cloudflare | B2.6 |
 
-El detalle de cada pendiente va debajo de la tabla, con el formato 8.2 del plan.
+#### AF1-P01 — Límites de envío y plantillas reales cargadas en Supabase Auth
+- Bloque y paso: B2.4
+- Por qué: La API pública `/auth/v1/settings` no expone las plantillas HTML cargadas ni los topes de envío por hora configurados en el panel.
+- Necesita: sesión de un panel (panel de Supabase del proyecto `yjzferwuzbtgpmdnzlcb`).
+- Qué se hizo en su lugar: Se verificó por `/auth/v1/settings` (`b2-4-supabase-auth.json`) que `mailer_autoconfirm: false` (confirmación obligatoria encendida), `disable_signup: false` y proveedores `email: true` y `google: true`.
+
+#### AF1-P02 — Descifrado y restauración completa desde copia de Drive con clave privada
+- Bloque y paso: B2.5
+- Por qué: `recover.py` requiere la clave privada GPG y contraseña que están en custodia física externa de Juan.
+- Necesita: decisión de Juan (y su kit externo de recuperación).
+- Qué se hizo en su lugar: Se comprobaron las últimas 30 corridas de `Encrypted Cita Suite backup` y `Check backup freshness and integrity` en `Juan4787/cita-suite-respaldos` (`b2-5-runs.json`, todas `success`; la cron de `04:07Z` viene iniciando entre `10:18Z` y `13:05Z`) y se despachó el ensayo aislado `backup.yml -f mode=rehearsal` (`44473588567`, en ejecución).
+
+#### AF1-P03 — Registros SPF y DMARC del dominio raíz `cita-suite.com.ar`
+- Bloque y paso: B2.6
+- Por qué: `dig` confirmó que hoy `cita-suite.com.ar TXT` sólo contiene `google-site-verification=...` y `_dmarc.cita-suite.com.ar TXT` está vacío; ya figuraba en los pendientes de Juan.
+- Necesita: proveedor (Cloudflare DNS, en manos de Juan).
+- Qué se hizo en su lugar: Se verificaron `app.cita-suite.com.ar` (`A`/`AAAA` vía Cloudflare proxy) y los dos registros de `ramirez.cita-suite.com.ar` (`913208._domainkey` TXT y `bounce-zem` CNAME), que coinciden exactamente con Zoho.
 
 ## Decisiones del ejecutor
 
-Formato 8.3 del plan. Ninguna todavía.
+- 2026-11-19 03:37 hora argentina — Despachar una única corrida de `backup.yml -f mode=rehearsal` en `Juan4787/cita-suite-respaldos` (`44473588567`). Fundamento: lo indica B2.5 («si el presupuesto lo permite, correrlo una vez»), se verificó en `rehearse.mjs` que sólo levanta servicios aislados dentro del runner sin mutar producción ni necesitar la clave privada, no había otra corrida activa y no se ejecutaba un despacho manual desde el 30-oct (`41131024848`, ~5 min; el repositorio privado tiene ~19 corridas diarias de ~5 min en el mes, dentro de la cuota gratuita). Alternativas descartadas: omitir el ensayo (dejaría B2.5 incompleto sin necesidad) o inspeccionar facturación API (devuelve 404 sin scope `user`).
 
 ## Bitácora
 
@@ -319,3 +362,18 @@ Formato 8.3 del plan. Ninguna todavía.
 - Resultado: `turnero-natalia.json` `24/24` controles `ok: true` en la semana del 30-nov, aunque `firstDay` fue `2026-11-19` pese a `allow_same_day_booking: false` (`AF1-001`); `b1-5-y-b1-6.json` `ok: true` y `0` entregas de correo creadas para Natalia; `6` hallazgos abiertos (`1` alto, `3` medios, `2` bajos).
 - Evidencia: `.verification/auditoria-final-noviembre-fase-1/b1-configuracion/natalia-config.json`, `b1-1-extra.json`, `turnero-natalia.json`, `restos-natalia.json`, `b1-5-y-b1-6.json` y `gemelo-suscripcion-plan-manual.png`.
 - Siguiente: commit de B1 y comenzar B2.1 (Cloudflare Worker `app` y programador).
+
+### 2026-11-19 03:39 hora argentina — B2.1–B2.8 Producción: Cloudflare, tareas, Zoho, Supabase, copias, DNS, cabeceras y exposición
+- Hecho:
+  - **B2.1:** Confirmado Worker `app` en versión `ef410385-86de-46b7-a804-80ba592a2a9c` (`68cc2733`), `missingSecrets: []`, `shadowingSecrets: []`, variables idénticas a `apps/web/wrangler.jsonc`, y 8 secretos adicionales heredados/opcionales (`AF1-008`). Scheduler `cita-suite-scheduler` en versión `0f77c160-ccf0-46e9-bac7-dce4051accf1` con sus 5 cron exactos confirmados por Cloudflare API (`*/5 * * * *`, `1-59/5 * * * *`, `2-59/5 * * * *`, `3-59/5 * * * *`, `17 */3 * * *`).
+  - **B2.2:** Comprobado `legacy_entrypoints_enabled: false`, `8` tareas `pg_cron` activas con últimos 20 runs `succeeded`, `clinical_storage_budget.updated_at` actualizado hoy a las `06:27:15Z` y `storageBudget` de Natalia a las `03:17:20Z` (crons `uploads` y `storage`), `0` envíos de correo trabados en `sending` o vencidos sin descartar (`1` entrega `reminder_72h` de otro consultorio de prueba expirada el 17-nov), y `0` fallos recientes en `push_delivery_attempts`.
+  - **B2.3:** Zoho CLI operativo (`1` agente activo `agent_1`, `3` dominios verificados, `10` logs recientes, `ramirez.cita-suite.com.ar` verificado para salida). En `/odonto/maestro/correo` figura crédito `9.997` (`9.993` restantes, `0 de 100` envíos en 24h) sin aviso de vencimiento aún (`AF1-007`). Probado `/api/zoho/webhook`: `GET` `200`, `POST` sin firma `200`, `POST` con firma inválida `401` (`6` eventos históricos en `private.email_provider_events`, último 11-nov).
+  - **B2.4:** `/auth/v1/settings` confirmó `mailer_autoconfirm: false`, `disable_signup: false`, proveedores `email` y `google` activos; plantillas/límites quedan en `AF1-P01`.
+  - **B2.5:** Últimas 30 corridas de respaldos y monitor en `Juan4787/cita-suite-respaldos` en `success` (cron `04:07Z` ejecutándose entre `10:18Z` y `13:05Z`); despachada una corrida `mode=rehearsal` (`44473588567`, en curso); descifrado con clave privada en `AF1-P02`.
+  - **B2.6:** Verificados con `dig` `app.cita-suite.com.ar` y DKIM/CNAME de `ramirez.cita-suite.com.ar` contra Zoho; faltan SPF/DMARC del dominio raíz (`AF1-P03`).
+  - **B2.7:** Verificados HSTS, CSP, `Permissions-Policy`, `Referrer-Policy`, redirección `http -> https` (`301`), `Cache-Control: private, no-store` en `/odonto/agenda` y `/login`, `no-store` en `/reservar/`, `x-robots-tag: noindex, nofollow, noarchive` en `/turno/`, `frame-ancestors https://natalia-frutos.vercel.app` (y `403` para origen no autorizado) en `/embed/v1/...`, y servicio directo actual en `workers.dev`.
+  - **B2.8:** `check-api-exposure.mjs production` probó `78` relaciones con clave `anon`: `exposed: []`.
+- Comando o herramienta: `wrangler`, API de Cloudflare, `scripts/zoho-cpaas.py`, `curl`, `dig`, `gh`, Playwright (`b2-3-maestro-correo.mjs`), consulta SQL en sólo lectura y `node scripts/check-api-exposure.mjs production`.
+- Resultado: `2` hallazgos bajos nuevos (`AF1-007`, `AF1-008`) y `3` pendientes (`AF1-P01`..`AF1-P03`); `B2.5` queda pendiente sólo de la finalización del ensayo `44473588567`.
+- Evidencia: `.verification/auditoria-final-noviembre-fase-1/b2-produccion/` (`b2-1-*`, `b2-2-y-b2-3-db.json`, `b2-3-*`, `maestro-correo.png`, `b2-4-supabase-auth.json`, `b2-5-*`, `b2-6-dns.txt`, `b2-7-headers.txt`, `b2-8-api-exposure.json`).
+- Siguiente: commit de B2 y ejecutar Bloque B3 (`Su web` `https://natalia-frutos.vercel.app`).
