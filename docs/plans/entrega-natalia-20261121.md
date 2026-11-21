@@ -23,10 +23,10 @@ Contexto del mismo día: Natalia no va a comprar un dominio propio en el corto p
 | 0.1 | Borrar el turno de prueba del 4 de noviembre y su paciente, con foto previa y comprobación posterior | Hecho, 21-nov 18:19 hora argentina |
 | 0.2 | Bloquear las 5 cuentas de prueba de la auditoría | Hecho, 21-nov 18:19 |
 | 0.3 | Cargar nombre y especialidad | Hecho, 21-nov 18:21 |
-| 0.4 | Agregar `natalia-frutos.cita-suite.com.ar` en Zoho | Pendiente |
-| 0.5 | Cargar en Cloudflare los dos registros del remitente, el SPF y el DMARC | Pendiente |
-| 0.6 | Verificar en Zoho y en el DNS público | Pendiente |
-| 0.7 | Registrar el remitente en producción y comprobar que el consultorio queda listo para enviar | Pendiente |
+| 0.4 | Agregar `natalia-frutos.cita-suite.com.ar` en Zoho | Hecho, 21-nov: asociado a `agent_1`; se rechazó la carga automática de registros. Registros en `paso-0-4-registros-zoho.txt`: TXT `2113408._domainkey.natalia-frutos` y CNAME `bounce-zem.natalia-frutos` → `cluster89.zeptomail.com` |
+| 0.5 | Cargar en Cloudflare los dos registros del remitente, el SPF y el DMARC | Hecho, 21-nov 18:40 |
+| 0.6 | Verificar en Zoho y en el DNS público | Hecho, 21-nov 18:43 |
+| 0.7 | Registrar el remitente en producción y comprobar que el consultorio queda listo para enviar | Hecho, 21-nov 18:47 |
 | 0.8 | Cargar el resto de los datos cuando lleguen las respuestas del formulario | Esperando a Natalia |
 | — | Crédito de Zoho: vence el 3 de diciembre; la compra y la verificación de identidad son de Juan | Pendiente de Juan. Pidió que se lo recuerde: hay dos eventos en el calendario de `citasuite@gmail.com`, el 25 de noviembre y el 1 de diciembre a las 10:00 |
 
@@ -38,8 +38,20 @@ Evidencia privada en `.verification/entrega-natalia-20261121/`.
 - **0.2, cuentas de prueba.** Las 5 cuentas `citasuite+af1-…` quedaron bloqueadas en Supabase Auth por 100 años, con la clave de administración. Se comprobó cada correo antes de bloquear y se releyó cada cuenta después. Recibo `paso-0-2-cuentas-bloqueadas.json`.
 - **0.3, nombre y especialidad.** «Dra Natalia Frutos» pasó a «Dra. Natalia Frutos», y «Medica» a «Médica». La dirección de reserva sigue en `natalia-frutos`, sin direcciones viejas nuevas. Queda una fila de auditoría del operador. La foto posterior muestra que sólo cambiaron esos dos datos y esa fila. La reserva pública ya muestra el nombre nuevo. Recibos `paso-0-3-*`.
 
+- **0.4, Zoho.** Desde el panel, en el Chrome con la extensión de Claude conectada: Configuración → Correos electrónicos → Agregar dominio `natalia-frutos.cita-suite.com.ar`, asociado a `agent_1`. Se rechazó «Agregar registros automáticamente». La conexión por terminal sigue sin poder agregar ni verificar dominios (plan integral de avisos, 4.3), pero sí los lee: `python3 scripts/zoho-cpaas.py sender-show natalia-frutos.cita-suite.com.ar`.
+- **0.5, Cloudflare.** Antes se comprobó en el DNS público que el dominio principal sólo tenía el TXT de verificación de Google, sin SPF, DMARC ni correo entrante. Se cargaron, en la zona `cita-suite.com.ar` de la cuenta de Juan:
+  - TXT `2113408._domainkey.natalia-frutos`: la firma de Zoho, comparada carácter por carácter antes de guardar (401 caracteres);
+  - CNAME `bounce-zem.natalia-frutos` → `cluster89.zeptomail.com`, sin proxy;
+  - TXT `@`: `v=spf1 -all`;
+  - TXT `_dmarc`: `v=DMARC1; p=reject; sp=none`.
+- **0.6, verificación.** En el DNS público (1.1.1.1 y 8.8.8.8), la firma coincide con la de Zoho y están el CNAME y el SPF. El DMARC apareció enseguida en 1.1.1.1; 8.8.8.8 todavía tenía guardada la respuesta anterior. Zoho respondió «Su dominio se ha verificado», y la terminal confirma `verified` para recibir y para enviar. Recibos `paso-0-4-registros-zoho.txt` y `paso-0-6-verificado-zoho.txt`.
+- **0.7, producción.** Con `operator_set_business_email_sender`, como Ramírez: dominio `natalia-frutos.cita-suite.com.ar`, estado `verified`, clave de Zoho `1c7a82a013574` (confirmada contra Zoho) y sin dirección de respuesta. Antes se exigió que no hubiera entregas pendientes que fueran a salir: había 0. Ensayo y aplicación iguales. Relectura: `email_sender_ready = true` y `sender_verified = true`. Recibos `paso-0-7-*`.
+
 ## 5. Punto exacto
 
-Siguiente: paso 0.4, agregar el dominio en el panel de Zoho desde el Chrome con la extensión de Claude.
+Hechos los pasos 0.1 a 0.7: **el consultorio de Natalia ya envía comprobantes y recordatorios** desde `turnos@natalia-frutos.cita-suite.com.ar`. Cualquier turno nuevo en su consultorio genera correos reales al paciente.
 
-**Esperando a Juan (21-nov, 18:25):** la extensión de Claude en Chrome no estaba conectada. Zoho rechaza por su conexión el alta y la verificación de dominios (plan integral de avisos, 4.3: `POST /domains` responde `SERR_123` y `PUT …/verify` responde 401), así que los pasos 0.4 y 0.6 sólo se pueden hacer desde su panel. Hace falta Chrome con la extensión conectada, la sesión de Zoho abierta y la de Cloudflare abierta por Juan. Para retomar: `tabs_context_mcp`, abrir `https://cpaas.zoho.com/zem/945110966` → Configuración → Correo electrónico → Agregar dominio `natalia-frutos.cita-suite.com.ar`, rechazar «Agregar registros automáticamente», y leer los dos registros con `python3 scripts/zoho-cpaas.py sender-show natalia-frutos.cita-suite.com.ar`.
+Siguiente:
+- **0.8:** cargar el resto de sus datos cuando lleguen las respuestas del formulario.
+- **Más adelante, con su propia autorización:** la tanda de correcciones (paso 1) y la prueba final con correos reales en su consultorio (paso 2). Ahí se comprueban el comprobante, la reprogramación, la cancelación y los recordatorios de 72 y 24 horas. Para el de 72 horas, el turno tiene que empezar entre 72 horas 35 minutos y 72 horas 55 minutos después de la reserva, para no caer en la regla que lo descarta dentro de los 30 minutos posteriores al comprobante.
+- **De Juan:** el crédito de Zoho antes del 3 de diciembre.

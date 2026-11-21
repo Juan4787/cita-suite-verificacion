@@ -235,6 +235,7 @@ Del usuario:
    - `www`: en Vercel, Settings → Domains → agregar `www.cita-suite.com.ar` con redirección a `cita-suite.com.ar`. Vercel indica el CNAME que hay que crear en Cloudflare, sin proxy.
    - Versión mínima de TLS 1.2 en Cloudflare (SSL/TLS → Edge Certificates).
    - Registros que impiden falsificar correo con el dominio mientras no envíe correo: TXT `v=spf1 -all` en `cita-suite.com.ar` y TXT `v=DMARC1; p=reject` en `_dmarc.cita-suite.com.ar`. Si algún día el dominio envía correo, hay que reemplazarlos.
+     - **Aplicado el 21 de noviembre de 2026,** con autorización de Juan ([paso 0 de la entrega a Natalia](../plans/entrega-natalia-20261121.md)): `v=spf1 -all` en `cita-suite.com.ar` y `v=DMARC1; p=reject; sp=none` en `_dmarc.cita-suite.com.ar`. El dominio principal no envía correo: Supabase usa la cuenta de Gmail y los consultorios usan subdominios con sus propios registros de Zoho. `sp=none` deja fuera, por ahora, a esos subdominios. Se puede endurecer cuando se compruebe en la casilla de pruebas que sus correos pasan la verificación.
    - Borrar de Supabase las tres entradas `https://cita-suite.com.ar/…`.
    - Borrar el proyecto Vercel `presentacion-cita-suite`, que compila cada cambio y no sirve su dirección (404).
    - Borrar el Worker `cita-suite-landing` (pedírselo al agente).
