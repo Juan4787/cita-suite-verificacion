@@ -28,7 +28,7 @@ Contexto del mismo día: Natalia no va a comprar un dominio propio en el corto p
 | 0.6 | Verificar en Zoho y en el DNS público | Pendiente |
 | 0.7 | Registrar el remitente en producción y comprobar que el consultorio queda listo para enviar | Pendiente |
 | 0.8 | Cargar el resto de los datos cuando lleguen las respuestas del formulario | Esperando a Natalia |
-| — | Crédito de Zoho: vence el 3 de diciembre; la compra y la verificación de identidad son de Juan | Pendiente de Juan |
+| — | Crédito de Zoho: vence el 3 de diciembre; la compra y la verificación de identidad son de Juan | Pendiente de Juan. Pidió que se lo recuerde: hay dos eventos en el calendario de `citasuite@gmail.com`, el 25 de noviembre y el 1 de diciembre a las 10:00 |
 
 ## 4. Registro
 
