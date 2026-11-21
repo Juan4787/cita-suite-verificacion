@@ -8,13 +8,24 @@
 
 **Auditoría de la entrega (fase 1 cerrada el 19 de noviembre de 2026 — veredicto `Listo con condiciones`):** se completaron de punta a punta los bloques `B0` a `B11` de la [fase 1 de la auditoría final de noviembre](auditoria-final-noviembre-fase-1.md), sin modificar la aplicación ni la configuración real de Natalia (`0` críticos, `1` alto `AF1-001`, `6` medios, `13` bajos y `6` pendientes externos `AF1-P01`–`AF1-P06`). Detalle completo, correcciones propuestas, decisiones para Juan y secuencia de fase 2 en el [informe final](registro-auditoria-final-noviembre-fase-1.md#informe-final).
 
-1. **Resolver y decidir los hallazgos de la auditoría (`AF1-001` a `AF1-020`):** en especial `AF1-001` (`allow_same_day_booking: false` ignorado hoy en `calculateAvailabilitySlots` y ausente en UI), `AF1-002` (correo obligatorio en reserva mientras falta remitente verificado), `AF1-003` (preaviso de 24 h en plan anual pagado aparte), `AF1-004` (`<title>` SSR en enlace compartido), `AF1-010` (`/api/public/contacto` vs `/catalogo`), `AF1-014` (grilla de 15 min al crear bloques horarios en UI) y `AF1-018` (tarjeta de indicaciones por encima de «Tu turno quedó reservado» en móvil).
+**La fase 2 se ejecuta como la entrega a Natalia, en pasos:**
+- **paso 0**, hecho el 21 de noviembre, salvo cargar sus datos (0.8), que espera sus respuestas ([plan, registro y punto exacto](entrega-natalia-20261121.md));
+- **paso 1:** las correcciones;
+- **paso 2:** la prueba final con correos reales;
+- **paso 3:** lo que va después de entregar.
+
+1. **Corregir los hallazgos de la auditoría (paso 1):** [plan](entrega-natalia-paso-1.md), que ejecuta otro agente cuando Juan lo ordene.
+   - **Decisiones de Juan del 21 de noviembre:** en `AF1-014`, mostrar cada cuánto empieza un turno y que un horario nuevo arranque con la duración de la consulta; en `AF1-003`, avisar 30 días antes el vencimiento de un plan pagado aparte.
+   - **Quedan fuera del paso 1:**
+     - `AF1-011`, adaptación por rubro, sólo con un pedido de Juan;
+     - `AF1-020` y `AF1-008`, en el paso 3;
+     - `AF1-005`, `AF1-009`, `AF1-017` y `AF1-P04`, que dependen de Natalia o de su web.
 2. **Completar los pendientes externos de fase 2 (`AF1-P01` a `AF1-P06`):** panel de Supabase Auth (`AF1-P01`), ensayo completo con clave privada de Drive (`AF1-P02`), `SPF`/`DMARC` de `cita-suite.com.ar` (`AF1-P03`, **hecho el 21 de noviembre**), alineación comercial de 4 tarjetas web vs 2 prestaciones con Natalia (`AF1-P04`), lectura visual de `citasuite@gmail.com` (`AF1-P05`) y remitente de Natalia (`AF1-P06`: `turnos@natalia-frutos.cita-suite.com.ar` **configurado y verificado el 21 de noviembre**; faltan las pruebas con correos reales). Detalle en el [paso 0 de la entrega](entrega-natalia-20261121.md).
 3. **Revisar y confirmar con Natalia** los puntos observados el 1 y 19 de noviembre:
    - las indicaciones de documentación también se muestran en la consulta online (`video`) (`AF1-005`; la tilde de «Médica» quedó corregida el 21 de noviembre);
    - sus cambios propios del 4 de noviembre (horizonte 90 días, anticipación mínima 60 min y bloqueo 20–23 nov, `AF1-006`). **Resuelto el 21 de noviembre:** el nombre quedó «Dra. Natalia Frutos», con punto, y el paciente y turno virtual del 4-nov, que eran una prueba de Juan, se borraron ([paso 0 de la entrega](entrega-natalia-20261121.md));
-   - el paso «¿Con quién?» ofrece «Equipo de profesionales» aunque haya una sola profesional; es un comportamiento general de la app, y puede mejorarse si molesta.
-4. **Pruebas finales antes de la entrega,** con los datos completos, los parches de fase 2 y su remitente de correo configurado (`AF1-P06`), igual que el 1 de noviembre: reservas marcadas con limpieza comprobada contra foto previa.
+   - el paso «¿Con quién?» ofrece «Equipo de profesionales» aunque haya una sola profesional. **Resuelto:** Juan respondió en el formulario que no molesta, así que queda como está.
+4. **Prueba final antes de la entrega (paso 2):** con sus datos cargados y las correcciones del paso 1 publicadas. Reservas marcadas en su consultorio, con correos reales: comprobante, reprogramación, cancelación y recordatorios de 72 y 24 horas. Al final, limpieza comprobada contra una foto previa, como el 1 de noviembre.
 
 ## 2. Datos y decisiones de Natalia (relevados y actualizados el 19 de noviembre)
 

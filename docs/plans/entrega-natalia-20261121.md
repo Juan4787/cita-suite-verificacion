@@ -53,5 +53,5 @@ Hechos los pasos 0.1 a 0.7: **el consultorio de Natalia ya envía comprobantes y
 
 Siguiente:
 - **0.8:** cargar el resto de sus datos cuando lleguen las respuestas del formulario.
-- **Más adelante, con su propia autorización:** la tanda de correcciones (paso 1) y la prueba final con correos reales en su consultorio (paso 2). Ahí se comprueban el comprobante, la reprogramación, la cancelación y los recordatorios de 72 y 24 horas. Para el de 72 horas, el turno tiene que empezar entre 72 horas 35 minutos y 72 horas 55 minutos después de la reserva, para no caer en la regla que lo descarta dentro de los 30 minutos posteriores al comprobante.
+- **Más adelante, con su propia autorización:** la tanda de correcciones, paso 1 ([plan para otro agente](entrega-natalia-paso-1.md)), y la prueba final con correos reales en su consultorio (paso 2). Ahí se comprueban el comprobante, la reprogramación, la cancelación y los recordatorios de 72 y 24 horas. Para el de 72 horas, el turno tiene que empezar entre 72 horas 35 minutos y 72 horas 55 minutos después de la reserva, para no caer en la regla que lo descarta dentro de los 30 minutos posteriores al comprobante.
 - **De Juan:** el crédito de Zoho antes del 3 de diciembre.
