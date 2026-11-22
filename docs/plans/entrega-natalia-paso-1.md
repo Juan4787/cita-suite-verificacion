@@ -14,13 +14,13 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | Plan escrito. Ejecución **no iniciada** |
-| Orden de Juan para empezar | Todavía no llegó. Cuando llegue, se copia acá textual, con fecha y hora |
-| Hallazgo en curso | Ninguno |
-| Siguiente paso exacto | Al recibir la orden: sección 7.1 |
-| Candidata y corridas de GitHub | Ninguna |
-| Archivos tocados sin commit | Ninguno |
-| Última actualización | 21 de noviembre de 2026, 19:35 hora argentina |
+| Estado | **Cerrado, publicado y verificado en producción** (21 de noviembre de 2026, 22:23 hora argentina / 22 de noviembre 01:23 UTC) |
+| Orden de Juan para empezar | 21 de noviembre de 2026, 19:21 hora argentina (22:21 UTC): «Ejecutá el paso 1 de la entrega a Natalia según docs/plans/entrega-natalia-paso-1.md; autorizo lecturas y escrituras de prueba en producción y, cuando todo esté verificado, publicalo. Es lo que vos detectaste» |
+| Hallazgo en curso | Ninguno (13/13 hallazgos del alcance cerrados y comprobados en vivo) |
+| Siguiente paso exacto | Paso 0.8 (cuando Natalia envíe sus respuestas) y Paso 2 (prueba final con correos reales en el consultorio de Natalia) |
+| Candidata y corridas de GitHub | Instantánea publicada `b6c3a8aea05c5c10b789edc544bb9f96fbc26a33`: `level=full` `44967198981` (OK, 20m29s), paquete `44968891552` (OK), Chromium paquete `44969010280` (83/83 OK), Firefox paquete `44970155897` (OK), WebKit paquete `44970573918` (OK). Worker `app`: `3cd96265-1ed2-4769-aa65-e12bd9bfe110`; Worker `cita-suite-scheduler`: `11c3a192-373c-4f22-ada1-c45755b92a3c`; Migración #170: `20261121010000_entrega_natalia_paso1.sql` |
+| Archivos tocados sin commit | Ninguno (integrado en `main`, sincronizado con GitHub y producción) |
+| Última actualización | 21 de noviembre de 2026, 22:46 hora argentina (22 de noviembre 01:46 UTC) |
 
 ### Escrituras vivas en producción
 
@@ -28,7 +28,7 @@ Todo lo que se crea en producción y todavía no se limpió. Se anota **antes** 
 
 | Qué | Dónde | Identificadores | Estado | Evidencia |
 |---|---|---|---|---|
-| Ninguna todavía | | | | |
+| Consultorio temporal «Prueba Paso 1 850137 — no usar» (turnos/pacientes sintéticos de verificación en vivo + cuentas temporales `citasuite+p1-850137-*@gmail.com`) | Producción (Supabase + `app.cita-suite.com.ar`) | Consultorio `944bcebc-721b-4498-b44f-3379a8cb4045` (`prueba-paso-1-850137-no-usar`). 2 cuentas retenidas por FKs de auditoría bloqueadas por 100 años (`59b12f2e-90d8-4e0f-8f4d-9fda26aaef4f` y `8aadcec5-c9bd-4b61-b2bf-764ffb41b176`); resto eliminadas | **Limpiada y archivada** (`businessArchived: true`, `businessInactive: true`, `0` turnos, `0` pacientes, `0` membresías activas, `0` cuentas temporales sin bloquear) | `.verification/entrega-natalia-paso-1/evidencia/{live-prod-verification.json,live-prod-verification-finish.json,cleanup-final.json}` |
 
 ## 1. Pedido y decisiones de Juan, textuales
 
@@ -193,12 +193,104 @@ El problema observado, su evidencia y dónde se vio están en la ficha de cada h
 
 ## 10. Cuándo está terminado
 
-- Cada requisito de la sección 3 se cumple. Su verificación está documentada con evidencia según las secciones 5 y 6.
-- La verificación completa aprobó sobre la misma instantánea que se publicó, en los tres navegadores.
-- Está publicado con la orden de Juan y comprobado en producción, y la configuración y el turnero de Natalia siguen igual.
-- No quedan errores conocidos, la documentación no tiene contradicciones y la copia local, GitHub y producción coinciden.
-- Juan recibió el informe final.
+- [x] Cada requisito de la sección 3 se cumple (13/13 hallazgos cerrados). Su verificación está documentada con evidencia según las secciones 5 y 6.
+- [x] La verificación completa aprobó sobre la misma instantánea que se publicó (`b6c3a8aea05c5c10b789edc544bb9f96fbc26a33`), en los tres navegadores (Chromium `44969010280`, Firefox `44970155897`, WebKit `44970573918`).
+- [x] Está publicado con la orden de Juan y comprobado en producción (`3cd96265-1ed2-4769-aa65-e12bd9bfe110`, migración 170), y la configuración y el turnero de Natalia siguen igual (huella `75bb96cd…`, 24/24 en turnero).
+- [x] No quedan errores conocidos, la documentación no tiene contradicciones y la copia local, GitHub y producción coinciden (`node scripts/check-repo-sync.mjs`).
+- [x] Juan recibió el informe final.
 
 ## 11. Bitácora
 
-Sin entradas todavía.
+### 2026-11-21 19:21–22:46 hora argentina (22:21 UTC del 21 a 01:46 UTC del 22) — Ejecución completa, verificación y publicación del Paso 1
+
+#### A. Decisiones técnicas, causas raíz y alternativas por hallazgo (13/13)
+
+1. **`AF1-001` (`allow_same_day_booking` de punta a punta y editable):**
+   - *Causa raíz:* la columna `businesses.allow_same_day_booking` existía con default `false`, pero no se devolvía en `get_availability_catalog`, ni se filtraba en `calculate.ts`, ni se exigía en los RPCs de creación/reprogramación pública, ni existía control en `/odonto/configuracion/reserva-online`.
+   - *Solución estructural:* se agregó `private.assert_public_booking_same_day(uuid, timestamptz)` en la migración `20261121010000_entrega_natalia_paso1.sql` llamada desde `create_appointment_with_patient_identity` (fuente pública), `create_integrated_public_appointment`, `create_public_booking_with_information` y `apply_patient_appointment_management` (reprogramación del paciente); se expuso `allow_same_day_booking` en `get_availability_catalog` y en los triggers de versión; se aplicó el filtro en zona local del consultorio en `calculate.ts` (`clampRangeToBusinessRules` y `calculateAvailabilitySlots`) y en `public-booking.ts` (arrancando la ventana en mañana cuando está apagado); se agregó el interruptor en `reserva-online/+page.svelte` y `booking-settings.ts`. La agenda manual interna conserva permiso para el mismo día.
+   - *Alternativa descartada:* filtrar sólo en UI/disponibilidad sin validación SQL (dejaba un hueco por POST directo o reprogramación pública).
+   - *Evidencia:* `calculate.test.ts`, `booking-settings.test.ts`, `booking-settings-save.server.test.ts`, `entrega_natalia_paso1.sql` (#1, #2, #3, #5, #16), `tdd-breakproof.log` y comprobación viva en `live-prod-verification.json` (`toggleInitiallyChecked: false`, `hasTodayWhenOff: false`, `hasTodayWhenOn: true`).
+
+2. **`AF1-018` (orden y ancho de `/turno/[token]` y vista embebida):**
+   - *Causa raíz:* en `PublicAppointmentPage.svelte` y `/embed/v1/[integrationKey]/turno/[token]/+page.svelte`, las tarjetas de arancel e indicaciones se renderizaban antes del hero de confirmación y/o fuera de `max-w-3xl`.
+   - *Solución estructural:* se movieron «Arancel registrado al reservar» e «Indicaciones para tu turno» dentro del contenedor único `max-w-3xl` y debajo del resumen de la reserva en ambas rutas.
+   - *Evidencia:* `PublicAppointmentPage.client.test.ts`, `tdd-breakproof.log`, E2E en 3 motores y capturas vivas inspeccionadas visualmente `af1-018-turno-1280.png` y `af1-018-turno-390.png`.
+
+3. **`AF1-014` (grilla horaria visible «Cada cuánto empieza un turno» — decisión de Juan):**
+   - *Causa raíz:* `ProfessionalSchedulePanel.svelte` y `TeamMemberWizard.svelte` ocultaban `slot_interval_minutes` y siempre creaban bloques nuevos con `15` min.
+   - *Solución estructural:* se expuso el campo «Cada cuánto empieza un turno (minutos)» (`1..120`) en ambos formularios; `defaultGridIntervalForServices` inicializa bloques nuevos con la duración mínima activa de las prestaciones seleccionadas/del consultorio (acotada a `5..120`, fallback `15`; `60` para Natalia); los bloques ya guardados conservan su `slot_interval_minutes` intacto al editar otros campos. Se separaron los rótulos de «Semana habitual» sin `·` para evitar `dangling-separator` a `320px`.
+   - *Evidencia:* `schedule-blocks.test.ts`, `ProfessionalEditor.client.test.ts`, `TeamMemberWizard.client.test.ts`, E2E en 3 motores (incluido `booking-embed` a 320px y `roles-agenda-regression`), captura viva `af1-014-horarios-1280.png` y `live-prod-verification.json` (`editorInitialGridValue: "60"`, `wizardDefaultGrid: "60"`).
+
+4. **`AF1-010` (coherencia de contacto público sin 404):**
+   - *Causa raíz:* `get_public_practice_contact` lanzaba `PUBLIC_CONTACT_UNAVAILABLE` (HTTP 404) si `public_contact_enabled` era `false`, mientras `get_public_booking_catalogue` seguía devolviendo `phone` y `address`.
+   - *Solución estructural:* ambos RPCs ahora responden con el mismo criterio según `public_contact_enabled` y `whatsapp_contact_enabled`, devolviendo HTTP `200` con campos en `null` cuando están apagados (404 sólo si la clave/integración no existe o está inactiva); `/turno/[token]` confirmado sigue entregando dirección/teléfono para asistir al turno.
+   - *Evidencia:* `contacto.server.test.ts`, `public-booking-page.test.ts`, `entrega_natalia_paso1.sql` (#8, #9, #10, #17), `readonly-prod-checks.json` sobre Natalia (`contactStatus: 200`, `phone/address: false`, `whatsapp: true`) y `live-prod-verification.json`.
+
+5. **`AF1-002` (consultorio sin remitente verificado no exige email ni encola trabajo muerto):**
+   - *Causa raíz:* `appointment_email_policies` nacía con `require_email = true`, pero sin remitente listo igualmente bloqueaba reservas sin correo y `record_appointment_email_event` encolaba eventos/entregas destinadas a vencer.
+   - *Solución estructural:* en SQL (`public_booking_requires_patient_email`, `record_appointment_email_event`, `plan_appointment_email_work`) y en `email-policy.ts` / `correo/+page.svelte` se exige `sender_verified = true` para activar la obligatoriedad pública del email y para generar eventos/entregas. El aviso manual de recepción sigue vigente con confirmación explícita.
+   - *Evidencia:* `email-policy.test.ts`, `entrega_natalia_paso1.sql` (#4, #6, #7), `appointment_email_delivery.sql`, `public_booking_email_requirement.sql` y `live-prod-verification.json` (`emailIsRequiredAttr: false`, `events: 0`, `deliveries: 0`, `appointments: 1`).
+
+6. **`AF1-004` (título único SSR con nombre del consultorio):**
+   - *Causa raíz:* `+layout.svelte` emitía `<title>Cita Suite</title>` antes de los hijos, generando dos `<title>` o pisando el del consultorio en el HTML SSR inicial.
+   - *Solución estructural:* se retiró el `<title>` por defecto competidor, se agregó `deduplicateHtmlTitles` en `hooks.server.ts` y `PublicBookingFlow.svelte` emite `<title>`, `og:title` y `description` con el nombre del consultorio desde el primer byte SSR.
+   - *Evidencia:* `hooks.server.test.ts`, `tdd-breakproof.log` y `readonly-prod-checks.json` (`directTitles: ["Reservar turno · Dra. Natalia Frutos"]`, `embedTitles: ["Reservar turno · Dra. Natalia Frutos"]`, `directHasOgTitle: true`).
+
+7. **`AF1-015` (texto de ayuda editable en preguntas al paciente):**
+   - *Causa raíz:* `BookingQuestionDetails.svelte` no exponía un campo para `field.help`, aunque el esquema y el turnero público ya lo soportaban.
+   - *Solución estructural:* se añadió el campo opcional «Texto de ayuda (opcional)» (`maxlength="300"`) en `BookingQuestionDetails.svelte`, preservando o limpiando `help` al guardar.
+   - *Evidencia:* `ProfessionalBookingFormEditor.client.test.ts` y `live-prod-verification.json` (`persistedHelp: "Si tenés IAPOS traé orden impresa."`).
+
+8. **`AF1-012` (servicios base sin imposición ni candados):**
+   - *Causa raíz:* `private.assign_team_default_services`, `save_professional_editor` y la UI de servicios forzaban «Consulta» y «Otro servicio» incluso cuando el consultorio ya tenía servicios propios activos e impedían ocultarlos/desactivarlos/renombrarlos.
+   - *Solución estructural:* `private.assign_team_default_services` sólo siembra servicios base si el consultorio no tiene ningún servicio activo; `save_professional_editor`, `service-editor.ts` y `ProfessionalServicesPanel.svelte` permiten renombrar, ocultar, desactivar y desasignar libremente cualquier servicio.
+   - *Evidencia:* `service-editor.test.ts`, `entrega_natalia_paso1.sql` (#11, #12), `team_profile_onboarding.sql` y `live-prod-verification.json` (`servicesAfterWizard: [{"name": "Primera consulta", "duration_minutes": 60}]`).
+
+9. **`AF1-003` (aviso de 30 días en planes manuales — decisión de Juan):**
+   - *Causa raíz:* `getBusinessAccessState` usaba una ventana única de 24 horas para todos los planes.
+   - *Solución estructural:* se fijó `MANUAL_PLAN_EXPIRY_NOTICE_DAYS = 30` días calendario en zona horaria del consultorio cuando `access_source === 'manual'`, con mensajes claros en cabecera (`odonto/+layout.svelte`) y en `/odonto/configuracion/suscripcion`.
+   - *Evidencia:* `commercial-access.test.ts`, `tdd-breakproof.log`, captura viva `af1-003-suscripcion-1280.png` y `live-prod-verification.json` (`20 días restantes`, «Tu plan manual vence pronto…»).
+
+10. **`AF1-019` (controles habilitados alineados con permisos reales por rol):**
+    - *Causa raíz:* `get_patient_data_revision` devolvía `can_create_patient` sin excluir `readonly`; la lista de pacientes no separaba `canArchivePatient` para `reception`; `/odonto/configuracion/usuarios` permitía ver controles de edición sobre `owner` u otro `admin` cuando el actor era `admin`.
+    - *Solución estructural:* `get_patient_data_revision` y `patient-list.ts` excluyen `readonly` de `canCreatePatient` y restringen `canArchivePatient` a `owner`/`admin`/`professional`; `usuarios/+page.server.ts` y `usuarios/+page.svelte` limitan las acciones de `admin` únicamente a roles editables según la matriz de autoridad.
+    - *Evidencia:* `patient-list.test.ts`, `patients-list.server.test.ts`, `patients-page.client.test.ts`, `usuarios-page.client.test.ts`, `entrega_natalia_paso1.sql` (#13, #14), captura viva `af1-019-readonly-pacientes-1280.png` y `live-prod-verification-finish.json` (`buttonDisabled: true`, `receptionHasUnarchive: false`, `adminCanEditPeerAdmin: false`).
+
+11. **`AF1-007` (días calendario locales en todos los avisos por umbral):**
+    - *Causa raíz:* `emailOperationWarnings` y `formatAccessRemaining` calculaban días con `Math.ceil(ms / 86_400_000)`, desplazando el aviso 1 día según la hora del día.
+    - *Solución estructural:* se creó el utilitario autocontenido `apps/web/src/lib/utils/calendar-days.ts` (`Intl.DateTimeFormat('en-CA', { timeZone })`, compatible con Node ESM directo sin dependencias circulares) y se aplicó en `email-operations.ts` (`America/Argentina/Buenos_Aires`), `commercial-access.ts` y `format.ts`.
+    - *Evidencia:* `email-operations.test.ts`, `commercial-access.test.ts`, captura viva `af1-007-maestro-correo-1280.png` («El crédito vence el 3 de diciembre de 2026: faltan 12 días» el 21-nov AR).
+
+12. **`AF1-013` (retiro `410` en endpoints heredados de `/internal/jobs/`):**
+    - *Causa raíz:* `generate-reminder-dispatches` y `process-message-dispatches` no consultaban `legacyJobEntrypointsEnabled`.
+    - *Solución estructural:* ambos handlers verifican primero autorización (`401`), luego `legacyJobEntrypointsEnabled` devolviendo `410` si está apagado y `503` fail-closed si falla la consulta, igual que `reconcile-mercadopago`.
+    - *Evidencia:* `generate-reminder-dispatches.server.test.ts`, `process-message-dispatches.server.test.ts`, `tdd-breakproof.log`, preflight de `deploy-production-workers.mjs` (`401/410`) y prueba viva con secreto productivo (`410` en ambas rutas).
+
+13. **`AF1-016` (coherencia documental de `readonly` y Equipo):**
+    - *Causa raíz:* `docs/architecture/permisos-y-capacidades.md` no distinguía entre los roles que existen en BD/RLS y los roles ofrecidos en «Agregar integrante».
+    - *Solución estructural:* actualizado `docs/architecture/permisos-y-capacidades.md` dejando explícito que «Agregar integrante» ofrece `owner`, `admin`, `reception` y `professional`, mientras `readonly` se mantiene soportado en BD/RLS y visible en la sección «Solo lectura» si el consultorio tiene cuentas en ese rol.
+
+#### B. Secuencia de verificación, incidentes encontrados y correcciones
+
+- **TDD rojo/verde/*break-proof* local:** registrados en `.verification/entrega-natalia-paso-1/evidencia/{tdd-red.log,tdd-red-server.log,tdd-green.log,tdd-breakproof.log,verify-fast-local.log}`.
+  - *Incidente local 1:* `scripts/lib/booking-cli.test.mjs` falló al importar `commercial-access.ts` directo en Node ESM por import sin extensión `.ts` hacia `calendar-days`. Corregido haciendo `calendar-days.ts` autocontenido e importando `../utils/calendar-days.ts`.
+  - *Incidente local 2:* `booking-settings.test.ts` esperaba 3 campos antes de incorporar `allow_same_day_booking`. Actualizado para comprobar ambos valores `false`/`true`.
+  - *Resultado local final:* `pnpm verify:fast` en verde (`0` errores / `0` advertencias en `svelte-check` y `astro check`, `197/197` scripts, `250/250` archivos server con `2.257` tests, `49/49` archivos cliente con `374` tests) y *break-proof* `5/5` OK.
+- **GitHub CI sobre `Juan4787/cita-suite-verificacion` (de a una corrida):**
+  - `44962453168` (`level=sql`, `402226f8`): falló en `entrega_natalia_paso1.sql` por faltar `request.jwt.claim.role='service_role'` al invocar `get_availability_catalog(..., true)`. Corregido en la suite.
+  - `44962833192` (`level=sql`, `972b2902`): `entrega_natalia_paso1.sql` aprobó `17/17`; falló `staff_booking_reschedule_policy.sql` porque su fixture no verificaba remitente (`AF1-002`). Corregido allí y en `run_booking_reschedule_policy_concurrency.sh`.
+  - `44963118009` (`level=sql`, `6bed61d3`): **aprobada** (4m1s, 170 migraciones, 123 suites SQL + concurrencia, tipos exactos).
+  - `44963462874` (`level=full`, `6bed61d3`): falló `booking-embed.spec.ts:562` porque el fixture compartido no seteaba `allow_same_day_booking=true` (y por `AF1-001` la ventana de 15 días arrancaba en mañana). Corregido en `serve-booking-fixture.mjs` y remitente en `booking-reschedule-policy.spec.ts`.
+  - `44964581773` (`level=full`, `528e795e`): falló `booking-embed.spec.ts:1268` por `dangling-separator` (`·`) a `320px` en «Semana habitual». Corregido en `ProfessionalSchedulePanel.svelte` y `TeamMemberWizard.svelte` separando los rótulos sin `·`.
+  - `44965513369` (`level=full`, `178e9f5c`): aprobó `81/83` E2E y falló #82 en `roles-agenda-regression.spec.ts` porque `input[type="number"].first()` apuntaba al nuevo campo de intervalo (`AF1-014`). Corregido usando `getByLabel(/Descanso entre consultas/)` en #82 y #83.
+  - **Corridas aprobadas sobre la instantánea publicada exacta `b6c3a8aea05c5c10b789edc544bb9f96fbc26a33`:**
+    - `44967198981` (`level=full`, 20m29s): **OK** (fast + 2.257 server + 374 client + 170 migraciones + 123 SQL + concurrencia + tipos exactos + 83/83 Chromium + demo + Natalia baseline).
+    - `44968891552` (`operation=artifact`, 1m2s): **OK** (`cloudflare-staging-b6c3a8aea05c5c10b789edc544bb9f96fbc26a33`).
+    - `44969010280` (`level=browser` Chromium sobre paquete `44968891552`, 13m36s): **OK (83/83)**.
+    - `44970155897` (`level=browser` Firefox sobre paquete `44968891552`, 4m39s): **OK**.
+    - `44970573918` (`level=browser` WebKit sobre paquete `44968891552`, 4m33s): **OK**.
+- **Publicación y verificación en vivo en producción (22-nov `01:20–01:42 UTC`, 21-nov `22:20–22:42 AR`):**
+  - Ensayo (`rehearse-production-migrations.mjs`): `applied: 169`, `pending: 1`, `failures: 0`.
+  - Respaldo (`backup-production.mjs`): `/home/usuario/.local/share/cita-suite/backups/production-2026-11-22T01-20-38-110Z` (`129` tablas, `4.771` filas, `169` migraciones, `26` objetos, `objectFailures: 0`).
+  - `scheduler-without-crons` (`dde08d59-92e4-45d1-9f33-31a9ba35b54e`) -> migración #170 (`1,78 s`) -> Worker `app` (`3cd96265-1ed2-4769-aa65-e12bd9bfe110`) -> `verify-production-release.mjs` (`152` archivos, `78` relaciones, `0` expuestas) -> `scheduler` con 5 cron (`11c3a192-373c-4f22-ada1-c45755b92a3c`, preflight `401/410`).
+  - Pruebas en vivo sobre consultorio temporal `944bcebc-721b-4498-b44f-3379a8cb4045` + lecturas sobre Natalia (`75bb96cdbc08785c7c5a525d67df1f06da877208778c6febb67f1cff5df63552`, 24/24 turnero) + limpieza completa verificada (`cleanup-final.json`). Todas las capturas en `.verification/entrega-natalia-paso-1/capturas/` fueron inspeccionadas visualmente.

@@ -851,3 +851,15 @@ Todas quedaron **sin consultorio activo** (`Gemelo AF1 — no usar` `9b15c9b9-03
 3. **Alineación con Natalia (y ajustes de `web-natalia`):** Confirmar nombre visible, cambios del 4-nov + turno pendiente (`AF1-006`), textos de consulta online / tilde (`AF1-005`), aranceles/4 tarjetas vs 2 prestaciones (`AF1-P04`), visibilidad de contacto (`AF1-010`), dominio propio y ajustes menores de `web-natalia` (`AF1-017`, `AF1-009`).
 4. **Remitente verificado y comprobaciones externas de correo (`AF1-P06`, `AF1-P05`, `AF1-P03`, `AF1-P01`):** Alta de `turnos@natalia-frutos.cita-suite.com.ar` en Zoho, registros DKIM/bounce + `SPF`/`DMARC` en Cloudflare DNS, verificación de bandeja `citasuite@gmail.com`, inspección en panel de Supabase Auth (`recovery.html` y topes IP) y prueba real de comprobante + recordatorios sobre Natalia con limpieza verificada.
 5. **Cierre operativo y aceptación:** Si Juan lo decide, ensayo real de restauración Drive con clave privada (`AF1-P02`), pruebas en teléfono Samsung/Apple Calendar, verificación en vivo post-entrega y sesión de aceptación final con Natalia.
+
+---
+
+## Nota de cierre posterior — Paso 1 de la entrega a Natalia (21 de noviembre de 2026)
+
+*(Sin alterar el registro histórico de la fase 1.)* El 21 de noviembre de 2026 a las 22:23 hora argentina (22 de noviembre, 01:23 UTC), con orden expresa de Juan, se publicaron y verificaron en producción (instantánea `b6c3a8ae`, Worker `app` `3cd96265-1ed2-4769-aa65-e12bd9bfe110`, migración #170 `20261121010000_entrega_natalia_paso1.sql`) las correcciones de los **13 hallazgos del paso 1**, que pasan a estado **Cerrado**:
+
+- **Alto (1/1 cerrado):** `AF1-001`.
+- **Medios (6/6 cerrados):** `AF1-002`, `AF1-003`, `AF1-004`, `AF1-010`, `AF1-014`, `AF1-018`.
+- **Bajos (6 cerrados en paso 1):** `AF1-007`, `AF1-012`, `AF1-013`, `AF1-015`, `AF1-016`, `AF1-019`. *(También quedó cerrado `AF1-006` en el paso 0 del 21-nov.)*
+
+**Siguen abiertos fuera del paso 1:** `AF1-011` (adaptación por rubro, sólo con pedido expreso de Juan), `AF1-008` y `AF1-020` (paso 3), y `AF1-005`, `AF1-009`, `AF1-017` y `AF1-P04` (dependen de Natalia o de su web), además de `AF1-P01`, `AF1-P02`, `AF1-P05` y la prueba real con correos de `AF1-P06` (paso 2). Causa raíz, decisiones, pruebas, corridas CI (`44967198981`, `44968891552`, `44969010280`, `44970155897`, `44970573918`) y evidencia en vivo en [entrega-natalia-paso-1.md](entrega-natalia-paso-1.md).

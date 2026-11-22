@@ -10,10 +10,10 @@
 - **Hechos confirmados al cierre de la fase 1 (19 de noviembre):** `Dra Natalia Frutos` tiene teléfono, dirección, mapa, 90 días, 60 min de anticipación (editados por su cuenta el 4-nov), sigue sin remitente verificado (`sender_verified = false`, `email_sender_ready = false` — va en fase 2) y conserva un turno/paciente residual del 4-nov a confirmar con ella.
 - **La fase 2 se ejecuta como la entrega a Natalia, en pasos (21 de noviembre):**
   - paso 0, hecho: limpieza, nombre, remitente y registros del dominio, salvo cargar los datos que responda Natalia;
-  - paso 1, correcciones;
+  - paso 1, **hecho y publicado el 21 de noviembre** (22:23 AR): las 13 correcciones del código, base (migración 170) y documentación (`b6c3a8ae`, Worker `3cd96265-1ed2-4769-aa65-e12bd9bfe110`);
   - paso 2, prueba final con correos reales;
   - paso 3, después de entregar.
-- **Paso 1 de la entrega (correcciones):** [plan](docs/plans/entrega-natalia-paso-1.md), escrito el 21 de noviembre para que lo ejecute otro agente, sólo con la orden expresa de Juan. Fija requisitos y forma de trabajar, no la implementación. Exige soluciones estructurales y escalables, verificación exhaustiva y evidencia detallada.
+- **Paso 1 de la entrega (correcciones):** **cerrado y publicado el 21 de noviembre** ([plan, bitácora y evidencia](docs/plans/entrega-natalia-paso-1.md)). Quedan fuera de su alcance `AF1-011` (adaptación por rubro, sólo con pedido expreso), `AF1-020`/`AF1-008` (paso 3) y `AF1-005`/`AF1-009`/`AF1-017`/`AF1-P04` (dependen de Natalia o de su web).
 - **Precisión del 21 de noviembre (paso 0 de la entrega, [plan, registro y punto exacto](docs/plans/entrega-natalia-20261121.md)):** el turno del 4-nov era una prueba de Juan y se borró con su paciente; las 5 cuentas de prueba de la auditoría quedaron bloqueadas; el consultorio pasó a llamarse «Dra. Natalia Frutos» y la especialidad tiene la tilde de «Médica». El remitente de Natalia, `turnos@natalia-frutos.cita-suite.com.ar`, quedó verificado y registrado: su consultorio ya envía, y falta la prueba con correos reales. En el dominio principal se cargaron el SPF `v=spf1 -all` y el DMARC `v=DMARC1; p=reject; sp=none`.
 
 ## Encargo de avisos, correo y calendarios (5 de noviembre, noche): cumplido

@@ -10,13 +10,12 @@
 
 **La fase 2 se ejecuta como la entrega a Natalia, en pasos:**
 - **paso 0**, hecho el 21 de noviembre, salvo cargar sus datos (0.8), que espera sus respuestas ([plan, registro y punto exacto](entrega-natalia-20261121.md));
-- **paso 1:** las correcciones;
+- **paso 1**, **hecho y publicado el 21 de noviembre** (22:23 AR / 22-nov 01:23 UTC): las 13 correcciones del código, base y documentación ([plan, bitácora y evidencia](entrega-natalia-paso-1.md));
 - **paso 2:** la prueba final con correos reales;
 - **paso 3:** lo que va después de entregar.
 
-1. **Corregir los hallazgos de la auditoría (paso 1):** [plan](entrega-natalia-paso-1.md), que ejecuta otro agente cuando Juan lo ordene.
-   - **Decisiones de Juan del 21 de noviembre:** en `AF1-014`, mostrar cada cuánto empieza un turno y que un horario nuevo arranque con la duración de la consulta; en `AF1-003`, avisar 30 días antes el vencimiento de un plan pagado aparte.
-   - **Quedan fuera del paso 1:**
+1. ~~**Corregir los hallazgos de la auditoría (paso 1):**~~ **Hecho y publicado el 21 de noviembre de 2026** (instantánea `b6c3a8ae`, Worker `app` `3cd96265-1ed2-4769-aa65-e12bd9bfe110`, migración #170 `20261121010000_entrega_natalia_paso1.sql`). Cerrados los 13 hallazgos del alcance (`AF1-001`, `AF1-002`, `AF1-003`, `AF1-004`, `AF1-007`, `AF1-010`, `AF1-012`, `AF1-013`, `AF1-014`, `AF1-015`, `AF1-016`, `AF1-018`, `AF1-019`) con verificación local, CI en Chromium/Firefox/WebKit sobre el artefacto exacto y comprobación en vivo en producción sin tocar el consultorio de Natalia (huella `75bb96cd…`, 24/24 turnero). Evidencia y decisiones detalladas en el [plan y bitácora del paso 1](entrega-natalia-paso-1.md).
+   - **Quedan fuera del paso 1 (siguen abiertos):**
      - `AF1-011`, adaptación por rubro, sólo con un pedido de Juan;
      - `AF1-020` y `AF1-008`, en el paso 3;
      - `AF1-005`, `AF1-009`, `AF1-017` y `AF1-P04`, que dependen de Natalia o de su web.
@@ -42,13 +41,13 @@ Fuente inicial: `docs/clientes/natalia-frutos/informacion-20261029.md`, seccione
    - las condiciones de cancelación y reprogramación (pregunta 8).
 
    La seña sigue apagada: interruptor general apagado y ninguna política cargada.
-6. **Token:** confirmar que IAPOS y las de orden impresa, salvo OSPAC, no lo requieren (pregunta 4). Hoy hay una ayuda fija bajo la pregunta de obra social (la pantalla «Preguntas al paciente» todavía no permite ver ni editar ese texto `help`, `AF1-015`).
-7. **Equipo:** el correo y el rol de Aye. Los tipos de teléfono ya no son requisito de D: el aviso al celular fue reemplazado por avisos internos (plan 12.23). Si Aye se agrega como profesional, la app crea las prestaciones genéricas «Consulta» y «Otro servicio» de 30 minutos (`AF1-012`), y las grillas creadas por UI quedan en 15 min si no se ajusta el paso (`AF1-014`).
+6. **Token:** confirmar que IAPOS y las de orden impresa, salvo OSPAC, no lo requieren (pregunta 4). Hoy hay una ayuda fija bajo la pregunta de obra social (ya editable desde «Preguntas al paciente» tras `AF1-015`, 21 de noviembre).
+7. **Equipo:** el correo y el rol de Aye. Los tipos de teléfono ya no son requisito de D: el aviso al celular fue reemplazado por avisos internos (plan 12.23). Tras el paso 1 del 21 de noviembre, agregarla no crea «Consulta» ni «Otro servicio» (`AF1-012`) y sus horarios nuevos arrancan en 60 min con control visible (`AF1-014`).
 8. **Web (`natalia-frutos.vercel.app`):**
    - fotos, presentación y datos de contacto (pregunta 7) y contraste `4.01:1` en dos `.mini-tag` (`AF1-017`);
    - revisar con Natalia las 4 tarjetas editoriales frente a las 2 prestaciones reales del turnero (`AF1-P04`);
    - blog y talleres siguen fuera del alcance.
-9. **Anticipación de las reservas:** *(Antecedente de octubre: regían 60 días y 0 min).* **Actualizado (`AF1-006`):** el 4 de noviembre Natalia subió el horizonte a **90 días** (`max_booking_days_ahead = 90`) y la anticipación mínima a **60 minutos** (`min_booking_notice_minutes = 60`), cargó un bloqueo del 20 al 23 de noviembre y quedó 1 paciente/turno `video` del 4-nov sin prefijo `PRUEBA` (era una prueba de Juan; borrado el 21 de noviembre). Además `allow_same_day_booking: false` hoy **no se aplica** (`AF1-001`): confirmar todas estas reglas con ella y con Juan.
+9. **Anticipación de las reservas:** *(Antecedente de octubre: regían 60 días y 0 min).* **Actualizado (`AF1-006` y paso 1 del 21 de noviembre):** el 4 de noviembre Natalia subió el horizonte a **90 días** (`max_booking_days_ahead = 90`) y la anticipación mínima a **60 minutos** (`min_booking_notice_minutes = 60`), cargó un bloqueo del 20 al 23 de noviembre y quedó 1 paciente/turno `video` del 4-nov sin prefijo `PRUEBA` (era una prueba de Juan; borrado el 21 de noviembre). Desde el paso 1 del 21 de noviembre, su configuración `allow_same_day_booking: false` **ya se aplica de verdad** (no permite reservar ni reprogramar online para el mismo día) y se puede cambiar en «Reserva online» (`AF1-001`): confirmar con ella si la deja así o la habilita.
 10. **Su dominio propio:** cuando lo compre, se carga en `PRODUCTION_NATALIA_SITE_URL` (`scripts/lib/production-deploy.mjs`), se agrega como origen de su integración y como dominio en Vercel, se redirige la dirección provisoria y se publica. Desde ahí la web se indexa, con dirección canónica en cada página y mapa del sitio. Hasta entonces, cada página pide no ser indexada (decisión propia 12 del registro).
 
 ## 3. Etapas D y E: alcance actual
