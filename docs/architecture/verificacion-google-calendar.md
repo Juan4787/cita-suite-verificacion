@@ -1,5 +1,7 @@
 # Verificación en Google del permiso de Calendar (proyecto «Cita Suite Calendar»)
 
+**Estado al 22 de noviembre de 2026:** verificación del acceso a datos todavía no enviada. Los requisitos oficiales siguen siendo los del guion de abajo; el turno sintético del 20 de noviembre ya pasó y hay que crear otro antes de grabar. El agente puede grabar el video desde esta computadora si Juan lo decide (ver «Grabación por el agente»).
+
 **Estado al 5 de noviembre de 2026:** permiso declarado el 3 de noviembre; verificación del acceso a datos todavía no enviada. Lo que falta de parte de Juan es grabar el video con el guion de abajo, subirlo y enviarlo. **Estado anterior, 2 de noviembre:**
 - **Proyecto:** `cita-suite-calendar-513502`, publicado («En producción»).
 - **Cliente:** en uso por la app desde las 03:03 UTC.
@@ -80,9 +82,11 @@ Si piden un texto corto en castellano, el sentido es el mismo: sólo si el pacie
 
 **Requisitos oficiales**, leídos el 5 de noviembre en la [guía de permisos sensibles](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification): mostrar en inglés el permiso tal como lo ve un usuario; que la pantalla de consentimiento muestre el nombre de la app; que la barra de direcciones de esa pantalla muestre el ID de cliente; mostrar cómo empieza la persona el pedido y el uso de cada permiso; subirlo a YouTube como **No listado**. La guía no fija una duración. La política de privacidad debe estar en el mismo dominio que la página principal y decir cómo se usan los datos de Google; desde E, `/privacidad` incluye además la frase de uso limitado.
 
+**Releídos el 22 de noviembre**, en la misma guía y en la [ayuda del video de demostración](https://support.google.com/cloud/answer/13804565): sin cambios en lo anterior. La ayuda agrega dos cosas: el selector de idioma de la esquina inferior izquierda de la pantalla de permiso debe estar en «English», y una narración o carteles de texto ayudan a la revisión. Tampoco fija duración ni cantidad de videos.
+
 **Antes de grabar.** Comprobado de punta a punta el 6 de noviembre sobre producción: en el teléfono con la cuenta `citasuite` crear, mover y retirar, y en computadora la entrada y el `client_id` hasta la elección de cuenta:
 1. Producción con E publicada y `GOOGLE_CALENDAR_MANAGED_ENABLED` encendido.
-2. Ya está listo un turno sintético del 20 de noviembre en «Consultorio de demostración», con horarios para reprogramar. Su enlace y el comando para limpiarlo están en el archivo privado `~/.local/share/cita-suite/google-video/turno-video.txt`, no en el repositorio.
+2. Un turno sintético futuro en «Consultorio de demostración», con horarios para reprogramar. El preparado el 6 de noviembre era del 20 de noviembre y **ya pasó**: hay que limpiarlo y crear otro. Su enlace y el comando para limpiarlo están en el archivo privado `~/.local/share/cita-suite/google-video/turno-video.txt`, no en el repositorio.
 3. Un perfil de Chrome en la computadora con **inglés como primer idioma** (Configuración → Idiomas), para que Google muestre la pantalla de permiso en inglés.
 4. En ese perfil, la cuenta `citasuite@gmail.com` ya iniciada **antes** de grabar: la contraseña no aparece en el video.
 5. Sin otras pestañas, marcadores ni notificaciones personales visibles.
@@ -106,6 +110,13 @@ Si piden un texto corto en castellano, el sentido es el mismo: sólo si el pacie
 2. El agente invalida el enlace del turno sintético, que quedó en la barra de direcciones.
 3. Subirlo en `https://studio.youtube.com` con visibilidad **No listado**.
 4. En el Centro de verificación, pegar el enlace y la justificación de arriba. **No cambiar la marca** (nombre, logo, dominios) mientras Google revisa.
+
+## Grabación por el agente (comprobado el 22 de noviembre que es posible; todavía no hecha)
+
+- **Cómo:** el agente maneja Chrome con la extensión Claude in Chrome y filma la pantalla con `ffmpeg -f x11grab`. La sesión de esta computadora es X11 y Chrome corre con `--ozone-platform=x11`, así que el video incluye la barra de direcciones con el `client_id`, que la grabación propia de la extensión no captura porque sólo toma el contenido de la página.
+- **Carteles:** el agente anota la hora de cada paso mientras graba y después los graba sobre el video con ffmpeg (filtro `subtitles`, disponible). El resultado es un MP4 H.264.
+- **Antes de la grabación definitiva:** una prueba de pocos segundos, para revisar qué se ve de la ventana (pestañas, marcadores y el aviso de la extensión de que está controlando la pestaña).
+- **Lo que confirma Juan:** que la cuenta `citasuite@gmail.com` esté iniciada en Chrome; aceptar el permiso en nombre de esa cuenta; crear y limpiar el turno sintético en producción; subir el video a YouTube como «No listado»; y enviarlo en el Centro de verificación.
 
 ## Después de enviarla
 
