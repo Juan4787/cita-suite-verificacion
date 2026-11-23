@@ -1,6 +1,6 @@
 # Verificación en Google del permiso de Calendar (proyecto «Cita Suite Calendar»)
 
-**Estado al 22 de noviembre de 2026, 22:00 hora argentina:** **video grabado por el agente**, con autorización de Juan, y guardado fuera del repositorio en `/home/usuario/CascadeProjects/CITA SUITE/Video verificacion Google/cita-suite-google-calendar-demo.mp4` (5 min 12 s, 1824×1140, carteles en inglés en `carteles.srt`). Falta: **Juan lo sube a YouTube como «No listado»** y envía la verificación en el Centro de verificación con el enlace y la justificación de abajo. Cómo se grabó y qué muestra: «Grabación por el agente».
+**Estado al 23 de noviembre de 2026, 01:05 hora argentina:** **video regrabado por el agente, todo en inglés**, y guardado fuera del repositorio en `/home/usuario/CascadeProjects/CITA SUITE/Video verificacion Google/cita-suite-google-calendar-demo.mp4` (2 min 7 s, 1824×1140, carteles en inglés en `carteles.srt`). Reemplaza al del 22 de noviembre, que había cortado el aviso de app no verificada y que Juan había subido a `https://youtu.be/fXpu5HcwGkY`. Falta: **Juan sube el video nuevo a YouTube como «No listado»** y borra el anterior; después se carga el enlace en «Acceso a los datos» y Juan envía la verificación. La justificación ya está cargada en la consola (836 de 1000 caracteres). Cómo se grabó y qué muestra: «Grabación por el agente».
 
 **Estado al 5 de noviembre de 2026:** permiso declarado el 3 de noviembre; verificación del acceso a datos todavía no enviada. Lo que falta de parte de Juan es grabar el video con el guion de abajo, subirlo y enviarlo. **Estado anterior, 2 de noviembre:**
 - **Proyecto:** `cita-suite-calendar-513502`, publicado («En producción»).
@@ -86,7 +86,7 @@ Si piden un texto corto en castellano, el sentido es el mismo: sólo si el pacie
 
 **Antes de grabar.** Comprobado de punta a punta el 6 de noviembre sobre producción: en el teléfono con la cuenta `citasuite` crear, mover y retirar, y en computadora la entrada y el `client_id` hasta la elección de cuenta:
 1. Producción con E publicada y `GOOGLE_CALENDAR_MANAGED_ENABLED` encendido.
-2. Un turno sintético futuro en un consultorio de demostración, con horarios para reprogramar. El del 6 de noviembre (`production-device-a36a381aeaca`, «Consultorio de demostración») se usó para el video del 22 de noviembre y **se borró ese mismo día** con `node scripts/production-device-push.mjs cleanup a36a381aeaca`. Para grabar otra vez hay que crear uno nuevo: `seed` de ese programa crea el consultorio y el turno, pero no los horarios semanales ni el nombre, que el del 6 de noviembre tenía cargados aparte (todos los días de 8 a 20, cada 30 minutos).
+2. Un turno sintético futuro en un consultorio de demostración, con horarios para reprogramar. El del 6 de noviembre (`production-device-a36a381aeaca`, «Consultorio de demostración») se usó para el video del 22 de noviembre y **se borró ese mismo día** con `node scripts/production-device-push.mjs cleanup a36a381aeaca`; el del 23 (`7d443b89d92c`) también se borró. Para grabar otra vez hay que crear uno nuevo: `seed` de ese programa crea el consultorio y el turno, pero no los horarios semanales ni el nombre, que el del 6 de noviembre tenía cargados aparte (todos los días de 8 a 20, cada 30 minutos).
 3. Un perfil de Chrome en la computadora con **inglés como primer idioma** (Configuración → Idiomas), para que Google muestre la pantalla de permiso en inglés.
 4. En ese perfil, la cuenta `citasuite@gmail.com` ya iniciada **antes** de grabar: la contraseña no aparece en el video.
 5. Sin otras pestañas, marcadores ni notificaciones personales visibles.
@@ -111,9 +111,15 @@ Si piden un texto corto en castellano, el sentido es el mismo: sólo si el pacie
 3. Subirlo en `https://studio.youtube.com` con visibilidad **No listado**.
 4. En el Centro de verificación, pegar el enlace y la justificación de arriba. **No cambiar la marca** (nombre, logo, dominios) mientras Google revisa.
 
-## Grabación por el agente (hecha el 22 de noviembre)
+## Grabación por el agente (22 y 23 de noviembre)
 
 Juan lo autorizó el 22 de noviembre («Dale empeza. al video lo subo yo a youtube»). El agente manejó Chrome con la extensión Claude in Chrome, en el perfil de Chrome donde `citasuite@gmail.com` es la cuenta principal.
+
+**Por qué se regrabó el 23 de noviembre:** al ir a cargar el enlace, la consola de Google dice en el campo del video: «La pantalla de app no verificada aparecerá en tu cuenta de prueba. Esto es normal y debe mostrarse en el video». La versión del 22 la había cortado porque salía en español. Juan pidió regrabarlo «correctamente» y recortar los tiempos muertos. Para que todo saliera en inglés se cambió el idioma preferido de la cuenta `citasuite@gmail.com` a «English (United States)» en `myaccount.google.com/language`; quedó así.
+
+**Lo que muestra la versión del 23**, en 2 min 7 s: la página principal; la política de privacidad y su sección de Google Calendar; la página del turno; «Agregar al calendario» → «Conectar mi cuenta Google»; la elección de cuenta con el `client_id` completo en la barra de direcciones; el aviso «Google hasn't verified this app», «Advanced» y «Go to Cita Suite (unsafe)»; el ingreso a Cita Suite; la pantalla de permiso con el nombre y el único permiso; la casilla y «Continue»; la confirmación en la app; el evento en Google Calendar; la reprogramación y el mismo evento movido, con avisos de 1 día y 2 horas antes; la cancelación y el evento borrado, con otro evento de la semana intacto. Todas las pantallas de Google están en inglés. Cada pantalla queda a la vista sólo lo necesario para leerla: se detectaron con ffmpeg (`select='gt(scene,0.002)'`) los tramos sin cambios y se armó la edición con 21 cortes.
+
+La descripción que sigue, hasta «Hallazgos», es de la versión del 22.
 
 **Cómo se filmó:**
 - Con `ffmpeg -f x11grab -window_id <ventana>`, que toma sólo la ventana de Chrome, con la barra de direcciones, aunque otra ventana la tape. Funcionó con VS Code adelante, así que Juan pudo seguir usando la computadora. La grabación propia de la extensión no sirve: sólo toma el contenido de la página, sin el `client_id`.
@@ -132,8 +138,15 @@ Juan lo autorizó el 22 de noviembre («Dale empeza. al video lo subo yo a youtu
 - Si la cuenta ya había dado el permiso antes, Google no entrega el permiso duradero y la app vuelve a pedirlo con `prompt=consent` (`apps/web/src/routes/oauth/google-calendar/callback/+server.ts`). Para una toma limpia, antes de grabar hay que quitar el acceso de Cita Suite en `myaccount.google.com/connections` («Borrar todo» en la entrada que tiene el permiso de Calendar).
 - El idioma elegido en la elección de cuenta se pierde en el aviso de app no verificada. Hay que volver a elegir «English» en la pantalla de ingreso.
 - Crear, mover y borrar el evento se sincronizó en el momento, sin esperar al cron de cada cinco minutos.
+- **Con la cuenta en inglés no hace falta tocar el selector de idioma:** todas las pantallas de Google salen en inglés, incluido el aviso de app no verificada.
+- **El pedido a Google vence a los 10 minutos** (`expires_at` en `google_calendar_oauth_attempts`, migración `20261104050000`). El 23 de noviembre una llamada al navegador quedó trabada 17 minutos entre «Conectar mi cuenta Google» y la elección de cuenta, y la vuelta respondió «Este enlace ya no está disponible.». No es un error de la app: hay que repetir el recorrido sin pausas.
+- Si la pestaña que maneja la extensión no es la activa de la ventana, la filmación muestra otra. Se activó con la biblioteca Wnck, usando la hora del servidor gráfico (`GdkX11.x11_get_server_time`) y sin las variables del snap de VS Code, y después con Ctrl+N enviado por XTest (`libXtst`).
+- La pantalla gráfica cambió de `:0` a `:1` entre el 22 y el 23 de noviembre: leer `DISPLAY` antes de filmar.
+- `production-device-push.mjs seed` crea el consultorio y el turno, pero sin nombre visible, dirección ni horarios: se cargaron aparte (todos los días de 8 a 20, cada 30 minutos) y el turno se movió a una fecha fija.
 
-**Limpieza:** al cancelar, la app retiró el permiso de Calendar de la cuenta. El consultorio sintético se borró, con turno, evento y conexión (comprobado en la base: 0 filas). El enlace del turno que se ve en el video ya no lleva a nada. `citasuite@gmail.com` quedó con las dos entradas de ingreso con Google que tenía antes y sin permiso de Calendar.
+**Limpieza del 23 de noviembre:** igual que la del 22. El consultorio `production-device-7d443b89d92c` se borró con `node scripts/production-device-push.mjs cleanup 7d443b89d92c` (comprobado en la base: 0 filas), y `citasuite@gmail.com` volvió a quedar con las dos entradas de ingreso con Google y sin permiso de Calendar.
+
+**Limpieza del 22 de noviembre:** al cancelar, la app retiró el permiso de Calendar de la cuenta. El consultorio sintético se borró, con turno, evento y conexión (comprobado en la base: 0 filas). El enlace del turno que se ve en el video ya no lleva a nada. `citasuite@gmail.com` quedó con las dos entradas de ingreso con Google que tenía antes y sin permiso de Calendar.
 
 ## Después de enviarla
 
