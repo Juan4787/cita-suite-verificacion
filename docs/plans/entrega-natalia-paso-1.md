@@ -194,7 +194,11 @@ El problema observado, su evidencia y dónde se vio están en la ficha de cada h
 ## 10. Cuándo está terminado
 
 - [x] Cada requisito de la sección 3 se cumple (13/13 hallazgos cerrados). Su verificación está documentada con evidencia según las secciones 5 y 6.
-- [x] La verificación completa aprobó sobre la misma instantánea que se publicó (`b6c3a8aea05c5c10b789edc544bb9f96fbc26a33`), en los tres navegadores (Chromium `44969010280`, Firefox `44970155897`, WebKit `44970573918`).
+- [x] La verificación aprobó sobre la misma instantánea que se publicó (`b6c3a8aea05c5c10b789edc544bb9f96fbc26a33`):
+  - completa en Chromium (`44969010280`, 83 pruebas);
+  - en Firefox (`44970155897`, 9 pruebas) y WebKit (`44970573918`, 8 pruebas y 1 omitida), sólo los recorridos afectados.
+
+  *Precisión del 26 de noviembre:* los registros de esas corridas muestran esas cantidades. La regla de publicación pide el navegador completo sobre el paquete, y eso lo cumple la corrida de Chromium.
 - [x] Está publicado con la orden de Juan y comprobado en producción (`3cd96265-1ed2-4769-aa65-e12bd9bfe110`, migración 170), y la configuración y el turnero de Natalia siguen igual (huella `75bb96cd…`, 24/24 en turnero).
 - [x] No quedan errores conocidos, la documentación no tiene contradicciones y la copia local, GitHub y producción coinciden (`node scripts/check-repo-sync.mjs`).
 - [x] Juan recibió el informe final.

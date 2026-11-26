@@ -224,7 +224,7 @@ Del usuario:
    - **Decisión tomada:** Calendar pasa a un proyecto propio, «Cita Suite Calendar» (`cita-suite-calendar-513502`), gratis. La verificación de marca se pide **sobre ese proyecto**, no sobre «Dashboard Odontologia».
    - **Ingreso con Google:** sigue en «Dashboard Odontologia», con su aviso actual.
    - **Pasos:** `docs/plans/pendientes-vigentes.md`, sección 4, punto 1.
-   - **Al 23 de noviembre de 2026:** la marca del proyecto «Cita Suite Calendar» figura verificada y Juan envió la verificación del acceso a datos (permiso `calendar.events.owned`), que está en revisión de Google. Detalle: [verificación de Google Calendar](verificacion-google-calendar.md).
+   - **Al 23 de noviembre de 2026:** la marca del proyecto «Cita Suite Calendar» figura verificada y Juan envió la verificación del acceso a datos (permiso `calendar.events.owned`). **Google la aprobó:** el 26 de noviembre el Centro de verificación mostraba verificados la marca y el acceso a los datos. Detalle: [verificación de Google Calendar](verificacion-google-calendar.md).
 
    Antecedente: no enviarla todavía.
    - Google exige verificar cada dominio autorizado, y el usuario no puede verificar `yjzferwuzbtgpmdnzlcb.supabase.co`. Es una causa conocida de rechazo ([Supabase](https://supabase.com/docs/guides/auth/social-login/auth-google), [foro de Google](https://discuss.google.dev/t/oauth-branding-verification-stuck-name-mismatch-due-to-supabase-callback-domain-no-trust-safety-email-received/389007)).
