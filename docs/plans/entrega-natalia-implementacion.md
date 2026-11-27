@@ -67,6 +67,7 @@ Hoy no hay ninguna.
   - Los estados son rellenos fijos de color, sin formato condicional, así que se pueden leer.
   - Hay 37 colores distintos y 9.814 celdas pintadas. Muchos colores pueden ser de diseño, como encabezados y días, y no estados.
   - Esta exportación es para el ensayo. El viernes de la carga se exporta de nuevo.
+- **Alcance de la importación:** sólo los turnos activos, desde el lunes de arranque, sin turnos pasados ni cancelados (Juan, 27 de noviembre).
 - **Staging:**
   - **credenciales:** están en `~/.config/cita-suite/staging/` (`connection.env`, `api-keys.json` y `worker-secrets.json`, con permisos 600), y los scripts de staging las leen de ahí;
   - **conexión:** desde esta computadora responde por el puerto 6543; por el 5432, la conexión se cuelga. GitHub llega a los dos;
@@ -82,11 +83,12 @@ Hoy no hay ninguna.
     - con el remitente `turnos@prueba.cita-suite.com.ar`, que sirve también para futuros consultorios de prueba;
     - WhatsApp: el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos;
     - Natalia y su secretaria entran con sus mismas cuentas, porque una cuenta puede estar en más de un consultorio y la app recuerda cuál está activo. Se las invita al empezar la prueba con los conocidos.
-- **Paneles de Zoho y Cloudflare,** para ese remitente: la interfaz de Zoho no permite agregar ni verificar dominios. Regla de Juan (sección 7.2): al llegar a este paso se pide la conexión de Chrome si no está, y no se saltea.
+  - **Alternativa encontrada el 27 de noviembre:** `prueba-correo.cita-suite.com.ar` ya está verificado en Zoho, tiene sus registros DNS y ningún consultorio de producción lo usa (en producción sólo tienen remitente Natalia y Ramírez). Si Juan lo aprueba, se usa en lugar de `prueba`, y el lote 0 no necesita los paneles.
+- **Paneles de Zoho y Cloudflare,** si el remitente es `prueba`: la interfaz de Zoho no permite agregar ni verificar dominios. Regla de Juan (sección 7.2): al llegar a este paso se pide la conexión de Chrome si no está, y no se saltea.
 - **Confirmar la leyenda de colores:** se dedujo del archivo el 27 de noviembre, y está en `docs/clientes/natalia-frutos/planilla/leyenda-deducida-20261127.md`.
   - En los meses que se importan sólo aparecen el rojo (días u horarios sin turnos), el verde (lo ya hecho) y el amarillo (notas), más 9 celdas sueltas.
   - Natalia o su secretaria la confirman al revisar el informe del ensayo. No hace falta un formulario aparte.
-- **Alcance de la importación, decisión de Juan:** la planilla trae también meses pasados, desde septiembre de 2025. Se recomienda importar los turnos desde el lunes de arranque, y crear las fichas de todos los pacientes que aparecen, sin cargar turnos pasados.
+- **Fichas de pacientes que sólo aparecen en meses pasados,** sin turno activo: decide Juan si se crean, antes del ensayo. Los turnos que se importan ya están decididos.
 - **Datos de Natalia,** que sólo hacen falta para su configuración: los datos de transferencia, el correo de la secretaria, el enlace de Meet, el enlace de reseñas y el texto de las condiciones de cancelación.
 
 ## 1. Pedido y decisiones de Juan
