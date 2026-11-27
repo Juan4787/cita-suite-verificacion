@@ -83,7 +83,9 @@ Hoy no hay ninguna.
     - WhatsApp: el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos;
     - Natalia y su secretaria entran con sus mismas cuentas, porque una cuenta puede estar en más de un consultorio y la app recuerda cuál está activo. Se las invita al empezar la prueba con los conocidos.
 - **Paneles de Zoho y Cloudflare,** para ese remitente: la interfaz de Zoho no permite agregar ni verificar dominios. Regla de Juan (sección 7.2): al llegar a este paso se pide la conexión de Chrome si no está, y no se saltea.
-- **Leyenda de colores:** qué significa cada uno de los 37 colores de la planilla. La escriben Natalia o su secretaria, como pide la sección «Importación de la planilla».
+- **Confirmar la leyenda de colores:** se dedujo del archivo el 27 de noviembre, y está en `docs/clientes/natalia-frutos/planilla/leyenda-deducida-20261127.md`.
+  - En los meses que se importan sólo aparecen el rojo (días u horarios sin turnos), el verde (lo ya hecho) y el amarillo (notas), más 9 celdas sueltas.
+  - Natalia o su secretaria la confirman al revisar el informe del ensayo. No hace falta un formulario aparte.
 - **Alcance de la importación, decisión de Juan:** la planilla trae también meses pasados, desde septiembre de 2025. Se recomienda importar los turnos desde el lunes de arranque, y crear las fichas de todos los pacientes que aparecen, sin cargar turnos pasados.
 - **Datos de Natalia,** que sólo hacen falta para su configuración: los datos de transferencia, el correo de la secretaria, el enlace de Meet, el enlace de reseñas y el texto de las condiciones de cancelación.
 
@@ -534,7 +536,7 @@ Se carga con la autorización de Juan, después de publicados los lotes. Los val
 **Requisito:**
 - **La herramienta** se prepara y se ensaya antes del viernes de la carga.
 - **Cómo lee la planilla:** con formato, como archivo Excel o por la interfaz de Google Sheets, nunca en CSV, porque los estados están marcados con colores.
-- **Los colores:** Natalia o su secretaria confirman por escrito qué significa cada color antes de la carga. El ejecutor no los interpreta.
+- **Los colores:** la herramienta usa la leyenda deducida, que está en el archivo privado, y el texto de cada celda. Natalia o su secretaria confirman esa leyenda por escrito al revisar el informe del ensayo, antes de la carga definitiva. Nada que dependa de un color sin confirmar se carga como dato.
 - **El origen «importación»:** un origen nuevo de turno, que es el único mecanismo para dos cosas. Los turnos importados no reciben comprobante por el disparador de turnos (`private.record_appointment_email_event`) y no exigen seña.
 - **Los pacientes:** se crean con su correo en el alta y no se actualizan durante la importación. El otro camino que manda comprobantes, el evento de contacto (`20261103120000_patient_email_contact_authority.sql`), se dispara cuando se actualiza el correo de un paciente.
 - **Lo que sí sale:** los recordatorios de 72 y 24 horas.
@@ -546,6 +548,7 @@ Se carga con la autorización de Juan, después de publicados los lotes. Los val
 - **La carga definitiva** es el viernes a la noche, con la orden de Juan, en una operación marcada para poder deshacerla, y se verifica antes del lunes.
 
 **Casos límite:**
+- los días y horarios sin turnos, marcados en rojo, se cargan como bloqueos de agenda, para que la reserva pública no los ofrezca;
 - los turnos marcados como pagados se registran con la seña pagada;
 - las superposiciones se rechazan y quedan en el informe;
 - los turnos online fuera de las ventanas públicas y los viernes sueltos se cargan igual, y quedan listados;
