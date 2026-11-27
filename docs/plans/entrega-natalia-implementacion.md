@@ -56,18 +56,30 @@ Hoy no hay ninguna.
   - se publica con la cuenta `juan-altamira`, que administra el repositorio. La cuenta activa sólo puede leerlo;
   - Vercel publica solo al subir a `main`.
 
-**Falta, y bloquea lo que se indica:**
-- **Crédito de Zoho:** vence el 3 de diciembre de 2026, y sin crédito no sale ningún correo. Lo compra Juan. Bloquea toda prueba con correos reales.
-- **Un consultorio de prueba que mande correos reales y cuya configuración se pueda cambiar:** hoy no existe. Ramírez manda correos, pero su configuración no se toca.
-  - Lo necesitan las comprobaciones con correos reales de cada lote y la prueba con los conocidos.
-  - **Decisión de Juan:** crearlo al empezar, con su propio remitente, que es lo recomendado y después sirve para los conocidos; o permitir cambios temporales en Ramírez, con restauración comprobada.
-- **Paneles de Zoho y Cloudflare,** para ese remitente: la interfaz de Zoho no permite agregar ni verificar dominios. Se hace con la extensión de Chrome conectada, o lo hace Juan.
+**Decidido o resuelto el 27 de noviembre:**
+- **Crédito de Zoho:** vence el 3 de diciembre de 2026. Juan decidió que no frena el avance: se sigue igual.
+- **Número de WhatsApp de soporte:** está en el `.env` local, como `NUMERO_DE_SOPORTE`, fuera de Git. Al implementar P2 se carga en la configuración del Worker. Nunca va al código ni al repositorio.
 - **Lectura de la planilla con sus colores:**
-  - no hay conexión con Google Sheets, así que Juan exporta la planilla como archivo Excel;
-  - hace falta instalar en esta computadora una biblioteca que lea los colores de ese archivo, que hoy no está.
-- **Número de WhatsApp de soporte:** lo da Juan, para la configuración central (P2).
+  - la biblioteca `openpyxl` 3.1.5 quedó instalada en un entorno privado, `~/.local/share/cita-suite/importacion/venv`;
+  - la planilla exportada como Excel va en `docs/clientes/natalia-frutos/planilla/`, que es privada y está fuera de Git.
+- **Staging:**
+  - **credenciales:** están en `~/.config/cita-suite/staging/` (`connection.env`, `api-keys.json` y `worker-secrets.json`, con permisos 600), y los scripts de staging las leen de ahí;
+  - **conexión:** desde esta computadora responde por el puerto 6543; por el 5432, la conexión se cuelga. GitHub llega a los dos;
+  - **está atrasado:** tiene 166 migraciones, la última del 9 de noviembre, contra 170 de producción. Antes de usarlo se migra desde GitHub, con `staging-operations.yml` y la operación `migrations`;
+  - **dominio:** se publica en `workers.dev`, que no es un dominio oficial, así que no sirve para la prueba con los conocidos.
+
+**Falta:**
+- **Un consultorio de prueba que mande correos reales y cuya configuración se pueda cambiar:** hoy no existe. Ramírez manda correos, pero su configuración no se toca.
+  - Lo necesitan las comprobaciones con correos reales de cada lote y la prueba con los conocidos. Se crea al empezar el lote 0.
+  - **Recomendación,** pendiente de que Juan la confirme:
+    - en producción, no en staging;
+    - con el nombre «Dra. Natalia Frutos — PRUEBA» y la dirección de reserva `natalia-frutos-prueba`;
+    - con el remitente `turnos@prueba.cita-suite.com.ar`, que sirve también para futuros consultorios de prueba;
+    - WhatsApp: el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos;
+    - Natalia y su secretaria entran con sus mismas cuentas, porque una cuenta puede estar en más de un consultorio y la app recuerda cuál está activo. Se las invita al empezar la prueba con los conocidos.
+- **Paneles de Zoho y Cloudflare,** para ese remitente: la interfaz de Zoho no permite agregar ni verificar dominios. Regla de Juan (sección 7.2): al llegar a este paso se pide la conexión de Chrome si no está, y no se saltea.
+- **La planilla exportada:** la deja Juan, como Excel, en la carpeta privada.
 - **Datos de Natalia,** que sólo hacen falta para su configuración: los datos de transferencia, el correo de la secretaria, el enlace de Meet, el enlace de reseñas y el texto de las condiciones de cancelación.
-- **Staging:** no hay credenciales en esta computadora, y habría que migrarlo. Sólo hace falta si Juan elige staging para la prueba con los conocidos.
 
 ## 1. Pedido y decisiones de Juan
 
@@ -466,7 +478,9 @@ Cada punto tiene el requisito, los casos límite que tiene que resolver y sus **
 
 **Requisito:**
 - **Separado:** es un consultorio aparte, nunca la agenda de Natalia.
-- **Dónde:** se recomienda en producción, que tiene la misma versión y no obliga a mantener staging. Si Juan prefiere staging, va en staging.
+- **Cuándo:** se crea al empezar el lote 0, porque también lo necesitan las comprobaciones con correos reales de cada lote. Antes de la prueba con los conocidos, se iguala a la configuración de Natalia y se limpian los datos de esas comprobaciones.
+- **Datos concretos:** los de la recomendación de la sección 0.
+- **Dónde:** en producción, salvo que Juan elija staging. Producción tiene la misma versión y no obliga a mantener staging. Staging se publica en `workers.dev`, que no es un dominio oficial, y está atrasado (sección 0).
 - **Configuración:** la misma que la de Natalia, salvo la identidad.
 - **Remitente:** tiene su propio remitente verificado, para que los conocidos reciban correos reales. Se configura con Zoho y Cloudflare, como en el paso 0, con los paneles de Juan.
 - **WhatsApp:** decide Juan si usa el de Natalia o uno de prueba.
@@ -671,6 +685,11 @@ Va en español completo y sin términos técnicos sin explicar:
   - No se adelanta trabajo de otro lote.
   - La web de Natalia, el consultorio de prueba, la configuración y la importación van después, en el orden de la sección 10.
 - **Decisiones:** las técnicas las toma el ejecutor y anota su fundamento. Las de producto siguen la última regla de la sección 4.
+- **Pasos que necesitan un panel** (Zoho o Cloudflare), regla de Juan del 27 de noviembre:
+  - si la extensión de Chrome no está conectada, se le pide a Juan en una línea que la conecte, y se espera;
+  - el paso no se saltea;
+  - si la extensión está conectada, se avanza sin detenerse a preguntar.
+- **Crédito de Zoho:** que venza no frena el avance (Juan, 27 de noviembre).
 - **Memoria de esta computadora:** es muy limitada. Las pruebas corren en serie y nunca hay dos procesos pesados a la vez. Las pruebas completas de base de datos y de navegador corren en GitHub.
 - **Verificación en GitHub:**
   - una instantánea de `main` por candidata, subida al repositorio de verificación;
@@ -721,7 +740,7 @@ Va en español completo y sin términos técnicos sin explicar:
 - **Límites:**
   - 5 ingresos con contraseña por correo cada 15 minutos;
   - el tope diario de correos de la app;
-  - el crédito de Zoho vence el 3 de diciembre de 2026 y lo compra Juan; sin crédito no sale ningún correo;
+  - el crédito de Zoho vence el 3 de diciembre de 2026 y lo compra Juan. Sin crédito no sale ningún correo, pero Juan decidió que eso no frena el avance;
   - la reserva pública tiene límites de intentos.
 - **Google Calendar:** la verificación del permiso quedó aprobada, según lo visto el 26 de noviembre.
 
@@ -758,7 +777,7 @@ Un lote se aprueba sólo si se cumplen todas estas condiciones:
 - [ ] Lotes 0, 1, 2A, 2B y 3 aprobados.
 - [ ] Web de Natalia publicada con sus cambios.
 - [ ] Configuración de Natalia cargada y comprobada, con la reserva pública cerrada hasta el arranque si Juan lo confirma.
-- [ ] Consultorio de prueba creado como copia de esa configuración, con su remitente.
+- [ ] Consultorio de prueba igualado a esa configuración y limpio de las comprobaciones de los lotes.
 - [ ] Auditoría final cerrada, según su propio plan.
 - [ ] Prueba con conocidos hecha en el consultorio de prueba.
 - [ ] Ensayo de la importación hecho al menos una semana antes del lanzamiento, con la planilla limpiada por ellas. Puede correr en paralelo con la prueba.
