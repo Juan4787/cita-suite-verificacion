@@ -1,0 +1,739 @@
+# Entrega a Natalia: plan de implementación de lo que falta construir
+
+> **Origen:** plan escrito el 27 de noviembre de 2026, con las decisiones de Juan del 26 y el 27 de noviembre, para que lo ejecute otro agente.
+>
+> **Qué reemplaza:** las propuestas del 26 de noviembre (commit `e6591970`), que siguen en la historia de Git.
+>
+> **Qué fija y qué no:**
+> - fija **qué** tiene que quedar resuelto, **cómo se trabaja** y **con qué criterios se aprueba** cada cosa;
+> - no dice cómo programar cada cosa: eso lo decide el ejecutor, con su fundamento escrito;
+> - las rutas de código que aparecen son contexto, para saber dónde está hoy cada cosa, y no instrucciones.
+>
+> **De dónde sale:**
+> - las respuestas de Natalia del 24 de noviembre, con el texto literal y el análisis en `docs/clientes/natalia-frutos/`, que es privado y está fuera de Git;
+> - la revisión del código de producción `b6c3a8ae`.
+>
+> **Lugar en la entrega:** los pasos 0, 1 y 2 están hechos ([pendientes vigentes](pendientes-vigentes.md)).
+> - Este plan cubre lo que falta antes de entregar: los lotes 0 a 3, los cambios en la web de Natalia, el consultorio de prueba, la configuración de su consultorio y la importación de su planilla.
+> - La auditoría final y el paso 3 tienen sus propios planes.
+
+## 0. Punto de control
+
+Es el único lugar con el estado exacto. Se actualiza antes y después de cada paso con efectos.
+
+| Dato | Valor |
+|---|---|
+| Estado | **Esperando la orden de Juan para empezar.** No hay nada implementado |
+| Orden de Juan para empezar | Pendiente. El 27 de noviembre pidió, literal: «No implementes, actualiza el plan de implementacion detallado, con criterios estrictos de aprobacion» |
+| Lote en curso | Ninguno |
+| Siguiente paso exacto | Con la orden de Juan: la sección 7.1 y después el lote 0 |
+| Candidata y corridas de GitHub | Ninguna |
+| Archivos tocados sin commit | Ninguno |
+| Última actualización | 27 de noviembre de 2026 |
+
+### Escrituras vivas en producción
+
+Todo lo que se crea en producción y todavía no se limpió, con estas columnas: qué es, dónde está, sus identificadores, su estado y su evidencia.
+- Se anota **antes** de crearlo, y los identificadores apenas existen.
+- Al limpiarlo pasa a «Limpiada», con su evidencia.
+
+Hoy no hay ninguna.
+
+## 1. Pedido y decisiones de Juan
+
+### 1.1 Regla para cada implementación nueva (26 de noviembre, literal)
+
+«En cada nueva implementacion dame tu mejor propuesta y como se resolveria cada edge case. priorizar soluciones escalables que puedan servir a otros consultorios y elegir la solucion mas facil de mantener cuando resuelva exactamente lo mismo. En caso de que una solucion que resuelva CASI lo mismo pero sea muchisimo mas sencilla que la que lo resuelve solo un poco mejor, presentame ambas. Si un problema solo puede resolverse con una implementacion complicada y consideras que no aporta comercialmente demasiado, decimelo.»
+
+### 1.2 Decisiones del 26 de noviembre
+
+- **Aviso de seña por vencer:** es un correo al paciente que lo lleva a Cita Suite, con todos los datos para pagar y el mensaje de WhatsApp armado para avisarle al consultorio que pagó.
+- **Correo del paciente:** sigue obligatorio. Si fuera voluntario, muchos no lo completarían y no recibirían los avisos.
+- **Seña:** conserva su monto. Lo único nuevo es el vencimiento: una semana antes del turno.
+- **Turnos para el mismo día:** la anticipación mínima queda en 60 minutos.
+- **Formulario y transcripción:** si no coinciden, manda lo que Natalia escribió en el formulario.
+- **Reservas hechas con menos de una semana:** el turno vence si el paciente no transfiere en 48 horas.
+- **Importación:** la planilla se carga el viernes a la noche anterior al lunes de arranque. Va al final.
+- **Defecto D1:** queda anotado para corregir.
+
+### 1.3 Decisiones del 27 de noviembre (literales)
+
+**P10:**
+
+> «Vamos con un punto medio mejor que mostrar WhatsApp solo en el error y mejor que poner un botón llamativo al lado del campo. Si el WhatsApp aparece solo al fallar el envío, una persona mayor sin correo ni familiar a mano asume que no puede avanzar y cierra la página antes de apretar confirmar, así que nunca ve el error. Por otro lado, si mostramos un botón verde de WhatsApp a la vista todo el tiempo, pacientes que sí tienen correo lo usan como atajo y le trasladan trabajo manual a la secretaria (además de perder el enlace /turno/[token] al cerrar la pestaña). La solución queda así. El campo de correo sigue obligatorio (sin agregar la palabra «(obligatorio)» si los demás campos obligatorios no la llevan, explicando debajo para qué sirve). Debajo del campo agregamos un enlace de texto sobrio y subrayado que diga «¿No tenés correo?», con tamaño legible (14 a 16 px, buen contraste y buena área táctil pensando en presbicia, pero sin fondo ni color verde llamativo). Al tocarlo no sale de la página ni borra lo ya elegido, sino que despliega ahí mismo dos salidas en orden, primero la sugerencia de usar el correo de un familiar que lo ayude y debajo el botón «Pedir turno por WhatsApp» con el mensaje prearmado trayendo tipo de consulta, fecha, hora y nombre si ya lo escribió. Como respaldo, si alguien intenta enviar el formulario con el correo vacío sin haber tocado el enlace, el mensaje de error muestra esa misma salida.»
+
+**Reservas tardías (P2):**
+
+> «Confirmado el corte de 24 horas antes del turno. Como la regla da 48 horas para pagar y 48 más 24 da 72, toda reserva hecha con menos de 72 horas sigue pidiendo la seña pero no se cancela sola y decide la secretaria. Cancelar automáticamente dentro de las últimas 24 horas casi nunca permite cubrir ese horario y genera conflictos con pacientes que ya se organizaron para asistir. Además, hay que reforzar dos cosas en este punto.
+>
+> Claridad total para el paciente. En el resumen previo a reservar, en la confirmación, en la página del turno y en el correo de aviso tiene que quedar explícito con fecha y hora exacta cuánto tiempo tiene para pagar antes de que el turno se cancele automáticamente (y verificar que, si llega a cancelarse solo por vencimiento, se le envíe el correo de cancelación para que nunca vaya a la consulta creyendo que su turno sigue vigente).
+>
+> Explicación desplegable en el panel del consultorio. En el apartado de configuración de señas agregar una sección desplegable hacia abajo (tipo acordeón) que explique en lenguaje sencillo y con ejemplos concretos cuándo vence la seña y cuándo se cancelan automáticamente los turnos (cubriendo reserva con más de una semana, reserva entre 3 y 7 días y reserva con menos de 72 horas), cerrando al final con un botón «¿Te quedan dudas?» que lleve a mi WhatsApp de soporte (tomado desde una configuración centralizada de soporte, con un mensaje prearmado).»
+
+**Importación:**
+
+> «Confirmado, sin correo de presentación masivo. Alcanza con los recordatorios automáticos de 72 y 24 horas antes de cada turno. Así evitamos consumir crédito de Zoho de golpe, evitamos una ráfaga de rebotes por direcciones viejas que perjudique la reputación del remitente y no confundimos a pacientes que tienen turno dentro de varios meses.»
+
+**Prueba con conocidos:**
+
+> «Se hace en un consultorio de prueba separado (o en staging con la misma configuración de Natalia), nunca sobre la agenda de producción. Mientras la agenda real siga en la planilla de Google Drive, probar en producción mostraría libres horarios ya ocupados y chocaría contra la importación definitiva del viernes a la noche. En un entorno separado pueden probar reservas, señas, «Ya transferí», cancelaciones e historias clínicas con libertad mientras el consultorio de producción queda limpio para la importación.»
+
+**Este plan:**
+
+> «No implementes, actualiza el plan de implementacion detallado, con criterios estrictos de aprobacion. En el plan tambien debe pedir actualizar la documentacion relacionada, porque esta propuesta agrega una condicion mas de envio de correo electronico, es importante no dejar documentacion desactualizada o contradicotoria en esta app»
+
+Las demás versiones de este plan salen de la revisión de las contrapropuestas del 27 de noviembre, que Juan tomó como base al pedir este plan.
+
+### 1.4 Publicación
+
+**Publicar** necesita una orden expresa de Juan en la conversación en curso, **lote por lote**, por ejemplo «publicalo». La orden de empezar no incluye publicar.
+
+## 2. Objetivo
+
+Dejar el consultorio de Natalia listo para arrancar con todo lo que pidió, sin errores conocidos. Cada solución tiene que ser:
+- **estructural:** ataca la causa, no el síntoma;
+- **escalable:** sirve a cualquier consultorio, no sólo al de Natalia;
+- **configurable por consultorio:** si un consultorio no configura algo nuevo, se comporta exactamente como hoy;
+- **la más fácil de mantener** entre las que resuelven lo mismo;
+- **verificada en forma exhaustiva** y **documentada sin contradicciones**.
+
+## 3. Qué tiene que quedar
+
+Cada punto tiene el requisito, los casos límite que tiene que resolver y sus **criterios de aprobación**: un punto está aprobado sólo si cumple todos.
+
+«Hoy» quiere decir producción `b6c3a8ae`.
+
+### Lote 0. Defectos
+
+#### D1. Los correos de un turno virtual muestran las indicaciones para llegar
+
+**Hoy:** `apps/web/src/lib/server/integrations/public/appointment-email-content.ts`, línea 168, agrega `business.address_instructions` sin mirar la modalidad del turno.
+
+**Requisito:**
+- las indicaciones para llegar aparecen sólo en los correos de turnos presenciales;
+- en los de turnos virtuales aparecen las indicaciones de la consulta online (ver P7);
+- vale para todo correo que muestre los detalles del turno.
+
+**Aprobación:**
+1. Hay pruebas que fallaban antes del cambio, para cada tipo de correo con detalles del turno, en las dos modalidades.
+2. Ningún correo de un turno virtual contiene la dirección ni las indicaciones para llegar, y ningún correo de un turno presencial contiene las indicaciones online.
+3. Se revisó en `citasuite@gmail.com` un correo real de cada modalidad.
+
+#### D2. La página de baja vencida pide responder un correo que nadie lee
+
+**Hoy:** `apps/web/src/routes/correo/baja/[token]/+page.svelte`, línea 15, dice «respondé uno de los mensajes del consultorio». Pero los correos no tienen dirección de respuesta y su pie avisa que no se contestan.
+
+**Requisito:** la página indica que la baja se le pide al consultorio por WhatsApp o por teléfono.
+- Si el enlace permite saber de qué consultorio es, muestra sus datos de contacto públicos.
+- Si no lo permite, por ejemplo con un enlace inválido, muestra un texto general.
+
+**Aprobación:**
+1. Hay pruebas con un enlace vencido, uno inválido y una falla temporal.
+2. Una búsqueda en todo el código confirma que ningún texto de la app le pide al paciente responder un correo.
+
+#### D3. La lista «Recordatorios» no cuenta el recordatorio por correo
+
+**Hoy:**
+- `apps/web/src/lib/server/scheduling/public/reminders.ts` considera cubierto un turno con calendario, notificación confirmada o envío automático de WhatsApp, pero no con correo;
+- el planificador (`private.plan_appointment_email_work`, migración 170) crea el recordatorio de 24 horas recién en la media hora que empieza 24 horas antes del turno, y no lo crea si el turno se reservó o se cambió después de esa ventana;
+- el resultado es que la lista y el aviso de la agenda marcan como «sin recordatorio» a pacientes que sí lo reciben.
+
+**Requisito:**
+- **Cuándo un turno está cubierto por correo:** cuando va a recibir el recordatorio, o ya lo recibió. Es decir: el paciente tiene correo, el consultorio tiene remitente listo y los correos activos, el paciente no se dio de baja, y la ventana del recordatorio no venció antes del último cambio del turno.
+- **El comprobante también cuenta** si salió después del momento en que habría salido el recordatorio.
+- **Si la entrega falla, rebota o vence sin salir,** deja de contar, y el turno vuelve a la lista.
+- **Una sola definición:** la regla vive en la base y la usan tanto el planificador como la lista. La lista la consulta con los permisos del usuario, a través de una función que controla el consultorio y el rol.
+
+**Aprobación:**
+1. Hay una prueba que reproduce el defecto de hoy: a la mañana, un turno de mañana a la tarde con correo aparece sin cobertura. Esa prueba falla antes del cambio y pasa después.
+2. Están cubiertos todos estos casos: sin correo, baja, remitente no listo, correos apagados, reserva dentro de la ventana con comprobante, entrega fallida, rebote, entrega vencida y reprogramación.
+3. Una prueba compara, sobre la misma serie de casos, lo que decide el planificador con lo que muestra la lista, y no admite diferencias.
+4. El aviso de la agenda («turnos de mañana sin recordatorio») cuenta exactamente lo mismo que la lista.
+
+### Lote 1. Mejoras chicas
+
+#### P6. Reservar hasta un año
+
+**Hoy:** `apps/web/src/lib/server/sites/public/booking-settings.ts` acepta de 1 a 90 días.
+
+**Requisito:**
+- el tope pasa a 365 días, con la opción «Hasta un año» en la pantalla;
+- **leyenda de valor estimado:** siempre que el arancel mostrado incluya ajustes futuros, se aclara que es un valor estimado que puede actualizarse;
+- ningún texto sobre el arancel registrado al reservar contradice esa leyenda: ni el de la página del turno, ni el de los correos, ni los de P8.
+
+**Casos límite:**
+- el día 365 se puede reservar y el 366 no, en todos los caminos que validan el horizonte;
+- el turnero muestra la disponibilidad por tramos, así que no calcula el año entero de una vez;
+- la reprogramación respeta el mismo tope.
+
+**Aprobación:**
+1. Hay pruebas en el borde (días 365 y 366) en cada camino que valida el horizonte.
+2. La leyenda aparece cuando el arancel incluye ajustes futuros, y no aparece cuando no los incluye.
+3. Está medido y documentado el tiempo de respuesta del turnero con 365 días en la infraestructura de producción.
+
+#### P7. Enlace de Google Meet
+
+**Requisito:**
+- **Dónde va el enlace:** el consultorio carga un enlace fijo de Meet en las indicaciones de la consulta online.
+- **Dónde se ve:** esas indicaciones salen en todos los correos de los turnos virtuales, junto con D1, y en la página del turno. Nunca aparecen en los turnos presenciales.
+- **Si cambia el enlace:** el correo aclara que el enlace vigente está siempre en la página del turno.
+
+**Casos límite:**
+- con las indicaciones vacías, no se muestra el bloque;
+- el texto se escapa, y un enlace sólo se vuelve clicable si empieza con `https://`.
+
+**Aprobación:**
+1. Hay pruebas de contenido por modalidad y una prueba de escape del texto.
+2. Llegó a `citasuite@gmail.com` un correo real de un turno virtual con el enlace.
+
+#### P9. Correo de contacto
+
+**Hoy:** el contacto público devuelve teléfono, dirección y WhatsApp, pero no correo (`parsePublicContact` en `apps/web/src/lib/sites/catalogue.ts`, función de base `get_public_practice_contact`).
+
+**Requisito:**
+- un campo opcional «Correo de contacto» en la configuración del consultorio, con validación de formato;
+- sale en el contacto público con el mismo interruptor que el teléfono y la dirección;
+- la web de Natalia lo muestra (ver «La web de Natalia», más abajo).
+
+**Natalia:** su correo queda visible, como pidió. Juan le avisa que en la reunión dijo que casi no revisa esa casilla, y le sugiere reenviarla a la que mira todos los días. Ese aviso no lo hace el ejecutor.
+
+**Aprobación:** hay pruebas del contacto público con el interruptor prendido y apagado, con el campo vacío y con un correo inválido.
+
+#### P10. Pacientes sin correo
+
+**Requisito:** el texto literal de Juan (sección 1.3) es el requisito. En resumen:
+- **el campo:** el correo sigue obligatorio. Sólo lleva «(obligatorio)» si los demás campos obligatorios lo llevan, y debajo explica para qué sirve;
+- **el enlace:** debajo del campo, un enlace de texto subrayado y sobrio, «¿No tenés correo?»:
+  - de 14 a 16 px, con contraste suficiente;
+  - con un área táctil de al menos 44 por 44 px;
+  - sin fondo ni verde;
+- **al tocarlo:** se despliega en el mismo lugar, sin salir de la página ni perder lo elegido, y muestra dos salidas en este orden:
+  - la sugerencia de usar el correo de un familiar que ayude al paciente;
+  - el botón «Pedir turno por WhatsApp», con el mensaje armado: tipo de consulta, fecha, hora, el nombre si ya lo escribió y la modalidad si ya la eligió;
+- **como respaldo:** si alguien envía el formulario con el correo vacío sin haber tocado el enlace, el error muestra esas mismas dos salidas.
+
+**Casos límite:**
+- **consultorio sin WhatsApp configurado:** se muestran la sugerencia y, si es público, el teléfono. Nunca un botón que no funciona;
+- **todavía no eligió horario:** el mensaje pide un turno sin fecha;
+- **horario no reservado:** el despliegue avisa que el horario no queda reservado hasta que el consultorio lo confirme;
+- **reserva dentro de la web del consultorio** (`embed/v1`): WhatsApp se abre sin romper la página;
+- **accesibilidad:** el despliegue se anuncia y se maneja con el teclado, y el error queda asociado al campo;
+- **privacidad:** el mensaje armado lleva sólo lo que el paciente escribió o eligió;
+- **la secretaria** ya puede cargar un turno sin correo, y ese turno entra en «Recordatorios» el día anterior (D3).
+
+**Aprobación:**
+1. Hay pruebas de componente y de navegador del despliegue, del error y del mensaje armado.
+2. Lo elegido no se pierde al desplegar.
+3. Hay capturas en anchos de 320, 360, 390, 414 y 430 px, en tableta y en computadora, en modo claro y oscuro, en la reserva de Cita Suite y en la de la web de Natalia.
+4. Están medidos el tamaño, el contraste y el área táctil.
+
+### Lote 2A. Plazos, autogestión y excepciones
+
+#### P5. El paciente cancela o reprograma solo hasta cierta cantidad de horas antes
+
+**Requisito:**
+- **La configuración:** un campo configurable por consultorio (48 horas para Natalia). Vacío, el paciente puede hasta que empieza el turno, como hoy.
+- **Dónde se aplica:**
+  - **en la base:** se rechaza el pedido del paciente dentro de la ventana, con un código de error propio;
+  - **en la página del turno:** en lugar de los botones, un aviso para escribirle al consultorio por WhatsApp;
+  - **en los correos que salen dentro de la ventana:** no llevan los botones de cancelar ni de reprogramar.
+- **Confirmar asistencia** sigue permitido siempre.
+- **El personal** no tiene límite.
+
+**Casos límite:**
+- **correo viejo abierto tarde:** el servidor decide con su propia hora;
+- **turno reservado dentro de la ventana:** nace sin autogestión, y la confirmación lo dice;
+- **reprogramación a un horario dentro de la ventana:** el turno nuevo respeta las reglas de reserva, ya no se puede cambiar solo, y se le avisa al paciente.
+
+**Aprobación:**
+1. Hay pruebas en el borde exacto: un minuto antes y un minuto después de las 48 horas, en la base.
+2. Están cubiertos las páginas y los correos, dentro y fuera de la ventana.
+3. Con el campo vacío, las pruebas existentes siguen en verde.
+
+#### P2. Plazo de la seña para las reservas tardías, claridad para el paciente y explicación para el consultorio
+
+**Hoy:**
+- `private.deposit_schedule` vence la seña `deadline_hours` antes del turno;
+- si al reservar ese momento ya pasó, el turnero pide transferir enseguida y el turno no se cancela solo;
+- la cancelación automática (`private.expire_deposit_if_still_due`) cancela el turno y guarda el motivo «Seña no registrada antes del …», pero el correo de cancelación no lo dice.
+
+**Requisito de cálculo:**
+- **Plazo para reservas tardías:** un campo configurable con las horas para pagar si se reserva después del plazo normal (48 para Natalia). Vacío, todo queda como hoy.
+- **Vencimiento:** el más tardío entre dos momentos, el plazo normal antes del turno y 48 horas después de reservar. Nunca puede ser posterior al comienzo del turno.
+- **Corte de 24 horas,** confirmado por Juan: si el vencimiento queda a menos de 24 horas del turno, la seña se pide pero el turno no se cancela solo, y decide la secretaria. Con los valores de Natalia, eso equivale a toda reserva hecha con menos de 72 horas.
+
+| Cuándo reserva (Natalia: 168 horas normales, 48 de plazo y corte de 24) | Vence | ¿Se cancela solo? |
+|---|---|---|
+| 10 días antes | 7 días antes del turno | Sí |
+| 8 días antes | 48 horas después de reservar, 6 días antes del turno | Sí |
+| 4 días antes | 48 horas después de reservar, 2 días antes del turno | Sí |
+| Exactamente 72 horas antes | 24 horas antes del turno | Sí |
+| 50 horas antes | 2 horas antes del turno | No: decide la secretaria |
+| El mismo día | Antes de que empiece el turno | No: decide la secretaria |
+
+**Requisito de claridad para el paciente:**
+- **Dónde se ven la fecha y la hora exactas** para pagar antes de que el turno se cancele solo: en el resumen previo a reservar, en la confirmación, en la página del turno, en el comprobante y en el aviso de seña (P1).
+- **Un solo cálculo:** todos esos textos salen de los mismos términos de la seña, así nunca se contradicen.
+- **Turnos que no se cancelan solos** (por el corte, por P3 o por un aviso de pago registrado de P1): los textos dan la fecha límite, y no prometen ni anuncian una cancelación que no va a ocurrir.
+- **Si el turno se cancela solo:**
+  - el paciente recibe el correo de cancelación, que dice el motivo (la seña no se registró antes de la fecha) y cómo pedir otro turno, con el WhatsApp del consultorio;
+  - si el paciente no tiene correo, el turno cancelado le aparece a la secretaria, con el WhatsApp armado, para avisarle.
+
+**Requisito de explicación para el consultorio:**
+- **Desplegable en la configuración de señas:** explica en lenguaje sencillo, con ejemplos concretos, cuándo vence la seña y cuándo se cancela solo un turno. Cubre una reserva con más de una semana, una entre 3 y 7 días y una con menos de 72 horas.
+- **Los ejemplos se calculan con la configuración vigente** del consultorio: no son texto fijo, así que nunca contradicen la regla.
+- **Al final, el botón «¿Te quedan dudas?»:** abre el WhatsApp de soporte con un mensaje armado que nombra el consultorio y el tema.
+- **WhatsApp de soporte:**
+  - sale de una única configuración de la plataforma, no de cada consultorio;
+  - no se repite en el código ni se guarda en el repositorio, porque el de verificación es público;
+  - si no está configurado, el botón no aparece;
+  - sirve para futuros botones de ayuda.
+
+**Casos límite:**
+- **reprogramación con seña nueva:** la hora de la reprogramación cuenta como hora de reserva;
+- **turnos de la secretaria:** se aplica la misma regla, si la política vale para esos turnos;
+- **zona horaria:** todos los textos usan la del consultorio, también a medianoche;
+- **cambio de configuración:** las señas ya creadas conservan su vencimiento, porque son condiciones que el paciente ya vio;
+- **cuándo corre hoy la cancelación automática:** sólo para turnos «reservados» y dentro de las 24 horas posteriores al vencimiento. Se documenta, y se decide con fundamento si alcanza;
+- **con P5:** la confirmación muestra a la vez el vencimiento de la seña y el límite para hacer cambios, cada uno calculado con su propio dato.
+
+**Aprobación:**
+1. Hay pruebas de base con la tabla de casos, en los bordes exactos (168, 72, 48 y 24 horas) y con la medianoche en hora local.
+2. Una prueba comprueba que la fecha y la hora del vencimiento son idénticas en los cinco lugares.
+3. Llegó a `citasuite@gmail.com` un correo real de cancelación automática con su motivo.
+4. El desplegable muestra ejemplos correctos con al menos dos configuraciones: la de Natalia y la que queda sin configurar.
+5. Sin la configuración de soporte, el botón no aparece, y una búsqueda confirma que el número no está en el repositorio.
+6. Con el campo vacío, las pruebas existentes de la seña siguen en verde.
+
+#### P3. Pacientes a los que no se les cancela el turno por seña impaga
+
+**Requisito:**
+- en la ficha del paciente, la marca «No cancelar sus turnos por seña impaga»;
+- la pueden poner o sacar el dueño, la administración y la recepción, y queda registrado quién y cuándo;
+- a esos pacientes se les sigue pidiendo la seña;
+- si la seña vence, el turno va a «Vencidas sin cancelar: decidir».
+
+**Casos límite:**
+- **al activar la marca:** las señas pendientes de ese paciente dejan de cancelarse solas;
+- **al desactivarla:** las recuperan sólo si todavía queda el tiempo mínimo para pagar;
+- **reserva online:** antes de reservar ve la regla general, y la página del turno muestra la real;
+- **paciente nuevo:** nace sin la marca;
+- **unificar dos fichas:** la marca se conserva si cualquiera de las dos la tenía;
+- **cancelar a mano:** siempre se puede;
+- **textos:** los de P2 y P1 no llevan la frase de cancelación.
+
+**Aprobación:**
+1. Hay pruebas de permisos con los cinco roles.
+2. Queda el registro de quién puso o sacó la marca.
+3. Una prueba demuestra que la cancelación automática no corre en el borde del vencimiento.
+
+### Lote 2B. Aviso de seña por vencer y seña a cuenta
+
+#### P1. Aviso de seña por vencer y «Ya transferí»
+
+**Hoy:**
+- la página del turno (`PublicAppointmentPage.svelte`) tiene la tarjeta «Seña del turno», con los datos para transferir y el WhatsApp armado (`practice-whatsapp.ts`);
+- el botón «Ya transferí» no queda registrado;
+- el correo `deposit_request` sale sólo si el turno no tuvo comprobante.
+
+**Requisito del correo:**
+- **El tipo de correo:** uno nuevo para el paciente, «aviso de seña por vencer», que sale un tiempo antes del vencimiento.
+- **Cuánto antes:** lo elige el consultorio entre «Desactivado», «24 horas antes» y «48 horas antes». Por omisión, 24 horas.
+- **Qué lleva:** la fecha y la hora límite, el monto, los datos para transferir y el botón «Pagar la seña y avisar», que abre la página del turno en la tarjeta de la seña.
+- **La configuración** se lee al momento de enviar.
+- **Un solo aviso por seña pedida,** aunque cambie la configuración. Sigue el mismo patrón que `deposit_request`.
+
+**Requisito del registro de «Ya transferí»:**
+- El botón pide una confirmación breve, registra el aviso en el servidor y abre WhatsApp con el mensaje armado.
+- Con el aviso registrado, la cancelación automática no corre, sin prórroga ni temporizador.
+- El turno pasa a la lista de la secretaria «Avisó que pagó: verificar», que muestra hace cuánto avisó cada paciente.
+- La secretaria tiene dos acciones:
+  - «Registrar pago»;
+  - «No llegó el pago», que borra el aviso y devuelve el turno al circuito normal: decidir, o la cancelación automática si todavía corresponde.
+
+**Casos límite:**
+- **la seña se pagó o se eximió, o el turno se canceló antes del envío:** el aviso se descarta;
+- **el turno se reprograma:** el aviso viejo se descarta;
+- **al reservar, ya pasó la hora del aviso o el vencimiento:** no se crea;
+- **paciente sin correo, dado de baja o consultorio sin remitente listo:** no sale. Queda la lista de señas con WhatsApp;
+- **paciente con la marca de P3:** el aviso va sin la frase de cancelación;
+- **toca el botón varias veces:** se guarda el primer aviso;
+- **toca el botón sin haber pagado:** decide la secretaria;
+- **el registro del aviso** tiene límite de intentos, como los demás puntos públicos.
+
+**Aprobación:**
+1. Hay pruebas de base del planificador para cada caso límite.
+2. Llegó a `citasuite@gmail.com` un aviso real.
+3. Una prueba demuestra que un aviso registrado impide la cancelación automática en el borde del vencimiento.
+4. Hay pruebas de permisos de la lista y de sus dos acciones.
+5. Hay una prueba de navegador del botón con su confirmación.
+
+#### P4. La seña queda a cuenta o se pierde según las horas
+
+**Requisito:**
+- **La configuración:** un campo configurable con las horas (48 para Natalia). Vacío, todo queda como hoy.
+- **Al reprogramar:** con esas horas o más, la seña queda a cuenta; con menos, se pierde. Si el campo está cargado, esto reemplaza la elección fija de hoy (`previous_deposit_disposition`).
+- **Al cancelar con esas horas o más y la seña pagada:**
+  - queda a cuenta, en la ficha del paciente;
+  - cuando reserva otro turno, la lista de señas lo muestra y ofrece «Aplicar», que cubre la seña nueva en un solo paso;
+  - si el monto cambió, una nota muestra la diferencia: lo que falta cobrar si subió, o el saldo a favor si bajó.
+- **Al cancelar con menos:** la seña se pierde, y el correo de cancelación lo dice.
+- **Excepción por fuerza mayor:** la secretaria puede dejar la seña a cuenta al cancelar.
+- **Ausencia sin aviso:** la seña se pierde.
+- **Devoluciones:** siguen a mano.
+- **Sin límite** de reutilizaciones.
+
+**Casos límite:**
+- el borde exacto de las horas;
+- la reprogramación hecha por el personal y la hecha por el paciente;
+- un turno cancelado solo por seña impaga no deja nada a cuenta;
+- pacientes unificados;
+- con varias señas a cuenta, se aplica una por turno;
+- la pantalla «Seña al reprogramar» (Configuración → Correo) muestra la regla por horas cuando el campo está cargado.
+
+**Aprobación:**
+1. Hay pruebas de base en los bordes.
+2. Hay pruebas de la lista y de «Aplicar», con las notas de diferencia.
+3. El correo de cancelación dice qué pasó con la seña.
+4. Con el campo vacío, las pruebas existentes siguen en verde.
+
+### Lote 3. P8. Precio con obra social y particular
+
+**Hoy:** cada prestación tiene un solo importe (`service_price_policies.base_amount`), con ajuste mensual y redondeo.
+
+**Requisito:**
+- **Un segundo importe por prestación,** «con obra social», que es lo que se suma a la orden. Comparte el mes base, el porcentaje mensual y el redondeo del particular.
+- **Dónde se ven los dos,** para la fecha del turno: en el turnero, la confirmación, la página del turno y los correos.
+- **Qué guarda el sistema:** el historial de precios y el arancel registrado al reservar guardan los dos.
+- **Seña por porcentaje:** se calcula sobre el particular, con una aclaración.
+- **Exportación:** lleva las dos columnas.
+- **Reprogramación:** compara los dos importes.
+
+**Casos límite:**
+- sin segundo importe, se muestra uno solo;
+- los textos son coherentes con la leyenda de P6;
+- los consultorios existentes no cambian.
+
+**Aprobación:**
+1. Hay pruebas de cotización con los dos importes, en meses futuros y con redondeo.
+2. Hay pruebas de textos y de exportación.
+3. Las pruebas existentes de precios siguen en verde.
+
+### La web de Natalia
+
+**Dónde está:** la web se edita en `apps/natalia` y se publica en el repositorio `juan-altamira/web-natalia`, en Vercel, con el procedimiento de [publicación y reversión](../architecture/publicacion-y-reversion.md) (`scripts/prepare-natalia-publication.mjs`). La carpeta «Web Natalia» es la maqueta vieja de octubre: no se toca.
+
+**Requisito:**
+- sacar «Honorarios de referencia» (`src/components/ServiceDetail.astro` y los precios de `src/lib/reference-content.ts`);
+- mostrar sólo «Primera consulta» y «Consulta de seguimiento»;
+- mostrar el correo de contacto de P9.
+
+**Aprobación:**
+1. Pasan sus controles de compilación y de contenido público.
+2. Está publicada con la orden de Juan y comprobada en vivo en `natalia-frutos.vercel.app`.
+
+### Consultorio de prueba para los conocidos
+
+**Requisito:**
+- **Separado:** es un consultorio aparte, nunca la agenda de Natalia.
+- **Dónde:** se recomienda en producción, que tiene la misma versión y no obliga a mantener staging. Si Juan prefiere staging, va en staging.
+- **Configuración:** la misma que la de Natalia, salvo la identidad.
+- **Remitente:** tiene su propio remitente verificado, para que los conocidos reciban correos reales. Se configura con Zoho y Cloudflare, como en el paso 0, con los paneles de Juan.
+- **WhatsApp:** decide Juan si usa el de Natalia o uno de prueba.
+- **Registro:** se anota en «Escrituras vivas».
+- **Datos de los conocidos:** son personas reales, así que sus datos se cuidan como reales y se borran o se archivan al terminar. Las historias clínicas de prueba llevan contenido inventado.
+- **Al final:** se archiva después del arranque.
+
+**Aprobación:**
+1. La herramienta de foto muestra la misma configuración que la de Natalia, salvo la identidad.
+2. Antes de abrirlo a los conocidos, se hizo una reserva completa con correo real.
+
+### Configuración del consultorio de Natalia
+
+Se carga con la autorización de Juan, después de publicados los lotes. Los valores están en el análisis privado (`docs/clientes/natalia-frutos/analisis-respuestas-20261124.md`, secciones 1 y 7):
+- **turnos para el mismo día:** sí, con 60 minutos de anticipación;
+- **horizonte:** hasta un año;
+- **contacto público:** teléfono y dirección visibles, y el correo de contacto (P9);
+- **indicaciones para llegar:** ya están cargadas. Con su visto bueno, se corrigen la tilde y la mayúscula;
+- **modalidad:**
+  - lunes, martes y jueves, presencial u online;
+  - miércoles, igual que hoy;
+  - viernes, a demanda, desde el panel;
+- **consulta online:** el enlace fijo de Meet, que lo crea Natalia, y el texto de que la orden y el token se mandan por WhatsApp;
+- **precios:** los valores vigentes, que confirma Natalia, con ajuste mensual y redondeo, y el importe con obra social (P8);
+- **seña:**
+  - activada, con el monto fijo, igual para las dos consultas y para online;
+  - vence una semana antes del turno, con cancelación automática;
+  - también en los turnos de la secretaria;
+  - 48 horas para las reservas tardías (P2), aviso 24 horas antes (P1) y seña a cuenta con 48 horas (P4);
+- **autogestión del paciente:** hasta 48 horas antes (P5). El correo ya es obligatorio;
+- **condiciones de cancelación:** el texto que manda Natalia;
+- **secretaria:** con el rol de administración, cuando llegue su correo;
+- **adjuntar orden y estudios:** activado, comprobándolo;
+- **reseñas de Google:** cuando Natalia mande el enlace;
+- **datos de transferencia:** los cargan Juan o Natalia en el panel, nunca un agente;
+- **reserva pública:** el 21 de noviembre estaba abierta, porque el paso 2 reservó por ahí. Queda cerrada hasta el lunes de arranque, si Juan lo confirma, y se abre después de la importación.
+
+**Aprobación:**
+1. Hay una foto de la configuración antes y otra después, con la herramienta del paso 0.
+2. Cada valor coincide con el análisis.
+3. El turnero ofrece lo esperado en días, modalidades y horizonte.
+
+### Importación de la planilla
+
+**Requisito:**
+- **La herramienta** se prepara y se ensaya antes del viernes de la carga.
+- **Cómo lee la planilla:** con formato, como archivo Excel o por la interfaz de Google Sheets, nunca en CSV, porque los estados están marcados con colores.
+- **Los colores:** Natalia o su secretaria confirman por escrito qué significa cada color antes de la carga. El ejecutor no los interpreta.
+- **El origen «importación»:** un origen nuevo de turno, que es el único mecanismo para dos cosas. Los turnos importados no reciben comprobante por el disparador de turnos (`private.record_appointment_email_event`) y no exigen seña.
+- **Los pacientes:** se crean con su correo en el alta y no se actualizan durante la importación. El otro camino que manda comprobantes, el evento de contacto (`20261103120000_patient_email_contact_authority.sql`), se dispara cuando se actualiza el correo de un paciente.
+- **Lo que sí sale:** los recordatorios de 72 y 24 horas.
+- **Sin correo de presentación,** por decisión de Juan.
+- **Privacidad:** los datos reales de la planilla nunca van al repositorio, a la verificación de GitHub (que es pública) ni a los registros.
+  - El ensayo con la planilla real lee y arma el informe en esta computadora, sin escribir en ninguna base.
+  - La carga y el deshacer se prueban con datos inventados que tienen la misma forma.
+- **El ensayo,** al menos una semana antes del lanzamiento, arma un informe de conflictos para que ellas limpien la planilla con tiempo: nombres escritos distinto, turnos fuera de la grilla, superposiciones, teléfonos faltantes, primera vez o seguimiento, modalidad y colores sin significado confirmado.
+- **La carga definitiva** es el viernes a la noche, con la orden de Juan, en una operación marcada para poder deshacerla, y se verifica antes del lunes.
+
+**Casos límite:**
+- los turnos marcados como pagados se registran con la seña pagada;
+- las superposiciones se rechazan y quedan en el informe;
+- los turnos online fuera de las ventanas públicas y los viernes sueltos se cargan igual, y quedan listados;
+- los pacientes sin correo quedan cubiertos por «Recordatorios» (D3);
+- **comportamiento que ya existe y se acepta:** si después se le agrega el correo a un paciente importado, le llega un comprobante por cada turno futuro.
+
+**Aprobación:**
+1. Una prueba automática con datos inventados demuestra que la carga crea cero entregas de correo y cero señas.
+2. Deshacer la carga funciona, probado en una base de prueba.
+3. Las cuentas cierran: la cantidad de filas de la planilla es igual a los turnos importados más los rechazados, cada rechazado con su motivo.
+4. Natalia o su secretaria revisaron el resultado.
+
+## 4. Requisitos generales de toda solución
+
+- **Causa, no síntoma.** Para cada defecto se establece con evidencia por qué pasa, antes de cambiar nada.
+- **Todos los caminos.** Una regla se cumple en todos los que escriben o muestran ese dato: pantallas, funciones de la base, tareas programadas, puntos públicos, correos, panel maestro y scripts. El registro lista esos caminos y cómo quedó cubierto cada uno.
+- **Configurable y sin regresiones.** Un consultorio que no configura algo nuevo se comporta igual que hoy, y lo demuestran las pruebas existentes. El consultorio de Natalia no cambia hasta su configuración.
+- **Una sola fuente de verdad por regla.** El vencimiento, la elegibilidad del recordatorio y los textos de la seña salen de un único cálculo. Ningún texto repite a mano una regla.
+- **Coherente con lo que existe.** Reutiliza el motor de correos, la deduplicación y los términos de la seña. Respeta `apps/web/DESIGN.md`, con los colores sólo desde la paleta. No deja código muerto ni atajos.
+- **Seguridad intacta.** Los puntos públicos nuevos funcionan con el enlace del turno y tienen límite de intentos. Las funciones nuevas de la base tienen permisos explícitos. No hay datos personales ni secretos en el código ni en el repositorio.
+- **Correos honestos.** Ningún correo ni pantalla promete o anuncia algo que el sistema no hace. Cada condición nueva de envío se documenta en el mismo cambio (sección 6.4).
+- **Errores a la vista.** Nada falla en silencio.
+- **Textos** en español rioplatense, desde el lado de quien usa la pantalla, con contraste, tamaño legible y uso por teclado.
+- **Publicación recuperable.** Cada cambio en la base tiene una vuelta atrás válida documentada.
+- **Decisiones nuevas de producto,** o casos límite que este plan no resuelve: se le presentan a Juan con la regla de la sección 1.1, en pocas líneas y sin frenar lo demás. No se implementan antes de su respuesta.
+
+## 5. Verificación estricta
+
+- **Prueba que falla primero.** Cada defecto y cada regla nueva empiezan con una prueba que falla.
+- **La prueba detecta el defecto.** Se demuestra rompiendo la corrección a propósito: la prueba tiene que volver a fallar.
+- **Matriz de correos.** Antes del lote 2A, el ejecutor escribe en la bitácora una matriz: para cada tipo de correo y cada condición, si sale o no, qué botones lleva y qué bloques muestra, y qué prueba cubre cada celda.
+  - **Tipos de correo:** comprobante de reserva, de cambio y de cancelación (hecha por el paciente, por el personal o automática por seña), recordatorios de 72 y 24 horas, pedido de seña y aviso de seña por vencer.
+  - **Condiciones:** presencial o virtual, con o sin seña, paciente con la marca de P3, aviso de pago registrado, dentro o fuera de la ventana de autogestión, sin correo, baja, remitente no listo, origen «importación» y reserva tardía.
+  - Toda celda está cubierta.
+- **Relojes.** Las pruebas de plazos usan una hora fija en cada borde, en la zona del consultorio, incluida la medianoche.
+- **Pruebas existentes** en verde: unitarias, de componentes, de base de datos y de navegador.
+  - Ninguna se debilita, se saltea ni se reintenta hasta que pase.
+  - Cada prueba existente que cambie se justifica en la bitácora, con la versión vieja y la nueva.
+- **Navegadores.** En cada publicación con cambios de pantalla, corre la verificación de navegador completa en Chromium, Firefox y WebKit, sobre el paquete exacto.
+  - La evidencia anota cuántas pruebas corrieron en cada navegador.
+  - Sólo se escribe «completa» si lo fue.
+- **Pantallas nuevas o cambiadas:**
+  - en teléfonos de 320 a 430 px, en tableta y en computadora;
+  - en modo claro y oscuro, con contraste medido y uso por teclado;
+  - sin desbordes ni errores en la consola;
+  - en la reserva de Cita Suite y en la de la web de Natalia.
+- **Correos reales.** Cada tipo nuevo o cambiado se manda a `citasuite@gmail.com` desde un consultorio de prueba con remitente, y se revisa en la bandeja:
+  - que esté en la bandeja principal;
+  - que la autenticación sea correcta;
+  - que los enlaces funcionen.
+
+  Se guarda la captura.
+- **Revisión propia.** Antes de verificar en GitHub, el ejecutor relee completo su cambio, le hace una revisión de código y resuelve lo que encuentre.
+- **Producción, después de cada publicación.** Cada requisito se comprueba en un consultorio de prueba. El de Natalia sólo se lee, y su foto tiene que quedar idéntica, hasta el momento de su configuración.
+- **Intermitencias.** Toda falla intermitente se investiga hasta su causa.
+- **Nada sin evidencia.** Lo que no se pueda comprobar se dice, con su motivo.
+
+## 6. Documentación y evidencia
+
+### 6.1 Bitácora
+
+Cada paso con efectos lleva su entrada en la sección 11:
+- fecha y hora argentina, y hora universal cuando importe;
+- qué se hizo y el comando exacto, sin secretos;
+- el resultado, con cantidades;
+- los identificadores del commit, de la instantánea y de las corridas;
+- la ruta de la evidencia.
+
+### 6.2 Por cada punto
+
+- la causa, si es un defecto;
+- la solución elegida, por qué, y qué alternativas se descartaron;
+- los caminos cubiertos;
+- la prueba antes y después, con su salida, y la demostración de que detecta el defecto;
+- las capturas, cuando corresponda;
+- la comprobación en producción.
+
+### 6.3 Evidencia privada
+
+- Va en `.verification/entrega-natalia-implementacion/`, con permisos 700 y 600.
+- Los datos reales de la planilla y los de los conocidos nunca van al repositorio, a GitHub ni a registros públicos.
+
+### 6.4 Documentación al día: obligatoria y parte de la aprobación de cada lote
+
+Este plan agrega condiciones de envío de correo:
+- el aviso de seña por vencer;
+- los correos sin botones dentro de la ventana de autogestión;
+- el motivo en la cancelación automática;
+- las indicaciones online en los correos virtuales;
+- los turnos importados sin comprobante.
+
+También cambia reglas de la seña y de la autogestión. En el mismo cambio que modifica cada hecho, se actualiza:
+
+- **Catálogo único de correos al paciente.** Se crea `docs/architecture/correos-al-paciente.md` como la única fuente:
+  - cada correo, cuándo sale y cuándo no;
+  - qué bloques y botones lleva;
+  - cómo se corta: baja, remitente o el interruptor `email_producer_enabled`;
+  - qué pruebas lo cubren.
+
+  Los demás documentos remiten a él en lugar de repetir la lista.
+- **Especificación de E** (`docs/plans/etapa-e-correo-autogestion.md`, fila «Mensajes»): una aclaración fechada que remite al catálogo.
+- **`AGENTS.md`:** la sección de la entrega a Natalia y la de E, donde dice «comprobantes y recordatorios 72/24 h».
+- **`docs/architecture/permisos-y-capacidades.md`:** la marca de P3, la lista «Avisó que pagó», «Aplicar» y quién puede hacer cada cosa.
+- **`docs/architecture/control-de-consumo.md`:** los correos nuevos por turno y su efecto sobre el crédito de Zoho y el tope diario.
+- **`docs/architecture/publicacion-y-reversion.md` y `docs/ESTADO-VIGENTE.md`:** en cada publicación.
+- **`docs/plans/pendientes-vigentes.md`:** cada punto, al cerrarse.
+- **Textos de la app que describen correos o reglas:**
+  - Configuración → Correo, que hoy dice «Los recordatorios se envían 72 y 24 horas antes del turno» y explica «Seña al reprogramar»;
+  - Configuración → Señas, con el desplegable de P2;
+  - la página de privacidad, que hoy enumera los correos que recibe el paciente;
+  - los términos, si mencionan cancelaciones o señas.
+- **Búsqueda obligatoria antes de cerrar cada lote:** en todo el repositorio (código, textos de pantallas y documentos) se buscan las menciones de los correos que se envían, los plazos de la seña, la cancelación automática, la autogestión y el horizonte de reserva, y se deja todo coherente. La bitácora lista los términos buscados y los archivos revisados.
+- **La historia no se reescribe.** Los registros, bitácoras y traspasos fechados quedan como están. Si confunden, se les agrega una aclaración fechada.
+
+### 6.5 Informe a Juan al cerrar cada lote
+
+Va en español completo y sin términos técnicos sin explicar:
+- qué cambió y cómo se comprobó;
+- el efecto para Natalia y para los demás consultorios;
+- los riesgos que quedan.
+
+## 7. Forma de trabajar
+
+### 7.1 Al empezar cada sesión
+
+1. Correr `node scripts/check-repo-sync.mjs`. Si falla, eso se resuelve primero.
+2. Leer:
+   - `AGENTS.md`;
+   - `docs/ESTADO-VIGENTE.md`;
+   - este plan completo;
+   - `docs/architecture/verificacion.md`;
+   - `docs/architecture/permisos-y-capacidades.md`;
+   - la sección vigente de `docs/architecture/publicacion-y-reversion.md`;
+   - el catálogo de correos, cuando exista;
+   - el análisis privado de Natalia, sólo para su configuración.
+3. Seguir desde «Siguiente paso exacto».
+
+### 7.2 Reglas
+
+- **Un solo agente** trabaja en el repositorio a la vez, en `main`.
+- **Un lote por vez, en orden:** 0, 1, 2A, 2B y 3.
+  - Cada lote tiene su propia candidata, su verificación y su publicación.
+  - No se adelanta trabajo de otro lote.
+  - La web de Natalia, el consultorio de prueba, la configuración y la importación van después, en el orden de la sección 10.
+- **Decisiones:** las técnicas las toma el ejecutor y anota su fundamento. Las de producto siguen la última regla de la sección 4.
+- **Memoria de esta computadora:** es muy limitada. Las pruebas corren en serie y nunca hay dos procesos pesados a la vez. Las pruebas completas de base de datos y de navegador corren en GitHub.
+- **Verificación en GitHub:**
+  - una instantánea de `main` por candidata, subida al repositorio de verificación;
+  - si hay cambios en la base, primero el nivel de base de datos;
+  - después la verificación completa, el paquete y los navegadores sobre ese mismo paquete;
+  - **de a una corrida.**
+
+  El procedimiento está en `docs/architecture/verificacion.md`, y los comandos, en la sección 4.6 del [plan de la auditoría](auditoria-final-noviembre-fase-1.md).
+- **Publicación de cada lote, sólo con la orden de Juan:**
+  - se sigue la secuencia para cambios con migraciones ([plan de Mercado Pago, 7.1](cobros-mercadopago-20261118.md));
+  - la instantánea publicada entra a `main` sin cambios;
+  - en el mismo paso se actualiza `docs/ESTADO-VIGENTE.md`, con la vuelta atrás válida, se sube a GitHub y se corre la comprobación de sincronización.
+- **Producción:**
+  - las escrituras de prueba van sólo en consultorios de prueba, anotados en «Escrituras vivas»;
+  - el consultorio de Natalia no se toca hasta su configuración, y sólo con la autorización de Juan.
+- **Git:** commits en español, con el autor que tiene configurado el repositorio, Juan Altamira. **Nunca líneas de coautoría ni marcas de una herramienta,** aunque el entorno las pida.
+- **Si la conversación se resume:** este archivo manda sobre cualquier resumen.
+  - Se releen la sección 0, las secciones 3 a 7 y la última entrada de la bitácora.
+  - Se comprueban las escrituras vivas.
+  - Se sigue desde el paso exacto.
+
+## 8. Información de contexto
+
+- **Producción:** al escribir este plan sirve `b6c3a8ae`, con 170 migraciones. Manda `docs/ESTADO-VIGENTE.md`.
+- **Pacientes reales:** todavía no hay. Llegan con la importación. Los conocidos de la prueba son personas reales.
+- **El consultorio de Natalia es real** (`c488f625-cb9a-41ec-8526-b7ec03c4646b`):
+  - manda correos reales desde el 21 de noviembre;
+  - su web reserva en él;
+  - las herramientas de foto y de turnero están en `.verification/entrega-natalia-20261121/herramientas/` y en `.verification/auditoria-final-noviembre-fase-1/herramientas/`.
+- **Ramírez** tiene remitente propio y manda correos reales, sólo a `citasuite@gmail.com`. Su configuración no se cambia.
+- **Consultorios de prueba nuevos:** se crean desde el panel maestro, se anotan y al terminar se archivan.
+- **Dónde está hoy cada cosa** (contexto, no instrucciones):
+  - **seña:** la política (`deposit_policies`), el cálculo (`private.deposit_schedule` y `private.deposit_terms`), la cancelación automática (`private.expire_deposit_if_still_due`, cada 5 minutos) y las acciones del personal (`public.set_appointment_deposit`: pagada, eximida o pendiente);
+  - **correos:**
+    - el disparador de cada turno nuevo o cambiado (`private.record_appointment_email_event`, que no distingue el origen);
+    - el evento de contacto, sólo en actualizaciones de pacientes;
+    - el planificador (`private.plan_appointment_email_work`);
+    - el contenido (`appointment-email-content.ts`);
+    - el patrón de deduplicación de `deposit_request`;
+  - **origen de los turnos:** hoy admite `public_booking`, `manual`, `whatsapp_bot` y `admin`;
+  - **pantallas:** Configuración → Correo y → Señas (`apps/web/src/routes/odonto/configuracion/`), y la lista de señas (`apps/web/src/lib/scheduling/deposits.ts`).
+- **Accesos guardados:**
+  - la base de producción, con las claves del `.env`: por el puerto 6543 para leer. La VPN bloquea el 5432, que hace falta para la copia y las migraciones: si no responde, se le pide a Juan que la pause;
+  - `wrangler` desde `apps/web`;
+  - `gh` con las cuentas de Juan;
+  - Playwright con los tres navegadores. WebKit necesita limpiar las variables del snap de VS Code (sección 4.5 del plan de la auditoría).
+- **Límites:**
+  - 5 ingresos con contraseña por correo cada 15 minutos;
+  - el tope diario de correos de la app;
+  - el crédito de Zoho vence el 3 de diciembre de 2026 y lo compra Juan; sin crédito no sale ningún correo;
+  - la reserva pública tiene límites de intentos.
+- **Google Calendar:** la verificación del permiso quedó aprobada, según lo visto el 26 de noviembre.
+
+## 9. Fuera de alcance, con su motivo
+
+- **Recordatorios automáticos por WhatsApp a través de Meta:** costo por mensaje y verificación del negocio.
+- **Enlace de Meet distinto por turno:** su mantenimiento no compensa el beneficio.
+- **Importe con obra social fijo, separado del ajuste:** hoy nadie lo necesita. Si aparece la demanda, se agrega como una columna.
+- **Saldo a cuenta con pagos parciales, y límite de reutilizaciones:** descartados.
+- **Horizonte de más de un año.**
+- **AF1-011, AF1-020 y AF1-008:** van en el paso 3.
+- **La auditoría final:** tiene su propio plan.
+- **La carga definitiva de la planilla sin la orden de Juan.**
+
+## 10. Cuándo está terminado
+
+### Puerta de aprobación de cada lote
+
+Un lote se aprueba sólo si se cumplen todas estas condiciones:
+1. Cada punto del lote cumple todos sus criterios de aprobación, con la evidencia de las secciones 5 y 6.
+2. Cada defecto y cada regla nueva tienen una prueba que falló primero, y la demostración de que la prueba detecta el defecto.
+3. En GitHub, sobre la misma instantánea que se publica, pasaron:
+   - el nivel de base de datos, si hubo migración;
+   - la verificación completa y el paquete;
+   - los tres navegadores completos sobre el paquete, con las cantidades anotadas por navegador.
+4. Está publicado con la orden de Juan y comprobado en producción en un consultorio de prueba, y el de Natalia sigue intacto según su foto.
+5. La documentación está al día según 6.4, con la búsqueda documentada y sin contradicciones.
+6. `node scripts/check-repo-sync.mjs` da OK y no quedan archivos sin commit.
+7. No quedan errores conocidos, y lo no comprobado está dicho.
+8. Juan recibió el informe del lote.
+
+### Entrega completa, en este orden
+
+- [ ] Lotes 0, 1, 2A, 2B y 3 aprobados.
+- [ ] Web de Natalia publicada con sus cambios.
+- [ ] Configuración de Natalia cargada y comprobada, con la reserva pública cerrada hasta el arranque si Juan lo confirma.
+- [ ] Consultorio de prueba creado como copia de esa configuración, con su remitente.
+- [ ] Auditoría final cerrada, según su propio plan.
+- [ ] Prueba con conocidos hecha en el consultorio de prueba.
+- [ ] Ensayo de la importación hecho al menos una semana antes del lanzamiento, con la planilla limpiada por ellas. Puede correr en paralelo con la prueba.
+- [ ] Importación definitiva hecha el viernes a la noche, con informe y revisión.
+- [ ] Reserva pública abierta el lunes de arranque, y consultorio de prueba archivado.
+
+## 11. Bitácora
+
+Todavía no hay entradas.

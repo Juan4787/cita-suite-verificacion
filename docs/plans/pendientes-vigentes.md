@@ -26,7 +26,17 @@
    - el paso «¿Con quién?» ofrece «Equipo de profesionales» aunque haya una sola profesional. **Resuelto:** Juan respondió en el formulario que no molesta, así que queda como está.
 4. **Prueba final antes de la entrega (paso 2):** **ejecutada en su parte comprobable hoy el 21 de noviembre (23:29–23:47 AR)** ([registro completo](entrega-natalia-paso-2.md)). Comprobados en vivo sobre Natalia los 5 correos reales (`booking_receipt` presencial y virtual, `reschedule_receipt`, `cancellation_receipt` presencial y virtual) entregados por el cron y confirmados `delivered` por webhook de Zoho, planificación `72h`/`24h` verificada en `ROLLBACK`, 7 capturas revisadas visualmente, limpieza transaccional con `0` diferencias en 78 tablas y turnero `24/24`. Queda sólo la revisión visual de Juan en `citasuite@gmail.com` (`AF1-P05`), una ventana diurna si desea además disparo real por cron de `reminder_24h`/`reminder_72h` desde Natalia, y repetir una verificación rápida si Natalia carga datos nuevos en el paso 0.8.
 5. **Respuestas de Natalia del 24 de noviembre (paso 0.8):** respondió el formulario en una reunión con Juan. El texto literal, la transcripción y el análisis están en `docs/clientes/natalia-frutos/`, que es privado.
-   - **Lo que falta construir:** varias decisiones necesitan funciones que hoy no existen. Están en las [propuestas del 26 de noviembre](propuestas-entrega-natalia-20261126.md), y esperan la decisión de Juan.
+   - **Lo que falta construir:** está en el [plan de implementación](entrega-natalia-implementacion.md), con las decisiones de Juan del 26 y el 27 de noviembre. **Espera la orden de Juan para empezar.** Comprende:
+     - los lotes 0 a 3;
+     - los cambios en la web de Natalia;
+     - un consultorio de prueba aparte para los conocidos;
+     - la configuración de su consultorio;
+     - la importación de su planilla.
+   - **Decisiones de Juan del 27 de noviembre:**
+     - para pacientes sin correo, el enlace «¿No tenés correo?» se despliega debajo del campo;
+     - se confirma el corte de 24 horas: una reserva hecha con menos de 72 horas no se cancela sola;
+     - la importación va sin correo de presentación;
+     - la prueba con conocidos se hace en un consultorio aparte, nunca en la agenda de Natalia.
    - **Decisiones de Juan del 26 de noviembre:**
      - la seña mantiene su monto y se le agrega el vencimiento una semana antes del turno;
      - la anticipación mínima queda en 60 minutos;
@@ -34,7 +44,7 @@
      - una reserva hecha con menos de una semana vence si no se paga en 48 horas.
    - **Importación de sus pacientes y turnos:** va al final. Juan la carga el viernes a la noche anterior al lunes de arranque.
    - **Falta de Natalia:** los datos de transferencia, el correo de la secretaria, el enlace de reseñas y el texto de las condiciones de cancelación.
-6. **Defectos hallados el 26 de noviembre, a corregir antes de entregar** ([propuestas, «Defectos»](propuestas-entrega-natalia-20261126.md#defectos)):
+6. **Defectos hallados el 26 de noviembre, a corregir antes de entregar,** en el lote 0 del [plan de implementación](entrega-natalia-implementacion.md#lote-0-defectos):
    - **D1:** los correos de un turno virtual muestran las indicaciones para llegar al consultorio (`appointment-email-content.ts`, línea 168);
    - **D2:** la página de baja vencida pide responder un correo que nadie lee (`correo/baja/[token]/+page.svelte`, línea 15);
    - **D3:** la lista «Recordatorios» no cuenta el recordatorio por correo, y marca como «sin recordatorio» a pacientes que sí lo reciben (`reminders.ts`).
@@ -43,7 +53,7 @@
 
 Fuente inicial: `docs/clientes/natalia-frutos/informacion-20261029.md`, secciones 4 y 5, y plan 12.16. **Nota de auditoría (`AF1-006`, 19 de noviembre):** la cuenta de Natalia ingresó el **4 de noviembre** (`11:44–12:33 UTC`) y editó varios puntos; los antecedentes originales de octubre se conservan abajo indicando su estado real actual.
 
-**Respuestas del 24 de noviembre:** Natalia respondió todos los puntos de esta sección (sección 1, punto 5). Lo que sigue describe el estado anterior a sus respuestas. Sus datos se cargan en el paso 0.8, con autorización de Juan, después de decidir las propuestas.
+**Respuestas del 24 de noviembre:** Natalia respondió todos los puntos de esta sección (sección 1, punto 5). Lo que sigue describe el estado anterior a sus respuestas. Sus datos se cargan en el paso 0.8, con autorización de Juan, según el [plan de implementación](entrega-natalia-implementacion.md), después de publicados sus lotes.
 
 1. **Dirección y teléfono del consultorio:** *(Antecedente de octubre: faltaba la dirección).* **Actualizado (`AF1-006`):** el 4 de noviembre Natalia cargó teléfono, dirección física, instrucciones de dirección y enlace de mapa (`public_contact_enabled` sigue `false` y `whatsapp_contact_enabled` `true`). Falta decidir si habilita `public_contact_enabled` (`AF1-010`). El nombre visible quedó «Dra. Natalia Frutos», con punto, el 21 de noviembre.
 2. **Cómo es la consulta online del miércoles a las 16:30** (plataforma o enlace). Hoy el texto es provisorio: «Antes del turno, el consultorio te va a indicar cómo conectarte a la consulta online.» Hay que confirmarlo o reemplazarlo.
