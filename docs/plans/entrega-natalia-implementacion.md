@@ -39,6 +39,36 @@ Todo lo que se crea en producción y todavía no se limpió, con estas columnas:
 
 Hoy no hay ninguna.
 
+### Conexiones y requisitos previos (comprobado el 27 de noviembre)
+
+**Disponible:**
+- **GitHub:**
+  - las cuentas `Juan4787` (la activa) y `juan-altamira`, las dos con permisos de repositorio y de flujos;
+  - el repositorio de verificación responde por la clave secundaria.
+- **Base de producción:** responde una consulta de sólo lectura por el puerto 6543. Ese día también respondía el 5432. Si la VPN vuelve a bloquearlo, hay que pausarla para la copia y las migraciones.
+- **Cloudflare** (`wrangler`): sesión con permiso de escritura sobre los Workers y sus secretos. Los registros DNS se cargan desde el panel.
+- **Zoho:**
+  - la consulta autenticada funciona;
+  - los remitentes de Natalia y de Ramírez están verificados.
+- **Bandeja de `citasuite@gmail.com`:** se puede revisar con el conector de Gmail: dónde quedó cada correo y qué dice.
+- **BrowserStack:** cuenta activa, con plan gratuito, para probar en teléfonos reales.
+- **Web de Natalia:**
+  - se publica con la cuenta `juan-altamira`, que administra el repositorio. La cuenta activa sólo puede leerlo;
+  - Vercel publica solo al subir a `main`.
+
+**Falta, y bloquea lo que se indica:**
+- **Crédito de Zoho:** vence el 3 de diciembre de 2026, y sin crédito no sale ningún correo. Lo compra Juan. Bloquea toda prueba con correos reales.
+- **Un consultorio de prueba que mande correos reales y cuya configuración se pueda cambiar:** hoy no existe. Ramírez manda correos, pero su configuración no se toca.
+  - Lo necesitan las comprobaciones con correos reales de cada lote y la prueba con los conocidos.
+  - **Decisión de Juan:** crearlo al empezar, con su propio remitente, que es lo recomendado y después sirve para los conocidos; o permitir cambios temporales en Ramírez, con restauración comprobada.
+- **Paneles de Zoho y Cloudflare,** para ese remitente: la interfaz de Zoho no permite agregar ni verificar dominios. Se hace con la extensión de Chrome conectada, o lo hace Juan.
+- **Lectura de la planilla con sus colores:**
+  - no hay conexión con Google Sheets, así que Juan exporta la planilla como archivo Excel;
+  - hace falta instalar en esta computadora una biblioteca que lea los colores de ese archivo, que hoy no está.
+- **Número de WhatsApp de soporte:** lo da Juan, para la configuración central (P2).
+- **Datos de Natalia,** que sólo hacen falta para su configuración: los datos de transferencia, el correo de la secretaria, el enlace de Meet, el enlace de reseñas y el texto de las condiciones de cancelación.
+- **Staging:** no hay credenciales en esta computadora, y habría que migrarlo. Sólo hace falta si Juan elige staging para la prueba con los conocidos.
+
 ## 1. Pedido y decisiones de Juan
 
 ### 1.1 Regla para cada implementación nueva (26 de noviembre, literal)
@@ -543,7 +573,7 @@ Se carga con la autorización de Juan, después de publicados los lotes. Los val
   - sin desbordes ni errores en la consola;
   - en la reserva de Cita Suite y en la de la web de Natalia.
 - **Correos reales.** Cada tipo nuevo o cambiado se manda a `citasuite@gmail.com` desde un consultorio de prueba con remitente, y se revisa en la bandeja:
-  - que esté en la bandeja principal;
+  - que esté en la bandeja de entrada y no en spam. Gmail suele ponerlo en «Notificaciones», y así llegaron los del paso 2;
   - que la autenticación sea correcta;
   - que los enlaces funcionen.
 
@@ -686,7 +716,8 @@ Va en español completo y sin términos técnicos sin explicar:
   - la base de producción, con las claves del `.env`: por el puerto 6543 para leer. La VPN bloquea el 5432, que hace falta para la copia y las migraciones: si no responde, se le pide a Juan que la pause;
   - `wrangler` desde `apps/web`;
   - `gh` con las cuentas de Juan;
-  - Playwright con los tres navegadores. WebKit necesita limpiar las variables del snap de VS Code (sección 4.5 del plan de la auditoría).
+  - Playwright con los tres navegadores. WebKit necesita limpiar las variables del snap de VS Code (sección 4.5 del plan de la auditoría);
+  - el estado comprobado de cada conexión, y lo que falta, están en la sección 0.
 - **Límites:**
   - 5 ingresos con contraseña por correo cada 15 minutos;
   - el tope diario de correos de la app;
