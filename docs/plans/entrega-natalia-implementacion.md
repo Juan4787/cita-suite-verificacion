@@ -62,6 +62,11 @@ Hoy no hay ninguna.
 - **Lectura de la planilla con sus colores:**
   - la biblioteca `openpyxl` 3.1.5 quedó instalada en un entorno privado, `~/.local/share/cita-suite/importacion/venv`;
   - la planilla exportada como Excel va en `docs/clientes/natalia-frutos/planilla/`, que es privada y está fuera de Git.
+- **Planilla recibida el 27 de noviembre:** está en `docs/clientes/natalia-frutos/planilla/planilla-turnos-20261127.xlsx`, con permisos 600. Al lado está `resumen-planilla-20261127.json`, con su estructura y sin datos de pacientes.
+  - Tiene 21 pestañas, una por mes, de septiembre de 2025 a mayo de 2027. En la reunión se dijo «hasta julio», pero manda el archivo.
+  - Los estados son rellenos fijos de color, sin formato condicional, así que se pueden leer.
+  - Hay 37 colores distintos y 9.814 celdas pintadas. Muchos colores pueden ser de diseño, como encabezados y días, y no estados.
+  - Esta exportación es para el ensayo. El viernes de la carga se exporta de nuevo.
 - **Staging:**
   - **credenciales:** están en `~/.config/cita-suite/staging/` (`connection.env`, `api-keys.json` y `worker-secrets.json`, con permisos 600), y los scripts de staging las leen de ahí;
   - **conexión:** desde esta computadora responde por el puerto 6543; por el 5432, la conexión se cuelga. GitHub llega a los dos;
@@ -71,14 +76,15 @@ Hoy no hay ninguna.
 **Falta:**
 - **Un consultorio de prueba que mande correos reales y cuya configuración se pueda cambiar:** hoy no existe. Ramírez manda correos, pero su configuración no se toca.
   - Lo necesitan las comprobaciones con correos reales de cada lote y la prueba con los conocidos. Se crea al empezar el lote 0.
-  - **Recomendación,** pendiente de que Juan la confirme:
+  - **Confirmado por Juan el 27 de noviembre:**
     - en producción, no en staging;
     - con el nombre «Dra. Natalia Frutos — PRUEBA» y la dirección de reserva `natalia-frutos-prueba`;
     - con el remitente `turnos@prueba.cita-suite.com.ar`, que sirve también para futuros consultorios de prueba;
     - WhatsApp: el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos;
     - Natalia y su secretaria entran con sus mismas cuentas, porque una cuenta puede estar en más de un consultorio y la app recuerda cuál está activo. Se las invita al empezar la prueba con los conocidos.
 - **Paneles de Zoho y Cloudflare,** para ese remitente: la interfaz de Zoho no permite agregar ni verificar dominios. Regla de Juan (sección 7.2): al llegar a este paso se pide la conexión de Chrome si no está, y no se saltea.
-- **La planilla exportada:** la deja Juan, como Excel, en la carpeta privada.
+- **Leyenda de colores:** qué significa cada uno de los 37 colores de la planilla. La escriben Natalia o su secretaria, como pide la sección «Importación de la planilla».
+- **Alcance de la importación, decisión de Juan:** la planilla trae también meses pasados, desde septiembre de 2025. Se recomienda importar los turnos desde el lunes de arranque, y crear las fichas de todos los pacientes que aparecen, sin cargar turnos pasados.
 - **Datos de Natalia,** que sólo hacen falta para su configuración: los datos de transferencia, el correo de la secretaria, el enlace de Meet, el enlace de reseñas y el texto de las condiciones de cancelación.
 
 ## 1. Pedido y decisiones de Juan
@@ -480,7 +486,7 @@ Cada punto tiene el requisito, los casos límite que tiene que resolver y sus **
 - **Separado:** es un consultorio aparte, nunca la agenda de Natalia.
 - **Cuándo:** se crea al empezar el lote 0, porque también lo necesitan las comprobaciones con correos reales de cada lote. Antes de la prueba con los conocidos, se iguala a la configuración de Natalia y se limpian los datos de esas comprobaciones.
 - **Datos concretos:** los de la recomendación de la sección 0.
-- **Dónde:** en producción, salvo que Juan elija staging. Producción tiene la misma versión y no obliga a mantener staging. Staging se publica en `workers.dev`, que no es un dominio oficial, y está atrasado (sección 0).
+- **Dónde:** en producción, como confirmó Juan el 27 de noviembre. Producción tiene la misma versión y no obliga a mantener staging. Staging se publica en `workers.dev`, que no es un dominio oficial, y está atrasado (sección 0).
 - **Configuración:** la misma que la de Natalia, salvo la identidad.
 - **Remitente:** tiene su propio remitente verificado, para que los conocidos reciban correos reales. Se configura con Zoho y Cloudflare, como en el paso 0, con los paneles de Juan.
 - **WhatsApp:** decide Juan si usa el de Natalia o uno de prueba.
