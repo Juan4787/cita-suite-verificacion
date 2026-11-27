@@ -67,7 +67,11 @@ Hoy no hay ninguna.
   - Los estados son rellenos fijos de color, sin formato condicional, así que se pueden leer.
   - Hay 37 colores distintos y 9.814 celdas pintadas. Muchos colores pueden ser de diseño, como encabezados y días, y no estados.
   - Esta exportación es para el ensayo. El viernes de la carga se exporta de nuevo.
-- **Alcance de la importación:** sólo los turnos activos, desde el lunes de arranque, sin turnos pasados ni cancelados (Juan, 27 de noviembre).
+- **Alcance de la importación** (Juan, 27 de noviembre):
+  - **turnos:** sólo los activos, desde el lunes de arranque, sin turnos pasados ni cancelados;
+  - **pacientes:** se crean las fichas de todos los que aparecen en la planilla, también de los que sólo figuran en meses pasados, con toda la información disponible.
+- **Reserva pública del consultorio de Natalia:** queda abierta. Juan decidió el 27 de noviembre que no hace falta cerrarla, porque Natalia no compartió su web con nadie.
+- **Paneles de Zoho y Cloudflare:** ya no hacen falta para el consultorio de prueba. Si algún paso futuro los necesita, rige la regla de la sección 7.2.
 - **Staging:**
   - **credenciales:** están en `~/.config/cita-suite/staging/` (`connection.env`, `api-keys.json` y `worker-secrets.json`, con permisos 600), y los scripts de staging las leen de ahí;
   - **conexión:** desde esta computadora responde por el puerto 6543; por el 5432, la conexión se cuelga. GitHub llega a los dos;
@@ -80,15 +84,14 @@ Hoy no hay ninguna.
   - **Confirmado por Juan el 27 de noviembre:**
     - en producción, no en staging;
     - con el nombre «Dra. Natalia Frutos — PRUEBA» y la dirección de reserva `natalia-frutos-prueba`;
-    - con el remitente `turnos@prueba.cita-suite.com.ar`, que sirve también para futuros consultorios de prueba;
+    - con el remitente `turnos@prueba-correo.cita-suite.com.ar`, que sirve también para futuros consultorios de prueba;
     - WhatsApp: el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos;
     - Natalia y su secretaria entran con sus mismas cuentas, porque una cuenta puede estar en más de un consultorio y la app recuerda cuál está activo. Se las invita al empezar la prueba con los conocidos.
-  - **Alternativa encontrada el 27 de noviembre:** `prueba-correo.cita-suite.com.ar` ya está verificado en Zoho, tiene sus registros DNS y ningún consultorio de producción lo usa (en producción sólo tienen remitente Natalia y Ramírez). Si Juan lo aprueba, se usa en lugar de `prueba`, y el lote 0 no necesita los paneles.
-- **Paneles de Zoho y Cloudflare,** si el remitente es `prueba`: la interfaz de Zoho no permite agregar ni verificar dominios. Regla de Juan (sección 7.2): al llegar a este paso se pide la conexión de Chrome si no está, y no se saltea.
+  - **El remitente ya existe.** `prueba-correo.cita-suite.com.ar` está verificado en Zoho, tiene sus registros DNS y ningún consultorio de producción lo usa; en producción sólo tienen remitente Natalia y Ramírez. Juan lo eligió el 27 de noviembre, en lugar de crear `prueba`.
+  - Al crear el consultorio, el remitente sólo se registra en la base, con la función del operador, como en el paso 0. No hace falta tocar los paneles de Zoho ni de Cloudflare.
 - **Confirmar la leyenda de colores:** se dedujo del archivo el 27 de noviembre, y está en `docs/clientes/natalia-frutos/planilla/leyenda-deducida-20261127.md`.
   - En los meses que se importan sólo aparecen el rojo (días u horarios sin turnos), el verde (lo ya hecho) y el amarillo (notas), más 9 celdas sueltas.
   - Natalia o su secretaria la confirman al revisar el informe del ensayo. No hace falta un formulario aparte.
-- **Fichas de pacientes que sólo aparecen en meses pasados,** sin turno activo: decide Juan si se crean, antes del ensayo. Los turnos que se importan ya están decididos.
 - **Datos de Natalia,** que sólo hacen falta para su configuración: los datos de transferencia, el correo de la secretaria, el enlace de Meet, el enlace de reseñas y el texto de las condiciones de cancelación.
 
 ## 1. Pedido y decisiones de Juan
@@ -492,8 +495,8 @@ Cada punto tiene el requisito, los casos límite que tiene que resolver y sus **
 - **Datos concretos:** los de la recomendación de la sección 0.
 - **Dónde:** en producción, como confirmó Juan el 27 de noviembre. Producción tiene la misma versión y no obliga a mantener staging. Staging se publica en `workers.dev`, que no es un dominio oficial, y está atrasado (sección 0).
 - **Configuración:** la misma que la de Natalia, salvo la identidad.
-- **Remitente:** tiene su propio remitente verificado, para que los conocidos reciban correos reales. Se configura con Zoho y Cloudflare, como en el paso 0, con los paneles de Juan.
-- **WhatsApp:** decide Juan si usa el de Natalia o uno de prueba.
+- **Remitente:** `turnos@prueba-correo.cita-suite.com.ar`, que ya está verificado. Con él, los conocidos reciben correos reales. Sólo se registra en la base.
+- **WhatsApp:** el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos.
 - **Registro:** se anota en «Escrituras vivas».
 - **Datos de los conocidos:** son personas reales, así que sus datos se cuidan como reales y se borran o se archivan al terminar. Las historias clínicas de prueba llevan contenido inventado.
 - **Al final:** se archiva después del arranque.
@@ -526,7 +529,7 @@ Se carga con la autorización de Juan, después de publicados los lotes. Los val
 - **adjuntar orden y estudios:** activado, comprobándolo;
 - **reseñas de Google:** cuando Natalia mande el enlace;
 - **datos de transferencia:** los cargan Juan o Natalia en el panel, nunca un agente;
-- **reserva pública:** el 21 de noviembre estaba abierta, porque el paso 2 reservó por ahí. Queda cerrada hasta el lunes de arranque, si Juan lo confirma, y se abre después de la importación.
+- **reserva pública:** queda abierta, porque Natalia no compartió su web con nadie (Juan, 27 de noviembre). Si igual aparece un turno reservado por ahí, la importación lo detecta como superposición y queda en el informe.
 
 **Aprobación:**
 1. Hay una foto de la configuración antes y otra después, con la herramienta del paso 0.
@@ -540,6 +543,10 @@ Se carga con la autorización de Juan, después de publicados los lotes. Los val
 - **Cómo lee la planilla:** con formato, como archivo Excel o por la interfaz de Google Sheets, nunca en CSV, porque los estados están marcados con colores.
 - **Los colores:** la herramienta usa la leyenda deducida, que está en el archivo privado, y el texto de cada celda. Natalia o su secretaria confirman esa leyenda por escrito al revisar el informe del ensayo, antes de la carga definitiva. Nada que dependa de un color sin confirmar se carga como dato.
 - **El origen «importación»:** un origen nuevo de turno, que es el único mecanismo para dos cosas. Los turnos importados no reciben comprobante por el disparador de turnos (`private.record_appointment_email_event`) y no exigen seña.
+- **Qué se importa** (Juan, 27 de noviembre):
+  - **turnos:** sólo los activos, desde el lunes de arranque;
+  - **fichas de pacientes:** las de todos los que aparecen en la planilla, también los que sólo figuran en meses pasados, con toda la información disponible. Lo que no tenga un campo propio en la ficha va como nota;
+  - **turnos pasados:** no se cargan.
 - **Los pacientes:** se crean con su correo en el alta y no se actualizan durante la importación. El otro camino que manda comprobantes, el evento de contacto (`20261103120000_patient_email_contact_authority.sql`), se dispara cuando se actualiza el correo de un paciente.
 - **Lo que sí sale:** los recordatorios de 72 y 24 horas.
 - **Sin correo de presentación,** por decisión de Juan.
@@ -560,7 +567,9 @@ Se carga con la autorización de Juan, después de publicados los lotes. Los val
 **Aprobación:**
 1. Una prueba automática con datos inventados demuestra que la carga crea cero entregas de correo y cero señas.
 2. Deshacer la carga funciona, probado en una base de prueba.
-3. Las cuentas cierran: la cantidad de filas de la planilla es igual a los turnos importados más los rechazados, cada rechazado con su motivo.
+3. Las cuentas cierran:
+   - cada turno de la planilla queda importado, salteado (por pasado o cancelado) o rechazado con su motivo;
+   - cada paciente queda con su ficha creada, o unificado con otra ficha y con la razón anotada.
 4. Natalia o su secretaria revisaron el resultado.
 
 ## 4. Requisitos generales de toda solución
@@ -787,13 +796,13 @@ Un lote se aprueba sólo si se cumplen todas estas condiciones:
 
 - [ ] Lotes 0, 1, 2A, 2B y 3 aprobados.
 - [ ] Web de Natalia publicada con sus cambios.
-- [ ] Configuración de Natalia cargada y comprobada, con la reserva pública cerrada hasta el arranque si Juan lo confirma.
+- [ ] Configuración de Natalia cargada y comprobada.
 - [ ] Consultorio de prueba igualado a esa configuración y limpio de las comprobaciones de los lotes.
 - [ ] Auditoría final cerrada, según su propio plan.
 - [ ] Prueba con conocidos hecha en el consultorio de prueba.
 - [ ] Ensayo de la importación hecho al menos una semana antes del lanzamiento, con la planilla limpiada por ellas. Puede correr en paralelo con la prueba.
 - [ ] Importación definitiva hecha el viernes a la noche, con informe y revisión.
-- [ ] Reserva pública abierta el lunes de arranque, y consultorio de prueba archivado.
+- [ ] Arranque el lunes, y consultorio de prueba archivado.
 
 ## 11. Bitácora
 

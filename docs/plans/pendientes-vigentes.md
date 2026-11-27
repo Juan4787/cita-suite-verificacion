@@ -36,7 +36,10 @@
      - para pacientes sin correo, el enlace «¿No tenés correo?» se despliega debajo del campo;
      - se confirma el corte de 24 horas: una reserva hecha con menos de 72 horas no se cancela sola;
      - la importación va sin correo de presentación;
-     - la prueba con conocidos se hace en un consultorio aparte, nunca en la agenda de Natalia.
+     - la prueba con conocidos se hace en un consultorio aparte, nunca en la agenda de Natalia;
+     - ese consultorio de prueba va en producción y usa el remitente `turnos@prueba-correo.cita-suite.com.ar`, que ya está verificado, así que no hace falta tocar los paneles;
+     - se importan sólo los turnos activos, y se crean las fichas de todos los pacientes de la planilla, con toda la información disponible;
+     - la reserva pública de Natalia queda abierta, porque no compartió su web con nadie.
    - **Decisiones de Juan del 26 de noviembre:**
      - la seña mantiene su monto y se le agrega el vencimiento una semana antes del turno;
      - la anticipación mínima queda en 60 minutos;
