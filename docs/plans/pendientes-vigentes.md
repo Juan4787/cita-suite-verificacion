@@ -47,10 +47,10 @@
      - una reserva hecha con menos de una semana vence si no se paga en 48 horas.
    - **Importación de sus pacientes y turnos:** va al final. Juan la carga el viernes a la noche anterior al lunes de arranque.
    - **Falta de Natalia:** los datos de transferencia, el correo de la secretaria, el enlace de reseñas y el texto de las condiciones de cancelación.
-6. **Defectos hallados el 26 de noviembre, a corregir antes de entregar,** en el lote 0 del [plan de implementación](entrega-natalia-implementacion.md#lote-0-defectos):
-   - **D1:** los correos de un turno virtual muestran las indicaciones para llegar al consultorio (`appointment-email-content.ts`, línea 168);
-   - **D2:** la página de baja vencida pide responder un correo que nadie lee (`correo/baja/[token]/+page.svelte`, línea 15);
-   - **D3:** la lista «Recordatorios» no cuenta el recordatorio por correo, y marca como «sin recordatorio» a pacientes que sí lo reciben (`reminders.ts`).
+6. **Defectos hallados el 26 de noviembre, a corregir antes de entregar,** en el lote 0 del [plan de implementación](entrega-natalia-implementacion.md#lote-0-defectos) *(verificados el 27 de noviembre en local y en GitHub CI sobre la instantánea `3bad70e8` / paquete `46075753631` — `level=sql`, `level=full`, Chromium `85/85`, Firefox `85/85` y WebKit `83/85 + 2 declaradas` — con migración 171 y catálogo [correos-al-paciente.md](../architecture/correos-al-paciente.md); pendientes de orden expresa de Juan para publicar y comprobar en producción)*:
+   - **D1:** los correos de un turno virtual muestran las indicaciones para llegar al consultorio (`appointment-email-content.ts` y `private.appointment_management_snapshot`);
+   - **D2:** la página de baja vencida pide responder un correo que nadie lee (`correo/baja/[token]/+page.svelte`, `+page.server.ts` y `get_email_unsubscribe_state`);
+   - **D3:** la lista «Recordatorios» no cuenta el recordatorio por correo, y marca como «sin recordatorio» a pacientes que sí lo reciben (`reminders.ts`, `list_appointment_email_reminder_coverage` y regla única compartida con `plan_appointment_email_work`).
 
 ## 2. Datos y decisiones de Natalia (relevados y actualizados el 19 de noviembre)
 

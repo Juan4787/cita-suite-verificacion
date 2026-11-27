@@ -50,6 +50,7 @@ Para el consultorio de Natalia Frutos, la primera clienta, rigen estos documento
 | Carga, límites y consumo | [Capacidad](architecture/capacidad.md), [control de consumo](architecture/control-de-consumo.md) |
 | Respaldo, publicación y reversión | [Respaldo y recuperación](architecture/respaldo-y-recuperacion.md), [publicación y reversión](architecture/publicacion-y-reversion.md) |
 | Confirmación de correo y alta | [Flujo publicado y límites](architecture/confirmacion-de-correo.md) |
+| Correos al paciente | [Catálogo único de correos al paciente](architecture/correos-al-paciente.md) |
 | Correo para recuperar contraseñas | [Configuración temporal con Gmail y prueba real](architecture/correo-de-recuperacion.md) |
 | Estado punto por punto, antecedente de octubre | [Auditoría final de octubre](architecture/auditoria-final.md). La vigente es la [auditoría final de noviembre](plans/auditoria-final-noviembre-fase-1.md) |
 | Nombres y destinos | [Identidad Cita Suite](architecture/identidad-cita-suite.md) |

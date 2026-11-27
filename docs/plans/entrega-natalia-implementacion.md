@@ -23,14 +23,14 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | **Esperando la orden de Juan para empezar.** No hay nada implementado |
-| Orden de Juan para empezar | Pendiente. El 27 de noviembre pidió, literal: «No implementes, actualiza el plan de implementacion detallado, con criterios estrictos de aprobacion» |
-| Ejecutor | Gemini (Juan, 27 de noviembre). No tiene el conector de Gmail de las sesiones de Claude: la revisión de los correos en `citasuite@gmail.com` la hace Juan, o Gemini por la vía que tenga, y queda anotada con su evidencia |
-| Lote en curso | Ninguno |
-| Siguiente paso exacto | Con la orden de Juan: la sección 7.1 y después el lote 0 |
-| Candidata y corridas de GitHub | Ninguna |
-| Archivos tocados sin commit | Ninguno |
-| Última actualización | 27 de noviembre de 2026 |
+| Estado | **Lote 0 verificado en local y en GitHub CI (sin publicar en producción).** Listo para orden expresa de Juan («publicalo») |
+| Orden de Juan para empezar | 27 de noviembre de 2026, 16:40 AR (19:40 UTC): «Ejecutá el lote 0 según docs/plans/entrega-natalia-implementacion.md. Antes de empezar, seguí la sección 7.1: corré node scripts/check-repo-sync.mjs y leé el plan completo, que manda sobre cualquier otra cosa. Trabajá sólo en el lote 0.» (La publicación requiere orden expresa aparte según sección 1.4) |
+| Ejecutor | Gemini (Juan, 27 de noviembre). Conector de Gmail activo para `citasuite@gmail.com`, verificado por lectura el 27 de noviembre a las 16:38 AR |
+| Lote en curso | Lote 0 (D1, D2, D3) — verificación pre-publicación completada; esperando orden expresa de Juan para publicar, crear el consultorio de prueba y comprobar D1/D2/D3 en producción |
+| Siguiente paso exacto | Recibir orden expresa de Juan («publicalo»); ejecutar publicación segura con migración #171 (ensayo, respaldo, pausa de cron, migración, despliegue del Worker `app` desde artefacto `46075753631`, `verify-production-release.mjs` y restauración de cron); crear consultorio de prueba «Dra. Natalia Frutos — PRUEBA» (`natalia-frutos-prueba`, remitente `turnos@prueba-correo.cita-suite.com.ar`); comprobar D1 (correos reales presencial y virtual en `citasuite@gmail.com`), D2 y D3 en vivo; comprobar foto y turnero intactos de Natalia |
+| Candidata y corridas de GitHub | Instantánea `3bad70e896e382fc3ca98fe3d76de9f328555d4c` (rama `verify/entrega-natalia-lote-0`): `level=sql` `46067263127` (**OK**, 3m55s, 171 migraciones, 124 suites SQL, `entrega_natalia_lote0.sql` 26/26 y tipos exactos byte a byte sobre el mismo SQL); `level=full` `46073307195` (**OK**, 20m25s, 85/85 Chromium dev + LibreOffice + Natalia + demo + 171 migraciones + 124 SQL + tipos exactos); `operation=artifact` `46075753631` (**OK**, 1m14s, `bundleSha256=7061f2abbfcf6ea11f8ba9656c4428db59eadec7730bccd5d7c2e58a73f7e271`); **Chromium completo** sobre paquete `46075948345` (**OK**, 12m17s, **`85/85`**, 0 omitidas, 0 inestables); **Firefox completo** sobre paquete `46077621062` (**OK**, 20m25s, **`85/85`**, 0 omitidas, 0 inestables); **WebKit completo** sobre paquete `46079782260` (**OK**, 17m01s, **`83/85`**, 2 omitidas declaradas de WebKit en Linux, 0 inestables) |
+| Archivos tocados sin commit | Ninguno tras el commit de cierre pre-publicación en `main` (sincronizado con `origin/main` y `check-repo-sync.mjs` OK) |
+| Última actualización | 27 de noviembre de 2026, 20:19 hora argentina (23:19 UTC) |
 
 ### Escrituras vivas en producción
 
@@ -807,4 +807,89 @@ Un lote se aprueba sólo si se cumplen todas estas condiciones:
 
 ## 11. Bitácora
 
-Todavía no hay entradas.
+### 2026-11-27 16:40–20:20 hora argentina (19:40–23:20 UTC) — Lote 0 (D1, D2, D3): implementación, documentación 6.4 y verificación completa pre-publicación
+
+#### A. Arranque según sección 7.1 y comprobaciones previas
+- `node scripts/check-repo-sync.mjs`: OK (`rama main en 9a881867 | GitHub 9a88186 | producción b6c3a8a | cambios sin commitear 0`).
+- Lectura completa del plan vigente, `AGENTS.md`, `docs/ESTADO-VIGENTE.md`, `docs/architecture/verificacion.md`, `docs/architecture/permisos-y-capacidades.md`, `docs/architecture/publicacion-y-reversion.md`, `docs/plans/entrega-natalia-paso-1.md`, `docs/plans/entrega-natalia-paso-2.md`, `docs/plans/pendientes-vigentes.md`, `docs/plans/etapa-e-correo-autogestion.md`, `docs/architecture/control-de-consumo.md` y migraciones de correo/snapshot (`20261105030000`, `20261106010000`, `20261109010000`, `20261121010000`).
+- Conector de Gmail verificado sobre `citasuite@gmail.com` (`gmail readonly read "from:natalia-frutos"`), confirmando los correos reales del Paso 2 (incluido el correo virtual donde se reprodujo D1).
+- Sin decisiones de producto sin resolver por el plan en D1, D2 ni D3. Sin escrituras en producción (la orden de inicio no autoriza publicar según sección 1.4).
+
+#### B. Causa raíz, solución elegida, alternativas descartadas y caminos cubiertos por punto
+
+1. **D1 — Correos de turnos virtuales con indicaciones para llegar**
+   - *Causa raíz (doble capa):*
+     1. En SQL, `private.appointment_management_snapshot` devolvía `business.address_instructions` sin filtrar por modalidad (y en versiones previas se mezclaba el campo físico).
+     2. En TypeScript, `apps/web/src/lib/server/integrations/public/appointment-email-content.ts` (antigua línea 168) agregaba `business.address_instructions` en `detailLines` sin verificar `virtual`, y no leía `snapshot.integration.video_instructions_snapshot`.
+   - *Solución elegida:* separación estricta de responsabilidades en ambas capas:
+     - Migración #171 (`supabase/migrations/20261127010000_entrega_natalia_lote0.sql`): `private.appointment_management_snapshot` devuelve `business.address_instructions` únicamente cuando `c.modality is distinct from 'video'` (igual que `address` y `maps_url`), dejando las indicaciones online únicamente en `integration.video_instructions_snapshot`.
+     - `appointment-email-content.ts`: en turnos presenciales (`!virtual`) muestra `address`, `address_instructions` y `maps_url` (nunca `video_instructions_snapshot`); en turnos virtuales (`virtual`) muestra `Modalidad: virtual` y `integration.video_instructions_snapshot` (nunca dirección, indicaciones físicas ni mapa). Aplica a los cinco propósitos con detalles del turno (`booking_receipt`, `reschedule_receipt`, `deposit_request`, `reminder_72h`, `reminder_24h`) y mantiene limpio `cancellation_receipt`.
+   - *Alternativa descartada:* filtrar sólo en TypeScript dejando el snapshot de BD con `address_instructions` cargado en turnos virtuales (dejaba el defecto latente en el contrato SQL para cualquier consumidor futuro).
+   - *Caminos cubiertos:* snapshot SQL (`private.appointment_management_snapshot`), constructor HTML y texto plano de los 6 tipos de correo (`appointment-email-content.ts`), y compatibilidad comprobada con `patient-management.ts` del Worker previo `b6c3a8ae` (que ya lee `integration.video_instructions_snapshot`).
+   - *Pendiente de producción (tras orden «publicalo»):* envío e inspección en `citasuite@gmail.com` de 1 correo presencial y 1 correo virtual reales desde «Dra. Natalia Frutos — PRUEBA».
+
+2. **D2 — Página de baja vencida pedía responder un correo que nadie lee**
+   - *Causa raíz:* tanto `apps/web/src/routes/correo/baja/[token]/+page.svelte` (antigua línea 15) como el `fail(400)` en `+page.server.ts` (antigua línea 32) indicaban al paciente «respondé uno de los mensajes/correos del consultorio», contradiciendo el diseño sin respuesta (`no-reply`, migración 166). Además, `public.get_email_unsubscribe(text)` devolvía `null` indistintamente para enlace vencido o inválido.
+   - *Solución elegida:*
+     - Migración #171: se conserva `public.get_email_unsubscribe(text)` intacto (retrocompatibilidad con el Worker `b6c3a8ae` y pruebas SQL vigentes) y se crea `public.get_email_unsubscribe_state(p_token text)` (exclusiva `service_role`), que distingue `'active'`, `'expired'` (exponiendo `business_name` y `contact` únicamente si el consultorio está activo y respetando `public_contact_enabled` y `whatsapp_contact_enabled`) e `'invalid'` (sin revelar ningún dato).
+     - `apps/web/src/routes/correo/baja/[token]/+page.server.ts`: consulta `get_email_unsubscribe_state`, normaliza WhatsApp con `normalizeArgentineWhatsAppPhone` / `buildWaMeUrl` / `buildWhatsAppWebUrl` con mensaje prearmado para pedir la baja, y actualiza el error POST de enlace vencido/inválido para remitir a WhatsApp o teléfono.
+     - `apps/web/src/routes/correo/baja/[token]/+page.svelte`: ante enlace vencido muestra «Este enlace venció», el nombre del consultorio y los accesos públicos disponibles (botón «Pedir la baja por WhatsApp» adaptado por dispositivo y/o enlace `tel:` con `.ux-link whitespace-nowrap`); ante enlace inválido muestra texto general sin revelar consultorio; ante falla temporal pide volver a intentar; en ningún estado sugiere responder un correo.
+   - *Alternativa descartada:* modificar la firma o retorno de `public.get_email_unsubscribe(text)` en el lugar (rompería la compatibilidad de reversión con el Worker `b6c3a8ae` si hubiera que volver atrás tras migrar).
+   - *Caminos cubiertos:* RPC SQL, `+page.server.ts` (`load` y `actions.default`), `+page.svelte` (activo, dado de baja, vencido con/sin contacto público, inválido, falla temporal), RFC 8058 one-click y compatibilidad sin JS.
+
+3. **D3 — La lista «Recordatorios» y el aviso de Agenda no contaban el recordatorio por correo**
+   - *Causa raíz:* `apps/web/src/lib/server/scheduling/public/reminders.ts` evaluaba sólo calendario, notificación push confirmada y WhatsApp manual; además, `private.plan_appointment_email_work` recién encola `reminder_24h` al abrir la ventana de 24 h, por lo que a la mañana todos los turnos de mañana a la tarde aparecían como «sin recordatorio».
+   - *Solución elegida (una sola fuente de verdad en la base):*
+     - Migración #171 crea los predicados compartidos `private.appointment_email_channel_ready(uuid, uuid)` (reutilizado por `private.appointment_email_reminders_active`), `private.appointment_email_reminder_eligible(uuid, uuid, interval, timestamptz)` (compartido por `private.plan_appointment_email_work` y por cobertura), `private.appointment_email_receipt_covers_due(...)` (compartido por `public.claim_appointment_email_batch` para `covered_by_receipt` y por cobertura) y `private.appointment_email_reminder_24h_covered(uuid, uuid, timestamptz)`.
+     - Se expone `public.list_appointment_email_reminder_coverage(p_business_id uuid, p_appointment_ids uuid[], p_now timestamptz default null)` (`VOLATILE SECURITY DEFINER`, permiso exclusivo a `authenticated`), que verifica `private.deposit_actor(p_business_id, array['owner', 'admin', 'reception'])`, aísla estrictamente por `p_business_id` y acota el lote a 500 turnos.
+     - `reminders.ts`: agrega `has_email_reminder` a `classifyReminderCoverage`, consulta la RPC autenticada por bloques de hasta 500 IDs (con comportamiento *fail-closed* si falla o devuelve datos malformados) dentro de `collectReminderItems` — fuente única usada por `loadReminderList`, `loadReminderCandidates` y `countTomorrowUncovered`.
+     - `apps/web/src/routes/odonto/agenda/+page.server.ts`: guarda `reminderCountPromise` con `DEPOSIT_ROLES.has(business.role) && business.access.canUseBusiness` (igual que `depositAlertsPromise`), evitando `APPOINTMENT_MANAGEMENT_FORBIDDEN` en roles sin permiso operativo.
+     - `apps/web/src/routes/odonto/recordatorios/+page.svelte` y `apps/web/src/routes/odonto/agenda/+page.svelte`: actualizan el criterio visible («Sin aviso por correo», resumen de «Ya tienen aviso automático» y aviso «turno(s) de mañana sin recordatorio automático»).
+   - *Alternativa descartada:* duplicar en TypeScript la lógica de elegibilidad leyendo tablas privadas o agregando llamadas con `service_role` (violaba el requisito de regla única en BD y el control con permisos del usuario).
+   - *Caminos cubiertos:* planificador (`plan_appointment_email_work`), despachador (`claim_appointment_email_batch`), RPC autenticada (`list_appointment_email_reminder_coverage`), `reminders.ts`, `/odonto/recordatorios` y el aviso de `/odonto/agenda`.
+
+#### C. Pruebas TDD (rojo -> verde -> *break-proof*) y justificación de pruebas existentes modificadas
+- **Rojo inicial (antes de implementar):**
+  - Servidor (`tdd-red-server.log`): `16 failed | 83 passed (99)` en `appointment-email-content.test.ts`, `unsubscribe.server.test.ts`, `reminders.test.ts` y `agenda-day.server.test.ts`.
+  - Cliente (`tdd-red.log`): `4 failed | 1 passed (5)` en `correo/baja/[token]/page.client.test.ts` y `odonto/recordatorios/page.client.test.ts`.
+- **Verde tras implementar (`tdd-green.log`):** `99/99` servidor y `5/5` cliente en verde.
+- ***Break-proof* (`tdd-breakproof.log`):** `5/5` mutaciones deliberadas detectadas y revertidas limpiamente (D1 contenido, D2 error servidor, D2 encabezado cliente, D3 cobertura en `reminders.ts`, D3 guardia de rol en `agenda/+page.server.ts`).
+- **Pruebas existentes modificadas (sección 5, con versión vieja y nueva):**
+  1. `apps/web/src/routes/correo/baja/[token]/unsubscribe.server.test.ts`:
+     - *Versión vieja:* esperaba la llamada `['get_email_unsubscribe', { p_token: TOKEN }]`, retorno `{ available: true, businessName, unsubscribed }` sin `contact`, y para enlace vencido esperaba `data: null` -> `{ available: false, unavailableReason: 'expired' }` sin revelar consultorio.
+     - *Versión nueva:* verifica el nuevo contrato D2 (`['get_email_unsubscribe_state', { p_token: TOKEN }]`), que expone `contact` público sólo en `active`/`expired` (con `public_contact_enabled`/`whatsapp_contact_enabled`) y mantiene opacidad total en `invalid` (`{ available: false, unavailableReason: 'invalid' }`), más el mensaje de error POST sin «respondé».
+  2. `apps/web/src/lib/server/scheduling/public/reminders.test.ts`:
+     - *Versión vieja:* `makeSupabase(queues)` simulaba sólo `.from(...)` sin método `.rpc(...)`.
+     - *Versión nueva:* `makeSupabase(queues, rpcQueues = {})` agrega `.rpc(fn, args)` (por defecto devuelve `{ data: [], error: null }` cuando no se inyecta cobertura de correo) para permitir ejecutar todas las pruebas existentes intactas y sumar los casos nuevos de D3 (mañana con correo cubierto, error *fail-closed*, coincidencia con `countTomorrowUncovered`). Ninguna aserción previa fue debilitada.
+  3. `apps/web/e2e/email-public-routes.spec.ts`:
+     - *Versión vieja:* un único `test('email routes: ...')` de compatibilidad.
+     - *Versión nueva:* conserva íntegro el `test('email routes: ...')` original (sin `@candidate-behavior`, preservando la cobertura de reversión) y añade un segundo `test('@candidate-behavior D2: ...')` para enlace vencido (6 anchos `320..1280px`, claro/oscuro, contraste, layout, teclado) e inválido.
+
+#### D. Búsqueda documental obligatoria y actualización según sección 6.4
+- **Evidencia:** `.verification/entrega-natalia-implementacion/lote-0/evidencia/busqueda-documental-y-d2.log`.
+- **Términos buscados en todo el repositorio (`apps/web/src`, `apps/natalia/src`, `packages/shared/src`, `docs/`, `AGENTS.md`):**
+  - Respuestas a correos (`respondé`, `responder`, `contestá`, `contestar` junto a `correo`/`mensaje`/`email`): **0** textos de la app le piden al paciente responder un correo (la única coincidencia `respondé este mensaje` en `apps/web/src/lib/scheduling/deposits.ts:263` corresponde a un borrador de WhatsApp).
+  - Envíos de correo, plazos de seña, cancelación automática, autogestión y horizonte (`72 y 24`, `recordatorios 72`, `comprobantes y recordatorios`, `address_instructions`, `video_instructions`, `get_email_unsubscribe`, `sin recordatorio`, `aviso automático`).
+- **Archivos revisados y actualizados en el mismo cambio:**
+  - Creado `docs/architecture/correos-al-paciente.md` (catálogo único fuente de verdad de correos al paciente: los 6 tipos vigentes, bloques por modalidad D1, cortes/bajas D2, cobertura D3 y pruebas).
+  - Actualizados `docs/README.md`, `docs/plans/etapa-e-correo-autogestion.md` (aclaración fechada en fila «Mensajes»), `AGENTS.md`, `docs/architecture/permisos-y-capacidades.md` (`get_email_unsubscribe_state` y `list_appointment_email_reminder_coverage`), `docs/architecture/control-de-consumo.md`, `docs/plans/pendientes-vigentes.md` y `docs/ESTADO-VIGENTE.md`.
+  - Revisadas `apps/web/src/routes/odonto/configuracion/correo/+page.svelte` y páginas de privacidad/términos: sin contradicciones con Lote 0 (no se cambian aún cantidades ni tipos nuevos de correo, que entran en Lote 2B).
+
+#### E. Verificación local y en GitHub CI (secuencial, de a una corrida)
+- **Local (`pnpm verify:fast`, `.verification/entrega-natalia-implementacion/lote-0/evidencia/verify-fast-local.log`):** OK (`0` errores y `0` advertencias en `svelte-check`, `astro check`, `tsc` shared/e2e/scheduler; `197/197` node-guards, `11/11` scheduler, `2.275/2.275` servidor en 250 archivos, `379/379` cliente en 51 archivos, `0` omitidos).
+- **GitHub CI (`Juan4787/cita-suite-verificacion`, rama `verify/entrega-natalia-lote-0`):**
+  - *Incidentes resueltos durante el ciclo CI (todos en fixtures de pruebas nuevas, cero cambios en la app):*
+    - `46065867458` (`level=sql`, `20bf0841`): falló por `entry_point='embed'` en lugar de `'embedded'` en el fixture de `entrega_natalia_lote0.sql`. Corregido.
+    - `46066571415` (`level=sql`, `b4c79215`): aprobó 25/26 de `entrega_natalia_lote0.sql`; falló en el armado del caso 26 por 7 turnos del mismo profesional en el mismo horario (`appointments_no_overlapping_active`). Corregido asignando profesionales sintéticos propios por caso.
+    - `46067964930` (`level=full`, `ed74eb1b`): aprobó `verify:fast`, LibreOffice, Natalia, 171 migraciones, 124 SQL, tipos exactos y 48/48 E2E (incluyendo D2), y falló en `reminder-email-coverage.spec.ts:37` por columna ambigua `id` (`SQLSTATE 42702`). Corregido con `v.id`, `v.patient_id`, `v.starts`.
+    - `46070698833` (`level=full`, `cc0d7bdd`): aprobó todas las aserciones funcionales, contraste y layout de `reminder-email-coverage.spec.ts` y falló sólo al alinear la captura por selector `h1` duplicado (cabecera móvil + `main`). Corregido con `page.getByRole('main').getByRole('heading', ...)`.
+  - **Corridas finales aprobadas sobre la instantánea exacta `3bad70e896e382fc3ca98fe3d76de9f328555d4c` y el paquete `46075753631` (`bundleSha256=7061f2abbfcf6ea11f8ba9656c4428db59eadec7730bccd5d7c2e58a73f7e271`):**
+    - `level=sql` `46067263127` (3m55s, mismo SQL y tipos): **OK** — 171 migraciones, 124 suites SQL (`entrega_natalia_lote0.sql` 26/26 con paridad 10/10 planificador-lista), concurrencia y `database.types.ts` (206.060 B, coincidencia byte a byte). Evidencia: `.verification/entrega-natalia-implementacion/lote-0/ci/sql-46067263127/`.
+    - `level=full` `46073307195` (20m25s): **OK** — `verify:fast`, LibreOffice Calc, Natalia baseline, 171 migraciones, 124 suites SQL + concurrencia, `supabase:types --check`, **`85/85`** Chromium dev (`0` omitidas, `0` inestables), demo y reserva nativa de Natalia. Evidencia: `.verification/entrega-natalia-implementacion/lote-0/ci/full-46073307195/` (SHA-256 `2088a4f1…`, 794 archivos).
+    - `operation=artifact` `46075753631` (1m14s): **OK** — `cloudflare-staging-3bad70e896e382fc3ca98fe3d76de9f328555d4c`.
+    - **Chromium completo sobre paquete** `46075948345` (12m17s, `browser_grep=.`): **OK — `85/85` aprobadas, `0` omitidas, `0` inestables** (40 archivos, `workerd`). Evidencia: `.verification/entrega-natalia-implementacion/lote-0/ci/chromium-46075948345/` (SHA-256 `0e3057c1…`, 752 archivos).
+    - **Firefox completo sobre paquete** `46077621062` (20m25s, `browser_grep=.`): **OK — `85/85` aprobadas, `0` omitidas, `0` inestables** (40 archivos, `workerd`). Evidencia: `.verification/entrega-natalia-implementacion/lote-0/ci/firefox-46077621062/` (SHA-256 `1d8ef7ac…`, 751 archivos).
+    - **WebKit completo sobre paquete** `46079782260` (17m01s, `browser_grep=.`): **OK — `83/85` aprobadas, `2` omitidas declaradas de WebKit en Linux (`DECLARED_SKIPS`), `0` inestables** (40 archivos, `workerd`). Evidencia: `.verification/entrega-natalia-implementacion/lote-0/ci/webkit-46079782260/` (SHA-256 `12b58859…`, 772 archivos).
+- **Inspección visual de capturas:** revisadas 12 capturas reales generadas en CI (`baja-vencida-{light,dark}-{320,1280}.jpg` y `d3-recordatorios-{light,dark}-{320,1280}.jpg` en Chromium, más `320px` en Firefox y WebKit): sin desbordes, sin texto cortado, contraste WCAG 2.2 verificado en claro y oscuro y navegación por teclado verificada.
+- **Vuelta atrás válida:** la migración #171 es aditiva y retrocompatible con el Worker anterior `3cd96265-1ed2-4769-aa65-e12bd9bfe110` (`b6c3a8ae`), ya que conserva `public.get_email_unsubscribe(text)` y todas las firmas existentes.
+- **Estado:** pendiente de orden expresa de Juan («publicalo») para publicar, crear el consultorio de prueba «Dra. Natalia Frutos — PRUEBA» y completar la comprobación viva en producción (incluidos los dos correos reales presencial/virtual en `citasuite@gmail.com` y la verificación de foto/turnero de Natalia).
