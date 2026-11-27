@@ -25,6 +25,7 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 |---|---|
 | Estado | **Esperando la orden de Juan para empezar.** No hay nada implementado |
 | Orden de Juan para empezar | Pendiente. El 27 de noviembre pidió, literal: «No implementes, actualiza el plan de implementacion detallado, con criterios estrictos de aprobacion» |
+| Ejecutor | Gemini (Juan, 27 de noviembre). No tiene el conector de Gmail de las sesiones de Claude: la revisión de los correos en `citasuite@gmail.com` la hace Juan, o Gemini por la vía que tenga, y queda anotada con su evidencia |
 | Lote en curso | Ninguno |
 | Siguiente paso exacto | Con la orden de Juan: la sección 7.1 y después el lote 0 |
 | Candidata y corridas de GitHub | Ninguna |
