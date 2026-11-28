@@ -26,10 +26,10 @@
    - el paso «¿Con quién?» ofrece «Equipo de profesionales» aunque haya una sola profesional. **Resuelto:** Juan respondió en el formulario que no molesta, así que queda como está.
 4. **Prueba final antes de la entrega (paso 2):** **ejecutada en su parte comprobable hoy el 21 de noviembre (23:29–23:47 AR)** ([registro completo](entrega-natalia-paso-2.md)). Comprobados en vivo sobre Natalia los 5 correos reales (`booking_receipt` presencial y virtual, `reschedule_receipt`, `cancellation_receipt` presencial y virtual) entregados por el cron y confirmados `delivered` por webhook de Zoho, planificación `72h`/`24h` verificada en `ROLLBACK`, 7 capturas revisadas visualmente, limpieza transaccional con `0` diferencias en 78 tablas y turnero `24/24`. Queda sólo la revisión visual de Juan en `citasuite@gmail.com` (`AF1-P05`), una ventana diurna si desea además disparo real por cron de `reminder_24h`/`reminder_72h` desde Natalia, y repetir una verificación rápida si Natalia carga datos nuevos en el paso 0.8.
 5. **Respuestas de Natalia del 24 de noviembre (paso 0.8):** respondió el formulario en una reunión con Juan. El texto literal, la transcripción y el análisis están en `docs/clientes/natalia-frutos/`, que es privado.
-   - **Lo que falta construir:** está en el [plan de implementación](entrega-natalia-implementacion.md), con las decisiones de Juan del 26 y el 27 de noviembre. **Espera la orden de Juan para empezar.** Comprende:
-     - los lotes 0 a 3;
+   - **Lo que falta construir:** está en el [plan de implementación](entrega-natalia-implementacion.md), con las decisiones de Juan del 26 y el 27 de noviembre. **Lote 0 aprobado y publicado el 27 de noviembre; los lotes 1 a 3 esperan la orden de Juan para empezar.** Comprende:
+     - ~~lote 0 (D1, D2, D3)~~ **hecho y publicado el 27 de noviembre**; quedan los lotes 1, 2A, 2B y 3;
      - los cambios en la web de Natalia;
-     - un consultorio de prueba aparte para los conocidos;
+     - ~~un consultorio de prueba aparte para los conocidos~~ **creado en producción el 27 de noviembre** («Dra. Natalia Frutos — PRUEBA», `natalia-frutos-prueba`, remitente `turnos@prueba-correo.cita-suite.com.ar`); al finalizar los lotes se iguala a la configuración de Natalia;
      - la configuración de su consultorio;
      - la importación de su planilla.
    - **Decisiones de Juan del 27 de noviembre:**
@@ -47,10 +47,10 @@
      - una reserva hecha con menos de una semana vence si no se paga en 48 horas.
    - **Importación de sus pacientes y turnos:** va al final. Juan la carga el viernes a la noche anterior al lunes de arranque.
    - **Falta de Natalia:** los datos de transferencia, el correo de la secretaria, el enlace de reseñas y el texto de las condiciones de cancelación.
-6. **Defectos hallados el 26 de noviembre, a corregir antes de entregar,** en el lote 0 del [plan de implementación](entrega-natalia-implementacion.md#lote-0-defectos) *(verificados el 27 de noviembre en local y en GitHub CI sobre la instantánea `3bad70e8` / paquete `46075753631` — `level=sql`, `level=full`, Chromium `85/85`, Firefox `85/85` y WebKit `83/85 + 2 declaradas` — con migración 171 y catálogo [correos-al-paciente.md](../architecture/correos-al-paciente.md); pendientes de orden expresa de Juan para publicar y comprobar en producción)*:
-   - **D1:** los correos de un turno virtual muestran las indicaciones para llegar al consultorio (`appointment-email-content.ts` y `private.appointment_management_snapshot`);
-   - **D2:** la página de baja vencida pide responder un correo que nadie lee (`correo/baja/[token]/+page.svelte`, `+page.server.ts` y `get_email_unsubscribe_state`);
-   - **D3:** la lista «Recordatorios» no cuenta el recordatorio por correo, y marca como «sin recordatorio» a pacientes que sí lo reciben (`reminders.ts`, `list_appointment_email_reminder_coverage` y regla única compartida con `plan_appointment_email_work`).
+6. ~~**Defectos hallados el 26 de noviembre, a corregir antes de entregar (lote 0):**~~ **Hecho, publicado y comprobado en producción el 27 de noviembre de 2026** (instantánea `3bad70e8`, Worker `app` `7a4648b2-11ff-405f-8d5f-df4406e7d6ab`, `cita-suite-scheduler` `843f7426-ef36-4d28-88b2-196de8acd5a6`, migración #171 `20261127010000_entrega_natalia_lote0.sql` y catálogo [correos-al-paciente.md](../architecture/correos-al-paciente.md)). Verificado en local, CI sobre el artefacto `46075753631` (`level=sql`, `level=full`, Chromium `85/85`, Firefox `85/85`, WebKit `83/85 + 2 declaradas`) y en vivo en producción sobre **«Dra. Natalia Frutos — PRUEBA»** (`c121c69c-f90b-4248-89a9-cd6e5bed6163`) con 2 correos reales (presencial y virtual) entregados en la bandeja principal de `citasuite@gmail.com` (`SPF/DKIM/DMARC pass`, enlaces 200) y el consultorio real de Natalia intacto (`75bb96cd…`, turnero `24/24`). Detalle en el [plan de implementación](entrega-natalia-implementacion.md#lote-0-defectos):
+   - ~~**D1:**~~ corregido y comprobado con correos reales presencial y virtual (`appointment-email-content.ts` y `private.appointment_management_snapshot`);
+   - ~~**D2:**~~ corregido y comprobado en vivo en `/correo/baja/[token]` vencido e inválido (`correo/baja/[token]/+page.svelte`, `+page.server.ts` y `get_email_unsubscribe_state`);
+   - ~~**D3:**~~ corregido y comprobado en vivo en `/odonto/recordatorios` y `/odonto/agenda` (`reminders.ts`, `list_appointment_email_reminder_coverage` y regla única compartida con `plan_appointment_email_work`).
 
 ## 2. Datos y decisiones de Natalia (relevados y actualizados el 19 de noviembre)
 

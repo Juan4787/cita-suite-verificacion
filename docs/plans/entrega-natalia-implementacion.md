@@ -23,14 +23,14 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | **Lote 0 verificado en local y en GitHub CI (sin publicar en producción).** Listo para orden expresa de Juan («publicalo») |
-| Orden de Juan para empezar | 27 de noviembre de 2026, 16:40 AR (19:40 UTC): «Ejecutá el lote 0 según docs/plans/entrega-natalia-implementacion.md. Antes de empezar, seguí la sección 7.1: corré node scripts/check-repo-sync.mjs y leé el plan completo, que manda sobre cualquier otra cosa. Trabajá sólo en el lote 0.» (La publicación requiere orden expresa aparte según sección 1.4) |
-| Ejecutor | Gemini (Juan, 27 de noviembre). Conector de Gmail activo para `citasuite@gmail.com`, verificado por lectura el 27 de noviembre a las 16:38 AR |
-| Lote en curso | Lote 0 (D1, D2, D3) — verificación pre-publicación completada; esperando orden expresa de Juan para publicar, crear el consultorio de prueba y comprobar D1/D2/D3 en producción |
-| Siguiente paso exacto | Recibir orden expresa de Juan («publicalo»); ejecutar publicación segura con migración #171 (ensayo, respaldo, pausa de cron, migración, despliegue del Worker `app` desde artefacto `46075753631`, `verify-production-release.mjs` y restauración de cron); crear consultorio de prueba «Dra. Natalia Frutos — PRUEBA» (`natalia-frutos-prueba`, remitente `turnos@prueba-correo.cita-suite.com.ar`); comprobar D1 (correos reales presencial y virtual en `citasuite@gmail.com`), D2 y D3 en vivo; comprobar foto y turnero intactos de Natalia |
-| Candidata y corridas de GitHub | Instantánea `3bad70e896e382fc3ca98fe3d76de9f328555d4c` (rama `verify/entrega-natalia-lote-0`): `level=sql` `46067263127` (**OK**, 3m55s, 171 migraciones, 124 suites SQL, `entrega_natalia_lote0.sql` 26/26 y tipos exactos byte a byte sobre el mismo SQL); `level=full` `46073307195` (**OK**, 20m25s, 85/85 Chromium dev + LibreOffice + Natalia + demo + 171 migraciones + 124 SQL + tipos exactos); `operation=artifact` `46075753631` (**OK**, 1m14s, `bundleSha256=7061f2abbfcf6ea11f8ba9656c4428db59eadec7730bccd5d7c2e58a73f7e271`); **Chromium completo** sobre paquete `46075948345` (**OK**, 12m17s, **`85/85`**, 0 omitidas, 0 inestables); **Firefox completo** sobre paquete `46077621062` (**OK**, 20m25s, **`85/85`**, 0 omitidas, 0 inestables); **WebKit completo** sobre paquete `46079782260` (**OK**, 17m01s, **`83/85`**, 2 omitidas declaradas de WebKit en Linux, 0 inestables) |
-| Archivos tocados sin commit | Ninguno tras el commit de cierre pre-publicación en `main` (sincronizado con `origin/main` y `check-repo-sync.mjs` OK) |
-| Última actualización | 27 de noviembre de 2026, 20:19 hora argentina (23:19 UTC) |
+| Estado | **Lote 0 aprobado, publicado y comprobado en producción** (27 de noviembre de 2026). A la espera de orden expresa de Juan para iniciar el Lote 1 |
+| Orden de Juan para empezar | 27 de noviembre de 2026, 16:40 AR (19:40 UTC): ejecutar sólo el Lote 0. Orden expresa de publicación: 27 de noviembre de 2026, 20:24 AR (23:24 UTC): «publicalo y continua» |
+| Ejecutor | Gemini (Juan, 27 de noviembre). Conector de Gmail activo para `citasuite@gmail.com`, verificado por lectura el 27 de noviembre |
+| Lote en curso | Ninguno — **Lote 0 (D1, D2, D3) cerrado** en producción (`3bad70e8`, Worker `app` `7a4648b2-11ff-405f-8d5f-df4406e7d6ab`, `cita-suite-scheduler` `843f7426-ef36-4d28-88b2-196de8acd5a6`, 171 migraciones) |
+| Siguiente paso exacto | Esperar orden expresa de Juan para iniciar el **Lote 1 (P6, P7, P9, P10)** |
+| Candidata y corridas de GitHub | Instantánea publicada `3bad70e896e382fc3ca98fe3d76de9f328555d4c` (integrada en `main`, paquete `46075753631`, `bundleSha256=7061f2abbfcf6ea11f8ba9656c4428db59eadec7730bccd5d7c2e58a73f7e271`): `level=sql` `46067263127` (**OK**, 3m55s, 171 migraciones, 124 suites SQL, `entrega_natalia_lote0.sql` 26/26 y tipos exactos byte a byte); `level=full` `46073307195` (**OK**, 20m25s, 85/85 Chromium dev + LibreOffice + Natalia + demo + 171 migraciones + 124 SQL + tipos exactos); `operation=artifact` `46075753631` (**OK**, 1m14s); **Chromium completo** `46075948345` (**OK**, 12m17s, **`85/85`**, 0 omitidas, 0 inestables); **Firefox completo** `46077621062` (**OK**, 20m25s, **`85/85`**, 0 omitidas, 0 inestables); **WebKit completo** `46079782260` (**OK**, 17m01s, **`83/85`**, 2 omitidas declaradas de WebKit en Linux, 0 inestables) |
+| Archivos tocados sin commit | Ninguno tras el commit de cierre del Lote 0 en `main` (sincronizado con `origin/main` y `check-repo-sync.mjs` OK) |
+| Última actualización | 27 de noviembre de 2026, 21:05 hora argentina (28 de noviembre, 00:05 UTC) |
 
 ### Escrituras vivas en producción
 
@@ -38,7 +38,10 @@ Todo lo que se crea en producción y todavía no se limpió, con estas columnas:
 - Se anota **antes** de crearlo, y los identificadores apenas existen.
 - Al limpiarlo pasa a «Limpiada», con su evidencia.
 
-Hoy no hay ninguna.
+| Qué | Dónde | Identificadores | Estado | Evidencia |
+|---|---|---|---|---|
+| Consultorio de prueba «Dra. Natalia Frutos — PRUEBA» (remitente `turnos@prueba-correo.cita-suite.com.ar`, WhatsApp `NUMERO_DE_SOPORTE`, cuenta dueña sintética `citasuite+prueba-natalia-duena@gmail.com`) | Producción (Supabase + `app.cita-suite.com.ar`) | Consultorio `c121c69c-f90b-4248-89a9-cd6e5bed6163` (`slug: natalia-frutos-prueba`), dueña sintética `5582dd85-0faa-43e0-bc8d-a62362dacee9`, integración `0665b8b2-ceb5-4c2b-9bf2-6d50580b10f7`, remitente `turnos@prueba-correo.cita-suite.com.ar` (`1c7a829ff1127`) | **Activo** (limpio de turnos/pacientes de prueba del Lote 0; se conserva para Lotes 1–3 y prueba con conocidos; se archiva al arranque) | `.verification/entrega-natalia-implementacion/lote-0/evidencia/consultorio-prueba.json` y `cleanup-lote0-data.json` |
+| Turnos, pacientes, entregas y tokens sintéticos del Lote 0 dentro de «Dra. Natalia Frutos — PRUEBA» (D1 presencial/virtual, D2 baja vencida, D3 con/sin correo) | Producción (dentro de `natalia-frutos-prueba` únicamente) | Turnos D1 `76b232ae-900c-46ba-acdd-ef57d3d88f9c` (presencial) y `a81089b3-7a20-410e-b8bd-24b734a92d9c` (virtual); turnos D3 `85c00947-d611-45cd-bbf8-3e4a2d4eaa45` y `97fe66f3-71a0-454c-9769-bd04d54bde13`; 4 pacientes sintéticos y 1 token vencido | **Limpiada** (`2026-11-28T00:01:20Z`: `appointments: 0`, `patients: 0`, `deliveries: 0`, `tokens: 0`, `senderReady: true`) | `.verification/entrega-natalia-implementacion/lote-0/evidencia/cleanup-lote0-data.json` |
 
 ### Conexiones y requisitos previos (comprobado el 27 de noviembre)
 
@@ -80,16 +83,11 @@ Hoy no hay ninguna.
   - **dominio:** se publica en `workers.dev`, que no es un dominio oficial, así que no sirve para la prueba con los conocidos.
 
 **Falta:**
-- **Un consultorio de prueba que mande correos reales y cuya configuración se pueda cambiar:** hoy no existe. Ramírez manda correos, pero su configuración no se toca.
-  - Lo necesitan las comprobaciones con correos reales de cada lote y la prueba con los conocidos. Se crea al empezar el lote 0.
-  - **Confirmado por Juan el 27 de noviembre:**
-    - en producción, no en staging;
-    - con el nombre «Dra. Natalia Frutos — PRUEBA» y la dirección de reserva `natalia-frutos-prueba`;
-    - con el remitente `turnos@prueba-correo.cita-suite.com.ar`, que sirve también para futuros consultorios de prueba;
-    - WhatsApp: el número de soporte mientras se verifican los lotes, y el de Natalia durante la prueba con los conocidos;
-    - Natalia y su secretaria entran con sus mismas cuentas, porque una cuenta puede estar en más de un consultorio y la app recuerda cuál está activo. Se las invita al empezar la prueba con los conocidos.
-  - **El remitente ya existe.** `prueba-correo.cita-suite.com.ar` está verificado en Zoho, tiene sus registros DNS y ningún consultorio de producción lo usa; en producción sólo tienen remitente Natalia y Ramírez. Juan lo eligió el 27 de noviembre, en lugar de crear `prueba`.
-  - Al crear el consultorio, el remitente sólo se registra en la base, con la función del operador, como en el paso 0. No hace falta tocar los paneles de Zoho ni de Cloudflare.
+- ~~**Un consultorio de prueba que mande correos reales y cuya configuración se pueda cambiar:**~~ **Creado y comprobado en producción el 27 de noviembre de 2026** al cerrar el lote 0:
+  - nombre **«Dra. Natalia Frutos — PRUEBA»** (`c121c69c-f90b-4248-89a9-cd6e5bed6163`) y dirección de reserva `natalia-frutos-prueba`;
+  - remitente `turnos@prueba-correo.cita-suite.com.ar` (`1c7a829ff1127`, sin dirección de respuesta), comprobado con 2 correos reales entregados en la bandeja principal de `citasuite@gmail.com`;
+  - WhatsApp configurado con el número de soporte durante la verificación de los lotes (al iniciar la prueba con los conocidos se cambia al de Natalia y se invita a Natalia y a su secretaria con sus cuentas reales).
+  - Limpio de los registros sintéticos del lote 0 (`0` turnos, `0` pacientes, `0` entregas, `0` tokens) y listo para los lotes 1–3.
 - **Confirmar la leyenda de colores:** se dedujo del archivo el 27 de noviembre, y está en `docs/clientes/natalia-frutos/planilla/leyenda-deducida-20261127.md`.
   - En los meses que se importan sólo aparecen el rojo (días u horarios sin turnos), el verde (lo ya hecho) y el amarillo (notas), más 9 celdas sueltas.
   - Natalia o su secretaria la confirman al revisar el informe del ensayo. No hace falta un formulario aparte.
@@ -892,4 +890,43 @@ Un lote se aprueba sólo si se cumplen todas estas condiciones:
     - **WebKit completo sobre paquete** `46079782260` (17m01s, `browser_grep=.`): **OK — `83/85` aprobadas, `2` omitidas declaradas de WebKit en Linux (`DECLARED_SKIPS`), `0` inestables** (40 archivos, `workerd`). Evidencia: `.verification/entrega-natalia-implementacion/lote-0/ci/webkit-46079782260/` (SHA-256 `12b58859…`, 772 archivos).
 - **Inspección visual de capturas:** revisadas 12 capturas reales generadas en CI (`baja-vencida-{light,dark}-{320,1280}.jpg` y `d3-recordatorios-{light,dark}-{320,1280}.jpg` en Chromium, más `320px` en Firefox y WebKit): sin desbordes, sin texto cortado, contraste WCAG 2.2 verificado en claro y oscuro y navegación por teclado verificada.
 - **Vuelta atrás válida:** la migración #171 es aditiva y retrocompatible con el Worker anterior `3cd96265-1ed2-4769-aa65-e12bd9bfe110` (`b6c3a8ae`), ya que conserva `public.get_email_unsubscribe(text)` y todas las firmas existentes.
-- **Estado:** pendiente de orden expresa de Juan («publicalo») para publicar, crear el consultorio de prueba «Dra. Natalia Frutos — PRUEBA» y completar la comprobación viva en producción (incluidos los dos correos reales presencial/virtual en `citasuite@gmail.com` y la verificación de foto/turnero de Natalia).
+- **Estado al cierre de esa etapa:** completado en local y CI; publicado a continuación tras la orden expresa de Juan de las 20:24 AR.
+
+### 2026-11-27 20:24–21:05 hora argentina (23:24–00:05 UTC) — Lote 0 (D1, D2, D3): publicación en producción, verificación en vivo y cierre
+
+#### A. Secuencia segura de publicación con migración #171
+- **Orden expresa de Juan:** 20:24 hora argentina («publicalo y continua»).
+- **Artefacto exacto:** descargado `cloudflare-staging-3bad70e896e382fc3ca98fe3d76de9f328555d4c` de la corrida `46075753631` en `.verification/entrega-natalia-implementacion/lote-0/artifact-46075753631` (`bundleSha256=7061f2abbfcf6ea11f8ba9656c4428db59eadec7730bccd5d7c2e58a73f7e271`).
+- **Ensayo de migración (`node scripts/rehearse-production-migrations.mjs`):** `applied: 170`, `pending: 1`, `failures: 0` (conexión directa por puerto 5432 operativa).
+- **Respaldo previo de producción (`node scripts/backup-production.mjs`):** `/home/usuario/.local/share/cita-suite/backups/production-2026-11-27T23-25-57-489Z` (`129` tablas, `4.948` filas, `170` migraciones, `26` objetos de Storage, `objectFailures: 0`, `dumpMs: 91834`).
+- **Pausa del programador (`scheduler-without-crons`):** versión Cloudflare `60da0618-6d93-414c-893b-71cd90d98533`.
+- **Migración #171 (`node scripts/apply-production-migrations.mjs`):** `20261127010000_entrega_natalia_lote0.sql` (`sha256: 6a522572ca6bc2b05eb03ad1550728df749423c0a9dc6a1c349bc8f6d5fa1268`), `before: 170` → `after: 171`, `durationMs: 1478` (`23:28:29–23:28:31 UTC`).
+- **Despliegue de Worker `app` desde artefacto `46075753631`:** versión Cloudflare **`7a4648b2-11ff-405f-8d5f-df4406e7d6ab`**, sirviendo exactamente `3bad70e896e382fc3ca98fe3d76de9f328555d4c`. Vuelta atrás válida: `3cd96265-1ed2-4769-aa65-e12bd9bfe110` (`b6c3a8ae`, paso 1).
+- **Verificación posterior al despliegue (`node scripts/verify-production-release.mjs`):** OK (`revision: 3bad70e896e382fc3ca98fe3d76de9f328555d4c`, `clientFiles: 152` idénticos, CSP con Supabase productivo exacto, redirecciones HTTPS `301`/`308`, `anonymousRelations: 78`, `exposed: []`).
+- **Restauración del programador (`deploy-production-workers.mjs scheduler`):** versión Cloudflare **`843f7426-ef36-4d28-88b2-196de8acd5a6`** con los 5 cron (`*/5`, `1-59/5`, `2-59/5`, `3-59/5`, `17 */3`) y verificación previa `legacyEntrypointsDisabled: true` (`401`/`410`).
+
+#### B. Creación del consultorio de prueba en producción
+- Creado y registrado previamente en «Escrituras vivas en producción»: **«Dra. Natalia Frutos — PRUEBA»** (`businessId: c121c69c-f90b-4248-89a9-cd6e5bed6163`, `slug: natalia-frutos-prueba`, dueña sintética `5582dd85-0faa-43e0-bc8d-a62362dacee9` / `citasuite+prueba-natalia-duena@gmail.com` con credenciales guardadas sólo en `.verification/.../consultorio-prueba-credenciales.json` modo `600`, integración por defecto `0665b8b2-ceb5-4c2b-9bf2-6d50580b10f7` con modalidades presencial y virtual, WhatsApp configurado desde `NUMERO_DE_SOPORTE`, remitente `turnos@prueba-correo.cita-suite.com.ar` clave `1c7a829ff1127` en agente `agent_1` sin dirección de respuesta).
+- Evidencia: `.verification/entrega-natalia-implementacion/lote-0/evidencia/consultorio-prueba.json`. Se conserva activo para Lotes 1–3 y prueba con conocidos (se archiva al arranque).
+
+#### C. Comprobación en vivo en producción (D1, D2, D3), incidente transitorio de Zoho, integridad de Natalia y limpieza
+1. **D1 — Correos reales presencial y virtual en `citasuite@gmail.com`:**
+   - Se reservaron en vivo por `https://app.cita-suite.com.ar/reservar/natalia-frutos-prueba` un turno presencial (`76b232ae-900c-46ba-acdd-ef57d3d88f9c`) y un turno virtual (`a81089b3-7a20-410e-b8bd-24b734a92d9c`) hacia `citasuite@gmail.com`.
+   - *Observación transitoria de Zoho (`23:48:41 UTC`):* en el primer intento del cron, el servidor de Zoho ZeptoMail respondió HTTP `500` (`GE_101`, `Internal server error occurred`) para ambos envíos. La app lo manejó exactamente según su diseño defensivo: clasificó ambos envíos como `uncertain` sin reenviar a ciegas ni duplicar correos, y la consulta a Zoho confirmó `0` registros enviados. Al habilitar el reintento controlado (`retry`), ambos correos salieron en 1 segundo con el mismo nombre con raya em («Dra. Natalia Frutos — PRUEBA») y el webhook de Zoho confirmó `delivered`.
+   - **Correo presencial** (entrega `5b72b965-f429-43cc-b46b-c5f770454d48`, Gmail ID **`1a21f6df029a7539`**, entregado `23:53:42 UTC` / `20:53 AR`): llegó a `INBOX` (`CATEGORY_UPDATES`, `inSpam: false`), `SPF=pass`, `DKIM=pass`, `DMARC=pass`, sin `Reply-To`, con `List-Unsubscribe` y `List-Unsubscribe-Post`; muestra dirección, indicaciones para llegar («Portón verde de prueba, timbre 9Z») y enlace al mapa; cero texto de consulta online y cero «respondé»; sus 3 enlaces vivos (`Ver mi turno`, `calendario.ics`, `Dejar de recibir estos correos`) devolvieron HTTP `200`.
+   - **Correo virtual** (entrega `af3ce9db-263e-4fcc-8b93-a8e1c8d0bcd0`, Gmail ID **`1a21f727cea7764d`**, entregado `23:58:42 UTC` / `20:58 AR`): llegó a `INBOX` (`CATEGORY_UPDATES`, `inSpam: false`), `SPF=pass`, `DKIM=pass`, `DMARC=pass`, sin `Reply-To`, con `List-Unsubscribe` y `List-Unsubscribe-Post`; muestra `Modalidad: virtual` y las indicaciones online de Google Meet; **cero** dirección física (ni en el pie), **cero** indicaciones para llegar, **cero** enlace al mapa y **cero** «respondé»; sus 3 enlaces vivos devolvieron HTTP `200`.
+   - Evidencia e inspección visual: `.verification/entrega-natalia-implementacion/lote-0/evidencia/d1-gmail-verificacion.json` y capturas HTML reales inspeccionadas `d1-email-presencial-real.png` y `d1-email-virtual-real.png`.
+2. **D2 — Baja vencida e inválida en vivo (`https://app.cita-suite.com.ar/correo/baja/[token]`):**
+   - Enlace vencido en `320px` y `1280px`: encabezado «Este enlace venció», nombre del consultorio, botón «Pedir la baja por WhatsApp» y teléfono clicable `tel:`, sin desbordes ni «respondé».
+   - Enlace inválido en `390px`: encabezado «Este enlace no está disponible», texto general sin revelar el consultorio, `0` enlaces y sin «respondé».
+   - Evidencia y capturas inspeccionadas: `live-lote0.json`, `d2-prod-vencido-320.png`, `d2-prod-vencido-1280.png`, `d2-prod-invalido-390.png`.
+3. **D3 — Lista «Recordatorios» y aviso en «Agenda» en vivo:**
+   - En `https://app.cita-suite.com.ar/odonto/recordatorios?dia=manana`: el turno sin correo (`PRUEBA Lote 0 D3 Sin Correo`) aparece en «Sin recordatorio confirmado», mientras el turno cubierto por correo (`PRUEBA Lote 0 D3 Con Correo`) no aparece allí y figura dentro de «Ya tienen aviso automático (1)» al desplegarlo.
+   - En `https://app.cita-suite.com.ar/odonto/agenda`: se muestra el aviso exacto **«1 turno de mañana sin recordatorio automático. Ver turnos para recordar»**.
+   - Evidencia y capturas inspeccionadas: `live-lote0.json`, `d3-prod-recordatorios-360.png`, `d3-prod-recordatorios-1280.png`, `d3-prod-agenda-1280.png`.
+4. **Integridad del consultorio real de Natalia (`c488f625-cb9a-41ec-8526-b7ec03c4646b`, sólo lectura):**
+   - `foto-natalia-post-lote0.json`: `configSha256 = 75bb96cdbc08785c7c5a525d67df1f06da877208778c6febb67f1cff5df63552` (idéntica en las 78 tablas, `0` diferencias).
+   - `turnero-natalia-post-lote0.json`: **`24/24` controles OK**, `mismatches: []`.
+5. **Limpieza de los registros sintéticos del Lote 0 dentro de «Dra. Natalia Frutos — PRUEBA»:**
+   - `cleanup-lote0-data.json` (`2026-11-28T00:01:20Z`): `{"appointments":0,"patients":0,"deliveries":0,"tokens":0,"senderReady":true}`. El consultorio de prueba queda limpio y activo para los lotes siguientes.
+6. **Cierre en Git:** instantánea publicada `3bad70e8` integrada en `main` (`merge -s ours --no-ff`), documentación actualizada (`ESTADO-VIGENTE.md`, `publicacion-y-reversion.md`, `pendientes-vigentes.md`, `entrega-natalia-implementacion.md`), subida a `origin/main` y `node scripts/check-repo-sync.mjs` aprobado. **Lote 0 cerrado.**
