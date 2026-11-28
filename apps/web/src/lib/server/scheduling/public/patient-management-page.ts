@@ -12,7 +12,7 @@ import {
 	type PublicAppointmentView
 } from '$lib/server/scheduling/public/public-appointments';
 import { canRegisterCalendarAction, markCalendarOffered } from '$lib/server/integrations/public/calendar-tracking';
-import { buildTurnWhatsAppNotices } from '$lib/server/scheduling/public/practice-whatsapp';
+import { buildPracticeWhatsAppNotice, buildTurnWhatsAppNotices } from '$lib/server/scheduling/public/practice-whatsapp';
 import {
 	getGoogleCalendarPublicMessage,
 	loadGoogleCalendarUiState,
@@ -199,8 +199,28 @@ const load = async (event: RequestEvent) => {
 				logServerFailure('Error resolviendo dónde volver a reservar', rebookError);
 			}
 		}
+		const whatsAppNotices = appointment
+			? buildTurnWhatsAppNotices(appointment, { created })
+			: { depositWhatsApp: null, practiceWhatsApp: null };
+		// P5: dentro de la ventana cerrada, el botón de WhatsApp del bloque «Gestionar mi turno»
+		// siempre debe ofrecerse cuando el consultorio tiene WhatsApp activo, incluso si hay seña pendiente.
+		const managementWhatsApp = appointment
+			? (buildPracticeWhatsAppNotice(appointment, { created: false }) ?? whatsAppNotices.practiceWhatsApp)
+			: null;
+		const management = screen?.panel
+			? {
+					...screen.panel,
+					practiceWhatsApp: managementWhatsApp
+						? {
+								whatsappUrl: managementWhatsApp.whatsappUrl,
+								whatsappWebUrl: managementWhatsApp.whatsappWebUrl
+							}
+						: null,
+					device
+				}
+			: null;
 		return {
-   management: screen?.panel ?? null,
+   management,
 			appointment,
 			bookingInformationEnabled: bookingInformationEnabled() && screen?.view.canAddInformation === true,
    remindersEnabled,
@@ -211,7 +231,7 @@ const load = async (event: RequestEvent) => {
 			message: appointment ? (appointment.status === 'cancelled' ? 'Este turno ya fue cancelado.' : appointment.is_past ? 'Este turno ya no admite cambios online.' : appointment.status === 'confirmed' ? 'Tu turno está confirmado.' : appointment.status === 'reschedule_requested' ? 'Este turno tiene un pedido de reprogramación pendiente.' : 'Tu turno está reservado.') : 'El enlace no es válido o ya no está disponible.',
 			created,
 			informationSaved: appointment !== null && url.searchParams.get('informacion') === 'guardada',
-			...(appointment ? buildTurnWhatsAppNotices(appointment, { created }) : { depositWhatsApp: null, practiceWhatsApp: null }),
+			...whatsAppNotices,
 			rebookUrl,
 			suggestedAction: url.searchParams.get('accion') ?? '',
 			demo: false,
