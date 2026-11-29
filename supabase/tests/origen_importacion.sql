@@ -30,6 +30,8 @@ declare
   exc_block uuid := gen_random_uuid();
   batch_id uuid := gen_random_uuid();
   base_ts timestamptz := date_trunc('hour', clock_timestamp()) + interval '10 days';
+  v_cov_email boolean;
+  v_cov_no_email boolean;
   v_undo1 jsonb;
   v_undo2 jsonb;
 begin
@@ -211,10 +213,12 @@ begin
   perform set_config('request.jwt.claim.sub', u_owner::text, true);
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   set local role authenticated;
-  insert into imp_json values
-    ('cov_imp_email', to_jsonb(coalesce((select covered from public.list_appointment_email_reminder_coverage(b, array[a_imp_email], (base_ts + interval '2 hours') - interval '25 hours') limit 1), false))),
-    ('cov_imp_no_email', to_jsonb(coalesce((select covered from public.list_appointment_email_reminder_coverage(b, array[a_imp_no_email], (base_ts + interval '4 hours') - interval '25 hours') limit 1), false)));
+  v_cov_email := coalesce((select covered from public.list_appointment_email_reminder_coverage(b, array[a_imp_email], (base_ts + interval '2 hours') - interval '25 hours') limit 1), false);
+  v_cov_no_email := coalesce((select covered from public.list_appointment_email_reminder_coverage(b, array[a_imp_no_email], (base_ts + interval '4 hours') - interval '25 hours') limit 1), false);
   reset role;
+  insert into imp_json values
+    ('cov_imp_email', to_jsonb(v_cov_email)),
+    ('cov_imp_no_email', to_jsonb(v_cov_no_email));
 
   -- Probar acciones posteriores sobre turnos importados:
   -- a) reprogramar a_imp_email genera reschedule_receipt;
