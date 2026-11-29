@@ -15,20 +15,20 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | **Diseñado y ajustado el 29 de noviembre** (calendario y autonomía). No hay nada revisado ni cambiado |
-| Orden de Juan para ejecutar | **Pendiente la única orden de empezar.** Después no se esperan órdenes entre fases, pasos ni publicaciones (sección 1.5) |
-| Ejecutor | Por definir |
-| Fase en curso | Ninguna |
-| Siguiente paso exacto | Con la orden de empezar: la sección 7.1 y después la fase 0 |
-| Candidata y corridas de GitHub | Ninguna |
-| Archivos tocados sin commit | Ninguno |
-| Última actualización | 29 de noviembre de 2026 |
+| Estado | **En ejecución — Fase 0 aprobada y publicada; iniciando Fase A (auditoría UX)** |
+| Orden de Juan para ejecutar | **Recibida el 29 de noviembre de 2026, 17:19 AR:** «ejecuta el plan de auditoria de UX recien escrito, de forma autonoma hasta terminarlo». Rige la autonomía de la sección 1.5 |
+| Ejecutor | Antigravity (29 de noviembre de 2026) |
+| Fase en curso | **Fase A — Auditoría: se mira y se anota** |
+| Siguiente paso exacto | Construir tabla completa de cobertura de `apps/web/src/routes`, ejecutar mediciones automáticas (`layoutIssues`, axe, contraste, umbrales §5) + capturas a ojo + teléfonos reales + correos reales + guía/planilla de observación |
+| Candidata y corridas de GitHub | Fase 0 publicada (`418ead0e`): `sql` `46309156705`, `artifact` `46310955337`, `full` `46311102684` (`17/17`), Chromium `46313122807` (`89/89`), Firefox `46314444467` (`89/89`), WebKit `46318060013` (`87/89 + 2 declaradas`), Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41` |
+| Archivos tocados sin commit | Ninguno (tras commit y sincronización de cierre de Fase 0) |
+| Última actualización | 29 de noviembre de 2026, 20:07 AR |
 
 ### Escrituras vivas en producción
 
 Todo lo que se crea en producción y todavía no se limpió, con estas columnas: qué es, dónde está, sus identificadores, su estado y su evidencia. Se anota **antes** de crearlo.
 
-Hoy no hay ninguna.
+Hoy no hay ninguna. (Histórico limpiado: prueba en vivo Fase 0 del 29-nov sobre `c121c69c-f90b-4248-89a9-cd6e5bed6163`, turno `b2df2980-882d-43f3-95e4-b728b169fd6c`, paciente `a4f6f4cf-8877-450c-91f1-38a21535c328`, correo Gmail `1a229884e95412e8` → **Limpiada a `0`**, `deposit_policies.enabled = false`, `private.deposit_automation.enabled = false`, evidencia `.verification/auditoria-experiencia-de-uso/fase-0/`.)
 
 ## 1. Pedido y decisiones de Juan
 
@@ -391,7 +391,7 @@ Una fase se aprueba sólo si se cumple todo esto:
 
 ## 11. Cuándo está terminado
 
-- [ ] Fase 0 aprobada.
+- [x] Fase 0 aprobada.
 - [ ] Fase A aprobada, e informe entregado a Juan.
 - [ ] Fase B aprobada.
 - [ ] Juan decidió el rumbo de la fase C, y sus lotes están aprobados.
@@ -400,3 +400,4 @@ Una fase se aprueba sólo si se cumple todo esto:
 ## 12. Bitácora
 
 - **29 de noviembre de 2026, 17:30 hora argentina:** ajuste pedido por Juan («ajusta la documentacion del plan de auditoria de UX, necesito que continue de forma autonoma salvo decisiones de producto criticas»): fase 0 de revisión del dinero de la seña, fase A sin esperar a los conocidos, fase B en la primera mitad de esa prueba, 7 días sin publicar antes del arranque y autonomía con decisiones de producto críticas (secciones 1.3 a 1.5). No se ejecutó nada.
+- **29 de noviembre de 2026, 20:07 hora argentina:** **Fase 0 aprobada, publicada y comprobada en producción.** Se auditaron P1–P4, turnos importados, correos y programadores (`pg_cron` #35 y `cita-suite-scheduler`), detectando y resolviendo 7 defectos (`SEÑA-001` a `SEÑA-007`, ninguno tocando reglas de negocio) en migración #177 (`20261129020000_fase0_revision_dinero_sena.sql`), `/odonto/senas`, `/odonto/turnos/[appointmentId]` y `run_deposit_expiry_concurrency.sh`. Certificado en local (`pnpm verify:fast`, `406/406` cliente) y GitHub CI sobre la revisión exacta `418ead0e` (`sql` `46309156705` con `fase0_revision_dinero_sena.sql` `19/19`, paquete `46310955337`, `full` `46311102684` `17/17`, Chromium `46313122807` `89/89`, Firefox `46314444467` `89/89`, WebKit `46318060013` `87/89 + 2 declaradas`). Publicado en producción (respaldo `production-2026-11-29T22-51-15-193Z`, migración 177 en `1,73 s`, Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41`, `cita-suite-scheduler` `f1986cab-43dc-4ab0-8907-dbb739802bc4`, vuelta atrás `2eb6fbea-e725-4fa5-978a-d4e356d6240c`, `verify-production-release.mjs --natalia` `154/154` + `34/34` + `79/0`). Comprobado en vivo en `Dra. Natalia Frutos — PRUEBA` (`SEÑA-001` + `SEÑA-002` + correo real `reschedule_receipt` Gmail ID `1a229884e95412e8` `SPF/DKIM/DMARC pass`, sin `Reply-To`, `INBOX`, `delivered` por webhook de Zoho), limpiado a `0` y consultorio real de Natalia intacto (`0` turnos/pacientes, `enabled = false`). Búsqueda de coherencia §9: sin cambios de nombres de pantallas ni reglas; textos actualizados únicamente en indicadores de envío en progreso (`Registrando…`, `Confirmando…`, `Guardando…`, `Aplicando…`, `Exceptuando…`, `Deshaciendo…`). Se encadena directamente la **Fase A**.

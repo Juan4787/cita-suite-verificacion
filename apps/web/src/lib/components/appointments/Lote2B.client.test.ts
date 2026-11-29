@@ -472,4 +472,94 @@ describe('Lote 2B — pantallas P1 y P4', () => {
 		expect(radios.every((r) => !r.checked)).toBe(true);
 		expect(radios.every((r) => r.required)).toBe(true);
 	});
+
+	it('SEÑA-005: /odonto/senas bloquea doble envío durante la espera de «Aplicar» y muestra estado de procesamiento', async () => {
+		const pending: { resolve: ((res: Response) => void) | null } = { resolve: null };
+		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+			() =>
+				new Promise<Response>((resolve) => {
+					pending.resolve = resolve;
+				})
+		);
+		try {
+			const { container } = render(SenasPage, {
+				data: {
+					demo: false,
+					restricted: false,
+					canConfigure: true,
+					policyEnabled: true,
+					truncated: false,
+					page: 1,
+					automation: null,
+					sections: [
+						{
+							id: 'to_request',
+							title: 'Para pedir',
+							folded: false,
+							rows: [
+								{
+									appointmentId: '00000000-0000-4000-8000-0000000000b1',
+									patientId: 'pt-b1',
+									patientName: 'Lucía Gómez',
+									turnLabel: 'lunes, 23 de noviembre a las 10:00',
+									amountLabel: '$ 40.000',
+									amount: 40000,
+									dueLabel: 'lunes, 16 de noviembre a las 10:00',
+									section: 'to_request',
+									revision: 1,
+									managementRevision: 'c'.repeat(64),
+									appointmentStatus: 'reserved',
+									hasPhone: true,
+									hasEmail: true,
+									canPrepareDelivery: true,
+									paymentNoticeAt: null,
+									reminder: null,
+									cancellation: null,
+									availableCredits: [
+										{
+											id: 'cred-b1',
+											amount: 40000,
+											currency: 'ARS',
+											reason: 'cancelled_in_time',
+											status: 'available',
+											source_appointment_id: 'src-b1',
+											applied_appointment_id: null,
+											created_at: '2026-11-10T10:00:00.000Z',
+											applied_at: null,
+											last_released_at: null
+										}
+									]
+								}
+							]
+						}
+					]
+				} as never
+			});
+
+			const applyBtn = screen.getByRole('button', { name: 'Aplicar' });
+			const confirmBtn = screen.getByRole('button', { name: 'Confirmar seña' });
+			const applyForm = applyBtn.closest('form')!;
+			await fireEvent.submit(applyForm);
+
+			expect(applyBtn).toBeDisabled();
+			expect(applyBtn).toHaveTextContent('Aplicando…');
+			expect(confirmBtn).toBeDisabled();
+
+			// Un segundo envío inmediato queda bloqueado por el guardia de doble clic
+			await fireEvent.submit(applyForm);
+			expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+			pending.resolve?.(
+				new Response(JSON.stringify({ type: 'success', status: 200, data: '[{"success":true}]' }), {
+					status: 200,
+					headers: { 'content-type': 'application/json' }
+				})
+			);
+			await vi.waitFor(() => {
+				expect(container.querySelector('button[disabled]')).toBeNull();
+			});
+		} finally {
+			fetchSpy.mockRestore();
+		}
+	});
 });

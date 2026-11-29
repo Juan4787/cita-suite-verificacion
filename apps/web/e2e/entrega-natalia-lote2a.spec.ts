@@ -71,6 +71,9 @@ test('@candidate-behavior Lote 2A (P5, P2, P3): límite de autogestión, reserva
 	const aptCancelledNoEmailId = randomUUID();
 	const aptCancelledToken = (randomUUID() + randomUUID()).replaceAll('-', '');
 	const ruleIds = Array.from({ length: 7 }, () => randomUUID());
+	const bookedPublicEmail = `sena001-${integrationKey.slice(0, 8)}@example.test`;
+	let bookedPublicAppointmentId: string | null = null;
+	let bookedPublicPatientId: string | null = null;
 
 	const health = await observeRenderHealth(page);
 	const issues: LayoutIssue[] = [];
@@ -258,12 +261,45 @@ test('@candidate-behavior Lote 2A (P5, P2, P3): límite de autogestión, reserva
 			anchor: () => page.locator('[data-deposit-notice]')
 		});
 
-		const natalia4dUrl = `${origin}/embed/v1/${integrationKey}?${baseQuery}&date=${day4}&slot=${encodeURIComponent(slot4)}`;
-		await page.goto(`${natalia4dUrl}&color_mode=light`, { waitUntil: 'networkidle' });
+		// Regresión SEÑA-001: completar realmente la reserva pública a 4 días (late_booking_payment_hours = 48)
+		await page.setViewportSize({ width: 1280, height: 860 });
+		await chooseTheme(page, 'light');
+		await page.goto(citaSuite4dUrl, { waitUntil: 'networkidle' });
+		await page.getByLabel('Nombre y apellido').fill('Paciente Reserva Tardía');
+		await page.getByLabel('Teléfono').fill('3415550299');
+		await page.getByLabel('Correo electrónico').fill(bookedPublicEmail);
+		for (const field of [
+			{ label: 'Edad', value: '35' },
+			{ label: 'Obra social del perfil', value: 'Particular' },
+			{ label: 'Antecedentes exigidos', value: 'Ninguno' }
+		]) {
+			const control = page.getByLabel(field.label, { exact: true });
+			if ((await control.count()) > 0 && (await control.first().isVisible())) {
+				await control.first().fill(field.value);
+			}
+		}
+		expect(await page.locator('form').evaluate((form) => form instanceof HTMLFormElement && form.checkValidity())).toBe(true);
+		await page.getByRole('button', { name: 'Confirmar reserva', exact: true }).click();
+		await page.waitForURL(/\/turno\/[^/?]+/i, { timeout: 20_000 });
+		await expect(page.locator('[data-deposit-card]')).toBeVisible();
+		bookedPublicPatientId =
+			f.sql(`select id::text from public.patients where business_id='${f.businessId}' and lower(email)='${bookedPublicEmail}' limit 1;`) || null;
+		bookedPublicAppointmentId = bookedPublicPatientId
+			? f.sql(`select id::text from public.appointments where business_id='${f.businessId}' and patient_id='${bookedPublicPatientId}' limit 1;`) || null
+			: null;
+		expect(bookedPublicAppointmentId).toBeTruthy();
+
+		// Usar otro slot del día 4 porque el primero ya se reservó arriba
+		await page.goto(`${origin}/reservar/${prevBiz.slug}?${baseQuery}&date=${day4}`, { waitUntil: 'networkidle' });
+		const slot4bHref = await page.locator('main a[href*="slot="]').first().getAttribute('href');
+		expect(slot4bHref).toBeTruthy();
+		const slot4b = new URL(slot4bHref!, origin).searchParams.get('slot')!;
+		const natalia4dFreeUrl = `${origin}/embed/v1/${integrationKey}?${baseQuery}&date=${day4}&slot=${encodeURIComponent(slot4b)}`;
+		await page.goto(`${natalia4dFreeUrl}&color_mode=light`, { waitUntil: 'networkidle' });
 		await expect(page.locator('[data-deposit-notice]')).toContainText(/se cancela automáticamente/i);
 		await expect(page.locator('[data-self-management-notice]')).toContainText(/48\s*horas antes/i);
 		await auditAndCapture('p2-p5-natalia-4d', [320, 390, 768, 1280], ['light', 'dark'], {
-			embedUrl: natalia4dUrl,
+			embedUrl: natalia4dFreeUrl,
 			anchor: () => page.locator('[data-deposit-notice]')
 		});
 
@@ -377,7 +413,15 @@ test('@candidate-behavior Lote 2A (P5, P2, P3): límite de autogestión, reserva
 			     applies_to_manual = excluded.applies_to_manual;`
 			: `delete from public.deposit_policies where business_id = '${f.businessId}';`;
 
+		const bookedCleanupSql = [
+			bookedPublicAppointmentId ? `delete from public.appointments where id = '${bookedPublicAppointmentId}';` : '',
+			bookedPublicPatientId
+				? `delete from public.patient_profile_change_events where patient_id = '${bookedPublicPatientId}'; delete from public.patients where id = '${bookedPublicPatientId}';`
+				: ''
+		].join('\n');
+
 		f.sql(`begin;
+			${bookedCleanupSql}
 			delete from public.appointments where id in ('${aptInsideId}', '${aptCancelledNoEmailId}');
 			delete from public.patient_profile_change_events where patient_id in ('${patientExemptId}', '${patientNoEmailId}');
 			delete from public.patients where id in ('${patientExemptId}', '${patientNoEmailId}');

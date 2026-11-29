@@ -64,16 +64,14 @@
    - ~~**D3:**~~ corregido y comprobado en vivo en `/odonto/recordatorios` y `/odonto/agenda` (`reminders.ts`, `list_appointment_email_reminder_coverage` y regla única compartida con `plan_appointment_email_work`).
 
 7. **Auditoría y mejora a fondo de la experiencia de uso:** Juan decidió el 28 de noviembre que no se suma al plan de implementación y que se hace aparte, cuando termine todo.
-   - **Plan escrito y ajustado el 29 de noviembre:** [auditoría y mejora de la experiencia de uso](auditoria-experiencia-de-uso.md). Juan pidió que «continue de forma autonoma salvo decisiones de producto criticas»: falta sólo su orden de empezar, y después corre solo.
-   - **Calendario:**
-     - fase 0, la revisión del dinero de la seña, primero;
-     - fase A, la auditoría que sólo mira y anota, enseguida y sin esperar a los conocidos; la observación de uso, durante su prueba;
-     - fase B, las correcciones críticas y altas de los recorridos clave, en la primera mitad de la prueba con conocidos;
+   - **Plan en ejecución autónoma (orden de Juan del 29 de noviembre, 17:19 AR):** [auditoria-experiencia-de-uso.md](auditoria-experiencia-de-uso.md), [registro](registro-auditoria-experiencia-de-uso.md).
+   - **Estado actual:**
+     - ~~fase 0 (revisión del dinero de la seña)~~ **aprobada, publicada y comprobada en producción el 29 de noviembre** (`418ead0e`, migración #177, Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41`, `SEÑA-001` a `SEÑA-007` resueltos, prueba en vivo en `Dra. Natalia Frutos — PRUEBA` con correo real `1a229884e95412e8` y limpieza a `0`); ya se puede prender la seña de Natalia y el interruptor general cuando Natalia cargue sus datos bancarios;
+     - **fase A (auditoría que sólo mira y anota):** en curso;
+     - fase B (correcciones críticas y altas de los recorridos clave): enseguida al aprobarse la fase A;
      - en los 7 días anteriores al arranque no se publica nada, salvo un hallazgo crítico;
-     - fase C, la mejora a fondo, después del arranque, con por lo menos dos semanas de uso normal sin hallazgos críticos.
-8. **Falla intermitente sin causa confirmada, encontrada en la auditoría del 29 de noviembre:** la corrida `46281287287` (nivel de base de datos) falló en el escenario 6 de `supabase/tests/run_deposit_expiry_concurrency.sh`, con `DEPOSIT_RACE_OTHER_SIDE_DID_NOT_WAIT`, y la misma revisión pasó al repetirla.
-   - El registro muestra que el otro lado de la carrera no llegó a ejecutarse dentro de los 5 segundos que espera el guion. Lo más probable es un margen justo para un servidor de GitHub lento, no un defecto de la aplicación.
-   - Falta confirmarlo, por ejemplo midiendo cuánto tarda en arrancar el otro lado y ampliando el margen si corresponde.
+     - fase C (mejora a fondo): después del arranque, con por lo menos dos semanas de uso normal sin hallazgos críticos.
+8. ~~**Falla intermitente sin causa confirmada, encontrada en la auditoría del 29 de noviembre:**~~ **Resuelto el 29 de noviembre en la Fase 0 (`SEÑA-007`):** confirmado que el margen de 5 s (`200 * 0,025 s`) era justo para un corredor lento de GitHub al abrir la segunda conexión `psql`. Se amplió el margen a 10 s (`400 * 0,025 s`) en `supabase/tests/run_deposit_expiry_concurrency.sh` sin relajar ninguna aserción; aprobado en `level=sql` `46309156705` y `level=full` `46311102684`.
 
 ## 2. Datos y decisiones de Natalia (relevados y actualizados el 19 de noviembre)
 

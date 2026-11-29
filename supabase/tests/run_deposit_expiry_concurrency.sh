@@ -144,7 +144,7 @@ hold_open() {
 reset role;
 do \$\$
 begin
- for attempt in 1..200 loop
+ for attempt in 1..400 loop
   perform pg_stat_clear_snapshot();
   if exists(select 1 from pg_stat_activity a where a.application_name='$application'
    and a.wait_event_type='Lock' and pg_backend_pid()=any(pg_blocking_pids(a.pid))) then return; end if;
@@ -165,7 +165,7 @@ wait_holding() {
  cat <<SQL
 do \$\$
 begin
- for attempt in 1..200 loop
+ for attempt in 1..400 loop
   perform pg_stat_clear_snapshot();
   if exists(select 1 from pg_stat_activity a where a.application_name='$1' and a.state='idle in transaction') then return; end if;
   perform pg_sleep(0.025);

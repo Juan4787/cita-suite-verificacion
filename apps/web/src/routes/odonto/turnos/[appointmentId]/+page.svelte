@@ -294,6 +294,23 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 	let ignoreBreak = $state(false);
 	let rescheduleRequester = $state<'' | 'patient' | 'practice_or_force_majeure'>('');
 	let submitting = $state(false);
+	let depositSubmitting = $state<string | null>(null);
+
+	const onDepositPanelSubmit = (actionKey: string): SubmitFunction => ({ cancel }) => {
+		if (data.demo || depositSubmitting !== null) {
+			cancel();
+			return;
+		}
+		depositSubmitting = actionKey;
+		localFeedback = null;
+		return async ({ update }) => {
+			try {
+				await update();
+			} finally {
+				depositSubmitting = null;
+			}
+		};
+	};
 
 	const p4CutoffHours = $derived(data.depositCreditCutoffHours ?? null);
 	const hoursUntilAppointmentStart = $derived(
@@ -937,40 +954,54 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 					<div class="mt-4 flex flex-wrap items-start gap-3">
 						{#if data.deposit.status === 'pending'}
 							{#if (data.availableDepositCredits ?? []).length > 0}
-								<form method="POST" action="?/apply_credit">
+								<form method="POST" action="?/apply_credit" use:enhance={onDepositPanelSubmit('apply_credit')}>
 									<input type="hidden" name="expected_revision" value={data.deposit.revision} />
 									<input type="hidden" name="credit_id" value={(data.availableDepositCredits ?? [])[0].id} />
-									<button class="ux-btn-primary">Aplicar</button>
+									<button class="ux-btn-primary" disabled={depositSubmitting !== null}>
+										{depositSubmitting === 'apply_credit' ? 'Aplicando…' : 'Aplicar'}
+									</button>
 								</form>
 							{/if}
-							<form method="POST" action="?/deposit">
+							<form method="POST" action="?/deposit" use:enhance={onDepositPanelSubmit('paid')}>
 								<input type="hidden" name="deposit_action" value="paid" />
 								<input type="hidden" name="expected_revision" value={data.deposit.revision} />
-								<button class="ux-btn-primary">{data.deposit.patient_payment_notice_at ? 'Registrar pago' : 'Confirmar seña'}</button>
+								<button class="ux-btn-primary" disabled={depositSubmitting !== null}>
+									{depositSubmitting === 'paid'
+										? data.deposit.patient_payment_notice_at
+											? 'Registrando…'
+											: 'Confirmando…'
+										: data.deposit.patient_payment_notice_at
+											? 'Registrar pago'
+											: 'Confirmar seña'}
+								</button>
 							</form>
 							{#if data.deposit.patient_payment_notice_at}
 								<details>
 									<summary class="ux-btn-secondary">No llegó el pago</summary>
-									<form method="POST" action="?/clear_payment_notice" class="mt-2 flex flex-col gap-2">
+									<form method="POST" action="?/clear_payment_notice" use:enhance={onDepositPanelSubmit('clear_notice')} class="mt-2 flex flex-col gap-2">
 										<p class="max-w-72 text-sm text-fg-55">Se quita el aviso y el turno vuelve al circuito normal (decidir o cancelación automática si todavía corresponde).</p>
 										<input type="hidden" name="expected_revision" value={data.deposit.revision} />
-										<button class="ux-btn-secondary">Sí, no llegó el pago</button>
+										<button class="ux-btn-secondary" disabled={depositSubmitting !== null}>
+											{depositSubmitting === 'clear_notice' ? 'Guardando…' : 'Sí, no llegó el pago'}
+										</button>
 									</form>
 								</details>
 							{/if}
 							<details>
 								<summary class="ux-btn-secondary">Exceptuar</summary>
-								<form method="POST" action="?/deposit" class="mt-2 flex flex-col gap-2">
+								<form method="POST" action="?/deposit" use:enhance={onDepositPanelSubmit('waived')} class="mt-2 flex flex-col gap-2">
 									<p class="max-w-72 text-sm text-fg-55">El turno queda Confirmado sin seña, como decisión del consultorio.</p>
 									<input type="hidden" name="deposit_action" value="waived" />
 									<input type="hidden" name="expected_revision" value={data.deposit.revision} />
-									<button class="ux-btn-secondary">Sí, exceptuar la seña</button>
+									<button class="ux-btn-secondary" disabled={depositSubmitting !== null}>
+										{depositSubmitting === 'waived' ? 'Exceptuando…' : 'Sí, exceptuar la seña'}
+									</button>
 								</form>
 							</details>
 						{:else if data.deposit.status === 'paid' || (data.deposit.status === 'waived' && data.deposit.waived_reason === 'staff')}
 							<details>
 								<summary class="ux-btn-secondary">Deshacer</summary>
-								<form method="POST" action="?/deposit" class="mt-2 flex flex-col gap-2">
+								<form method="POST" action="?/deposit" use:enhance={onDepositPanelSubmit('pending')} class="mt-2 flex flex-col gap-2">
 									<p class="max-w-72 text-sm text-fg-55">
 										{data.deposit.applied_credit_id
 											? 'La seña vuelve a pendiente, el turno vuelve a Reservado y la seña a cuenta vuelve disponible a la ficha del paciente.'
@@ -981,7 +1012,9 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 									{#if data.deposit.applied_credit_id}
 										<input type="hidden" name="had_applied_credit" value="true" />
 									{/if}
-									<button class="ux-btn-secondary">Sí, deshacer el registro</button>
+									<button class="ux-btn-secondary" disabled={depositSubmitting !== null}>
+										{depositSubmitting === 'pending' ? 'Deshaciendo…' : 'Sí, deshacer el registro'}
+									</button>
 								</form>
 							</details>
 						{/if}

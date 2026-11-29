@@ -19,8 +19,8 @@
 
 ## Auditoría y mejora de la experiencia de uso (plan del 29 de noviembre)
 
-- **Estado:** diseñado y ajustado el 29 de noviembre, sin ejecutar. [Plan, punto de control y criterios](docs/plans/auditoria-experiencia-de-uso.md).
-- **Autonomía (Juan, 29 de noviembre):** «necesito que continue de forma autonoma salvo decisiones de producto criticas». Falta una sola orden de empezar; después las fases 0, A, B y C se encadenan y se publica sin orden por publicación, con las salvaguardas de la sección 1.4 del plan. Las decisiones de producto críticas están en su sección 1.5. La fase A sólo mira y anota: no cambia la aplicación.
+- **Estado:** **en ejecución autónoma** por orden de Juan del 29 de noviembre (17:19 AR). **Fase 0 (revisión del dinero de la seña, migración #177) aprobada, publicada y comprobada en producción** (`418ead0e`, Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41`, `cita-suite-scheduler` `f1986cab-43dc-4ab0-8907-dbb739802bc4`, `SEÑA-001` a `SEÑA-007` cerrados). En curso: **Fase A (auditoría UX: se mira y se anota)**. [Plan, punto de control y criterios](docs/plans/auditoria-experiencia-de-uso.md), [registro](docs/plans/registro-auditoria-experiencia-de-uso.md).
+- **Autonomía (Juan, 29 de noviembre):** «necesito que continue de forma autonoma salvo decisiones de producto criticas». Las fases 0, A, B y C se encadenan y se publica sin orden por publicación, con las salvaguardas de la sección 1.4 del plan. Las decisiones de producto críticas están en su sección 1.5. La fase A sólo mira y anota: no cambia la aplicación.
 - **Datos:** sólo el consultorio de prueba, con datos inventados. Nunca el consultorio de Natalia, ni los datos de los conocidos en capturas, registros o el repositorio.
 - **Después de una compactación,** si se está ejecutando: releer la sección 0 del plan, sus secciones 1.3 a 1.5 y 5 a 8 y la última entrada de su bitácora.
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import Icon from '$lib/components/Icon.svelte';
 	import { page } from '$app/state';
 	import { classifyUserAgent, refineDeviceClass, type DeviceClass } from '$lib/device';
@@ -14,6 +16,32 @@
 	type Row = PageData['sections'][number]['rows'][number];
 
 	let whatsappDevice = $state<DeviceClass | null>(null);
+	let busyRowId = $state<string | null>(null);
+	let busyAction = $state<string | null>(null);
+
+	const onDepositSubmit = (appointmentId: string, actionKey: string): SubmitFunction => ({ cancel }) => {
+		if (data.demo || busyRowId === appointmentId) {
+			cancel();
+			return;
+		}
+		busyRowId = appointmentId;
+		busyAction = actionKey;
+		return async ({ update }) => {
+			try {
+				await update();
+			} finally {
+				if (busyRowId === appointmentId) {
+					busyRowId = null;
+					busyAction = null;
+				}
+			}
+		};
+	};
+
+	const isRowBusy = (appointmentId: string) => busyRowId === appointmentId;
+	const isActionBusy = (appointmentId: string, actionKey: string) =>
+		busyRowId === appointmentId && busyAction === actionKey;
+
 	onMount(() => {
 		whatsappDevice = refineDeviceClass(classifyUserAgent(navigator.userAgent), navigator);
 	});
@@ -53,38 +81,46 @@
 {#snippet depositActions(row: Row)}
 	<div class="flex shrink-0 flex-col gap-2 sm:items-end">
 		{#if row.section === 'payment_reported'}
-			<form method="POST" action="?/deposit">
+			<form method="POST" action="?/deposit" use:enhance={onDepositSubmit(row.appointmentId, 'paid')}>
 				<input type="hidden" name="appointment_id" value={row.appointmentId} />
 				<input type="hidden" name="deposit_action" value="paid" />
 				<input type="hidden" name="expected_revision" value={row.revision} />
-				<button class="ux-btn-primary w-full" disabled={data.demo}>Registrar pago</button>
+				<button class="ux-btn-primary w-full" disabled={data.demo || isRowBusy(row.appointmentId)}>
+					{isActionBusy(row.appointmentId, 'paid') ? 'Registrando…' : 'Registrar pago'}
+				</button>
 			</form>
 			<details class="w-full sm:w-auto">
 				<summary class="ux-btn-secondary w-full cursor-pointer list-none sm:w-auto">No llegó el pago</summary>
-				<form method="POST" action="?/clear_payment_notice" class="mt-2 flex flex-col gap-2 sm:items-end">
+				<form method="POST" action="?/clear_payment_notice" use:enhance={onDepositSubmit(row.appointmentId, 'clear_notice')} class="mt-2 flex flex-col gap-2 sm:items-end">
 					<p class="max-w-60 text-xs text-fg-55 sm:text-right">
 						Se quita el aviso y el turno vuelve al circuito normal (decidir o cancelación automática si todavía corresponde).
 					</p>
 					<input type="hidden" name="appointment_id" value={row.appointmentId} />
 					<input type="hidden" name="expected_revision" value={row.revision} />
-					<button class="ux-btn-secondary w-full" disabled={data.demo}>Sí, no llegó el pago</button>
+					<button class="ux-btn-secondary w-full" disabled={data.demo || isRowBusy(row.appointmentId)}>
+						{isActionBusy(row.appointmentId, 'clear_notice') ? 'Guardando…' : 'Sí, no llegó el pago'}
+					</button>
 				</form>
 			</details>
 			{#if row.availableCredits && row.availableCredits.length > 0}
-				<form method="POST" action="?/apply_credit">
+				<form method="POST" action="?/apply_credit" use:enhance={onDepositSubmit(row.appointmentId, 'apply_credit')}>
 					<input type="hidden" name="appointment_id" value={row.appointmentId} />
 					<input type="hidden" name="expected_revision" value={row.revision} />
 					<input type="hidden" name="credit_id" value={row.availableCredits[0].id} />
-					<button class="ux-btn-secondary w-full" disabled={data.demo}>Aplicar</button>
+					<button class="ux-btn-secondary w-full" disabled={data.demo || isRowBusy(row.appointmentId)}>
+						{isActionBusy(row.appointmentId, 'apply_credit') ? 'Aplicando…' : 'Aplicar'}
+					</button>
 				</form>
 			{/if}
 		{:else}
 			{#if row.availableCredits && row.availableCredits.length > 0}
-				<form method="POST" action="?/apply_credit">
+				<form method="POST" action="?/apply_credit" use:enhance={onDepositSubmit(row.appointmentId, 'apply_credit')}>
 					<input type="hidden" name="appointment_id" value={row.appointmentId} />
 					<input type="hidden" name="expected_revision" value={row.revision} />
 					<input type="hidden" name="credit_id" value={row.availableCredits[0].id} />
-					<button class="ux-btn-primary w-full" disabled={data.demo}>Aplicar</button>
+					<button class="ux-btn-primary w-full" disabled={data.demo || isRowBusy(row.appointmentId)}>
+						{isActionBusy(row.appointmentId, 'apply_credit') ? 'Aplicando…' : 'Aplicar'}
+					</button>
 				</form>
 			{/if}
 			{#if data.demo}
@@ -104,23 +140,27 @@
 			{:else}
 				{@render openDeposit(row)}
 			{/if}
-			<form method="POST" action="?/deposit">
+			<form method="POST" action="?/deposit" use:enhance={onDepositSubmit(row.appointmentId, 'paid')}>
 				<input type="hidden" name="appointment_id" value={row.appointmentId} />
 				<input type="hidden" name="deposit_action" value="paid" />
 				<input type="hidden" name="expected_revision" value={row.revision} />
-				<button class="ux-btn-primary w-full" disabled={data.demo}>Confirmar seña</button>
+				<button class="ux-btn-primary w-full" disabled={data.demo || isRowBusy(row.appointmentId)}>
+					{isActionBusy(row.appointmentId, 'paid') ? 'Confirmando…' : 'Confirmar seña'}
+				</button>
 			</form>
 		{/if}
 		<details class="w-full sm:w-auto">
 			<summary class="ux-btn-secondary w-full cursor-pointer list-none sm:w-auto">Exceptuar</summary>
-			<form method="POST" action="?/deposit" class="mt-2 flex flex-col gap-2 sm:items-end">
+			<form method="POST" action="?/deposit" use:enhance={onDepositSubmit(row.appointmentId, 'waived')} class="mt-2 flex flex-col gap-2 sm:items-end">
 				<p class="max-w-60 text-xs text-fg-55 sm:text-right">
 					El turno queda Confirmado sin seña. Queda registrado como decisión del consultorio.
 				</p>
 				<input type="hidden" name="appointment_id" value={row.appointmentId} />
 				<input type="hidden" name="deposit_action" value="waived" />
 				<input type="hidden" name="expected_revision" value={row.revision} />
-				<button class="ux-btn-secondary w-full" disabled={data.demo}>Sí, exceptuar la seña</button>
+				<button class="ux-btn-secondary w-full" disabled={data.demo || isRowBusy(row.appointmentId)}>
+					{isActionBusy(row.appointmentId, 'waived') ? 'Exceptuando…' : 'Sí, exceptuar la seña'}
+				</button>
 			</form>
 		</details>
 		<a href={`/odonto/turnos/${row.appointmentId}`} class="ux-btn-secondary">Ver turno</a>
