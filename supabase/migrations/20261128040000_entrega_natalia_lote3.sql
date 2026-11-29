@@ -399,7 +399,7 @@ create or replace function public.get_staff_service_price_quote(
   p_professional_ids uuid[],
   p_date date
 ) returns jsonb
-language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if auth.uid() is null
     or private.business_operation_actor(p_business_id, array['owner', 'admin', 'reception', 'professional'], auth.uid()) is null then

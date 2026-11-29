@@ -29,10 +29,13 @@ export const GET: RequestHandler = async event => {
    })
   ]);
   let targetPriceQuote = null;
-  if (!quoteResult.error && quoteResult.data !== null) {
+  if (quoteResult.error) {
+   logServerFailure('Error consultando arancel de reprogramación', quoteResult.error);
+  } else if (quoteResult.data !== null) {
    try {
     targetPriceQuote = parsePriceQuote(quoteResult.data);
-   } catch {
+   } catch (quoteError) {
+    logServerFailure('Contrato inválido al leer arancel de reprogramación', quoteError);
     targetPriceQuote = null;
    }
   }
