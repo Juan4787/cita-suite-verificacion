@@ -221,6 +221,7 @@ p { text-wrap: pretty; }
   background: var(--night);
   color: var(--night-ink-2);
   --line: var(--night-line);
+  --mustard: #E0AE4E;
 }
 .section--night h2, .section--night h3, .section--night strong { color: var(--night-ink); }
 .section--night .eyebrow { color: var(--night-ink-2); }
@@ -2062,7 +2063,11 @@ html.dark dialog.public-dialog::backdrop { background: rgba(0,0,0,.6); }
 .detail-page-body { margin-top: 28px; }
 .detail-page .btn, .booking-page .btn { justify-self: start; }
 .article-disclaimer { font-size: var(--fs-small); color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 20px; margin: 28px 0; }
-.footer-col a { overflow-wrap: anywhere; }
+.footer-col a, [data-public-contact] a { overflow-wrap: anywhere; }
+.contact-email-link { text-decoration: underline; text-underline-offset: 3px; }
+.availability-message p + p { margin-top: 6px; }
+.availability-message .btn { margin-top: 14px; }
+.contact-info-item .btn { margin-top: 8px; align-self: flex-start; }
 @media (max-width: 1180px) { .main-nav { display: none; } .menu-btn { display: inline-grid; } }
 @media (max-width: 760px) { dialog.public-dialog { padding: 0; align-items: flex-end; } .public-dialog .modal-dialog { border-radius: var(--r-l) var(--r-l) 0 0; transform: none; max-height: 94dvh; } }
 @media (max-width: 680px) { .hero-facts { grid-template-columns: 1fr; } .hero-facts div { border-right: 0; margin: 0; padding: 0; } }

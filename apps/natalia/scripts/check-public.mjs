@@ -7,13 +7,25 @@ const html = readFileSync(dist + 'index.html', 'utf8');
 // This contract protects the full public reference, including the sections lost in the first port.
 const sections = ['inicio', 'senales', 'areas', 'como-trabajo', 'sobre-mi', 'cursos', 'notas', 'testimonios', 'preguntas', 'contacto'];
 assert.deepEqual([...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]), sections, 'The complete public reference must remain present, in order.');
-for (const [name, count] of [['signal-card', 6], ['service-card', 4], ['editorial-card', 3], ['test-card', 3], ['cred-item', 3]]) {
-  assert.equal([...html.matchAll(new RegExp(`class="(?:[^\"]* )?${name}(?: [^\"]*)?"`, 'g'))].length, count, `${name} content was removed.`);
+for (const [name, count] of [['signal-card', 6], ['service-card', 2], ['editorial-card', 3], ['test-card', 3], ['cred-item', 3]]) {
+  assert.equal([...html.matchAll(new RegExp(`class="(?:[^\"]* )?${name}(?: [^\"]*)?"`, 'g'))].length, count, `${name} content count changed unexpectedly.`);
 }
 assert.equal((html.match(/class="y"/g) || []).length, 10, 'All ten training entries must be supplied.');
 assert.equal((html.match(/<details\b/g) || []).length, 6, 'The six original public questions must remain.');
 assert.equal((html.match(/class="footer-col"/g) || []).length, 3, 'The complete four-column footer must remain.');
-assert.equal((html.match(/class="public-dialog"/g) || []).length, 12, 'All clinical, editorial, course and contact actions must have a dialog.');
+assert.equal((html.match(/class="public-dialog"/g) || []).length, 10, 'All clinical, editorial, course and contact actions must have a dialog.');
+assert(!/Honorarios de referencia/.test(html), 'Reference consultation fees must not appear on the homepage.');
+const servicesBlock = html.match(/<div class="services-commercial-grid" id="publicServicesList">[\s\S]*?<\/div>\s*<p class="reference-notice">/)?.[0] ?? '';
+assert(servicesBlock.includes('Primera consulta') && servicesBlock.includes('Consulta de seguimiento'), 'Only Primera consulta and Consulta de seguimiento must be listed.');
+assert(!/\$[0-9]{2}\.000\s*ARS|Medicina del Estrés y Regulación del Descanso|Fitoterapia, Hongos Medicinales y Microbiota/.test(servicesBlock), 'Removed consultations or reference fees must not appear in consultation cards.');
+for (const slug of ['primera-consulta', 'consulta-seguimiento']) {
+  const detailPath = dist + `consultas/${slug}/index.html`;
+  assert(existsSync(detailPath), `Missing consultation detail page: ${slug}`);
+  const detailHtml = readFileSync(detailPath, 'utf8');
+  assert(!/Honorarios de referencia|\$[0-9]{2}\.000\s*ARS/.test(detailHtml), `Consultation detail ${slug} must not show reference fees.`);
+}
+assert.deepEqual(readdirSync(dist + 'consultas').sort(), ['consulta-seguimiento', 'primera-consulta'], 'Only the two active consultation detail routes must be generated.');
+assert(!/El correo y los horarios de atención directa están pendientes de confirmación/.test(html), 'Outdated pending-email notice must not remain in contact channels.');
 assert(!/onclick=|data-wa\b|api\.whatsapp|Credenciales cita suite|555-1234|subilos en formato PDF|appState/.test(html), 'A mock action or excluded capability was reintroduced.');
 const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
 assert.equal(ids.size, [...html.matchAll(/\sid="([^"]+)"/g)].length, 'Public IDs must be unique.');
@@ -22,7 +34,7 @@ for (const m of html.matchAll(/<a\b[^>]*href="(#[^"]+|\/[^"?#]*)(?:[?#][^"]*)?"/
   else assert(existsSync(dist + m[1].replace(/^\//, '') + (m[1].endsWith('/') ? 'index.html' : '/index.html')), 'Missing public destination: ' + m[1]);
 }
 for (const m of html.matchAll(/data-dialog="([^"]+)"/g)) assert(ids.has(m[1]), 'Missing dialog for a public action: ' + m[1]);
-console.log('Public fidelity contract passed: 10 sections, 4 consultations, 3 courses, 3 complete notes, 3 testimonials, 10 training entries, 6 questions, navigation, footer and all public destinations.');
+console.log('Public fidelity contract passed: 10 sections, 2 consultations without reference fees, 3 courses, 3 complete notes, 3 testimonials, 10 training entries, 6 questions, navigation, footer and all public destinations.');
 // Discovery (plan de señas y avisos, 12.16): until the site has its own domain every page asks not to be
 // indexed and there is no sitemap; with the domain every page names its canonical address on it and the
 // sitemap lists exactly those pages except the booking redirect. Never a mix.
