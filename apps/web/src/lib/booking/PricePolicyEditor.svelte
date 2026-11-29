@@ -264,10 +264,10 @@
           bind:value={insuranceBase}
           inputmode="numeric"
           pattern="[0-9]*"
-          placeholder="Vacío si cobrás un solo importe"
+          placeholder="Opcional, ej. 15000"
           class="ux-input mt-2"
         /><span class="mt-1 block text-xs text-fg-70"
-          >Es lo que se suma a la orden. Comparte el mes base, el aumento mensual y el redondeo del particular.</span
+          >Es lo que se suma a la orden (dejalo vacío si cobrás un solo importe). Comparte el mes base, el aumento mensual y el redondeo del particular.</span
         ></label
       >
       <label class="ux-label"
