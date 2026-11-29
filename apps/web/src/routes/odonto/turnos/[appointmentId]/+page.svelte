@@ -721,12 +721,12 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 						</div>
 
 						<div class="mt-4">
-							<div class="flex items-center justify-between gap-2">
+							<div class="flex flex-wrap items-center justify-between gap-2">
 								<span class="text-sm font-semibold text-fg-65">
 									Horarios ·&nbsp;<span class="text-fg">{selectedDayLabel}</span>
 								</span>
 								{#if loadingSlots}
-									<span class="text-xs font-semibold text-accent-400">Buscando…</span>
+									<span class="shrink-0 whitespace-nowrap text-xs font-semibold text-accent-400">Buscando…</span>
 								{/if}
 							</div>
 
