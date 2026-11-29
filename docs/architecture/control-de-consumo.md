@@ -22,6 +22,8 @@ Costos y alertas controlados, compras de Juan y sin auto-recarga. Esta excepció
 
 *Actualización del 28 de noviembre de 2026 (Lote 3 — P8, migración #175):* no agrega ningún tipo de correo nuevo ni incrementa el consumo sobre el crédito de Zoho ni el tope diario (sólo muestra el bloque de arancel a partir del `price_quote_snapshot` que ya entrega `private.appointment_management_snapshot` dentro de `claim_appointment_email_batch`). En reserva pública, página del turno, exportación y reprogramación del paciente no suma subpedidos HTTP adicionales (`reschedule_price_quote` llega dentro del mismo `get_patient_appointment_management_view`); en `/odonto/turnos/[id]/slots` ejecuta `get_staff_service_price_quote` en paralelo con el cálculo de horarios dentro de la misma petición del personal (acotada y autenticada).
 
+*Actualización del 29 de noviembre de 2026 (Paso 4 — origen `import`, migración #176):* protege deliberadamente el crédito de Zoho y el tope diario durante la migración inicial desde planillas al omitir el `booking_receipt`, `deposit_request` y `deposit_expiring_reminder` en el alta de turnos con `source = 'import'`, conservando sólo los recordatorios programados de `72 h` y `24 h` (y comprobantes únicamente si después se modifica/cancela el turno o se agrega correo a un paciente). No suma subpedidos HTTP al Worker ni modifica el esquema público de PostgREST.
+
 ## Decisión económica del usuario y aplicación
 
 Contexto aportado por el usuario: «me compraron la app con pago unico, no puedo pagar 25 usd al mes sin ingreso recurrente, es gasto».

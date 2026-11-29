@@ -361,7 +361,8 @@ const parsePatientExportRow = (
 					'manual',
 					'public_booking',
 					'whatsapp_bot',
-					'admin'
+					'admin',
+					'import'
 				] as const),
 				service_name_snapshot: requiredString(row, 'service_name_snapshot'),
 				quoted_particular_amount: optionalNullableExactAmount(row, 'quoted_particular_amount'),

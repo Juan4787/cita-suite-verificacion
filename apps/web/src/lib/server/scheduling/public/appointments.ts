@@ -24,7 +24,13 @@ export const APPOINTMENT_STATUSES = [
 ] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
-export const APPOINTMENT_SOURCES = ['public_booking', 'manual', 'whatsapp_bot', 'admin'] as const;
+export const APPOINTMENT_SOURCES = [
+	'public_booking',
+	'manual',
+	'whatsapp_bot',
+	'admin',
+	'import'
+] as const;
 export type AppointmentSource = (typeof APPOINTMENT_SOURCES)[number];
 
 export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
@@ -38,7 +44,8 @@ export const APPOINTMENT_SOURCE_LABELS: Record<AppointmentSource, string> = {
 	public_booking: 'Reserva pública',
 	manual: 'Manual',
 	whatsapp_bot: 'WhatsApp',
-	admin: 'Admin'
+	admin: 'Admin',
+	import: 'Importación'
 };
 
 export const isAppointmentStatus = (value: string): value is AppointmentStatus =>

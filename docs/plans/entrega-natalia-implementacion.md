@@ -146,6 +146,12 @@ Las demás versiones de este plan salen de la revisión de las contrapropuestas 
 
 **Publicar** necesita una orden expresa de Juan en la conversación en curso, **lote por lote**, por ejemplo «publicalo». La orden de empezar no incluye publicar.
 
+**Cambio de reglas aplicable para el 29 de noviembre de 2026 (Juan, literal):**
+
+> «nuevo cambio de reglas aplicable para el dia de hoy 29 de noviembre, continua todo hasta terminarlo, sin esperar mi aprobacion tras cada paso. Documentalo»
+
+Durante el 29 de noviembre de 2026, el ejecutor está autorizado a publicar cada entrega verificada y encadenar los pasos restantes de la sección 10 sin detenerse a pedir confirmación paso a paso, manteniendo intactos todos los controles de verificación, respaldo, privacidad y límites estrictos del plan (sin inventar datos faltantes de Natalia, sin que un agente cargue datos de transferencia bancaria y sin ejecutar la carga definitiva de la planilla sobre la agenda real fuera del viernes previo al arranque).
+
 ## 2. Objetivo
 
 Dejar el consultorio de Natalia listo para arrancar con todo lo que pidió, sin errores conocidos. Cada solución tiene que ser:
