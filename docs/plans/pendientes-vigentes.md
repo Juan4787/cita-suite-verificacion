@@ -35,6 +35,11 @@
      - ~~los cambios en la web de Natalia~~ **publicados y comprobados en vivo el 29 de noviembre** en `https://natalia-frutos.vercel.app/` (`juan-altamira/web-natalia` commit `6018be65`, `34/34` archivos exactos, `AF1-P04` y `AF1-017` cerrados, vuelta atrás intacta en `rollback/`);
      - ~~un consultorio de prueba aparte para los conocidos~~ **creado el 27 de noviembre e igualado 100 % a la configuración confirmada de Natalia el 29 de noviembre** («Dra. Natalia Frutos — PRUEBA», `natalia-frutos-prueba`, huella `fd5826cd…`, probado con reserva y correo real `1a227de94a6ea925` y limpiado a `0`);
      - la configuración de su consultorio (**toda la configuración confirmada quedó cargada y verificada en vivo el 29 de noviembre**, huella `5d1e4dc6…`, con seña pre-cargada pero apagada `enabled = false` y `transfer_details = null`; restan únicamente los 6 datos faltantes de Natalia: alias/CBU/titular cargados por Juan/Natalia en el panel, correo de Aye, enlace fijo de Meet, enlace de reseñas de Google, texto de cancelación y aranceles vigentes confirmados);
+       - **Para activar la seña de Natalia hacen falta dos cosas** (auditoría del 29 de noviembre):
+         - prender su seña en el panel;
+         - prender el interruptor general `private.deposit_automation.enabled`, que hoy está apagado y lo prende el operador, no el consultorio.
+
+         Con el interruptor apagado, ninguna reserva pide seña y ningún turno se cancela solo, aunque el consultorio tenga su seña prendida (`private.deposit_terms`). La pantalla de señas lo avisa, pero el paso le toca al operador.
      - la importación de su planilla (**origen `import` y lotes reversibles publicados en producción el 29 de noviembre con migración #176 `8a827f45`**, herramienta interna de consola `scripts/importar-planilla.py` probada con datos sintéticos en vivo `aplicar`/`deshacer` sobre PRUEBA con `0` correos y `0` señas impagas, y **ensayo de sólo lectura completado** con informe privado en `docs/clientes/natalia-frutos/planilla/informe-ensayo-20261129.md`; falta la revisión de conflictos/leyenda por Natalia y Aye y la carga definitiva el viernes a la noche con la orden de Juan).
    - **Decisiones de Juan del 27 de noviembre:**
      - para pacientes sin correo, el enlace «¿No tenés correo?» se despliega debajo del campo;
@@ -55,6 +60,11 @@
    - ~~**D1:**~~ corregido y comprobado con correos reales presencial y virtual (`appointment-email-content.ts` y `private.appointment_management_snapshot`);
    - ~~**D2:**~~ corregido y comprobado en vivo en `/correo/baja/[token]` vencido e inválido (`correo/baja/[token]/+page.svelte`, `+page.server.ts` y `get_email_unsubscribe_state`);
    - ~~**D3:**~~ corregido y comprobado en vivo en `/odonto/recordatorios` y `/odonto/agenda` (`reminders.ts`, `list_appointment_email_reminder_coverage` y regla única compartida con `plan_appointment_email_work`).
+
+7. **Auditoría y mejora a fondo de la experiencia de uso:** decisión de Juan del 28 de noviembre. No se suma al plan de implementación: se hace aparte, cuando termine todo lo de la entrega.
+8. **Falla intermitente sin causa confirmada, encontrada en la auditoría del 29 de noviembre:** la corrida `46281287287` (nivel de base de datos) falló en el escenario 6 de `supabase/tests/run_deposit_expiry_concurrency.sh`, con `DEPOSIT_RACE_OTHER_SIDE_DID_NOT_WAIT`, y la misma revisión pasó al repetirla.
+   - El registro muestra que el otro lado de la carrera no llegó a ejecutarse dentro de los 5 segundos que espera el guion. Lo más probable es un margen justo para un servidor de GitHub lento, no un defecto de la aplicación.
+   - Falta confirmarlo, por ejemplo midiendo cuánto tarda en arrancar el otro lado y ampliando el margen si corresponde.
 
 ## 2. Datos y decisiones de Natalia (relevados y actualizados el 19 de noviembre)
 
