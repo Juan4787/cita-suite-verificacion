@@ -39,17 +39,18 @@ begin
     (u_prof, 'l3-prof-' || u_prof || '@example.test'),
     (u_other, 'l3-other-' || u_other || '@example.test');
 
-  insert into public.businesses(id, name, slug, industry, timezone, min_booking_notice_minutes, max_booking_days_ahead, allow_same_day_booking)
+  insert into public.businesses(id, name, slug, industry, timezone, is_active, public_booking_enabled, min_booking_notice_minutes, max_booking_days_ahead, allow_same_day_booking)
   values
-    (b, 'Consultorio Lote 3', 'lote3-' || b::text, 'medicine', 'America/Argentina/Buenos_Aires', 0, 365, true),
-    (b_other, 'Consultorio Ajeno L3', 'lote3-other-' || b_other::text, 'medicine', 'America/Argentina/Buenos_Aires', 0, 365, true);
+    (b, 'Consultorio Lote 3', 'lote3-' || b::text, 'medicine', 'America/Argentina/Buenos_Aires', true, true, 0, 365, true),
+    (b_other, 'Consultorio Ajeno L3', 'lote3-other-' || b_other::text, 'medicine', 'America/Argentina/Buenos_Aires', true, true, 0, 365, true);
 
   update public.business_subscriptions
   set commercial_access_enabled = true, is_permanent = true, subscription_status = 'active',
       paid_until = null, grace_until = null, restricted_until = null, archived_at = null
   where business_id in (b, b_other);
 
-  update public.appointment_email_policies set require_email = false where business_id = b;
+  update private.appointment_management_runtime set reschedule_enabled = true where singleton;
+  update public.appointment_email_policies set require_email = false, show_reschedule = true where business_id = b;
 
   insert into public.business_users(business_id, user_id, role, status, accepted_at) values
     (b, u_owner, 'owner', 'active', now()),
