@@ -772,10 +772,26 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 										: 'Arancel del turno (se mantiene igual)'}
 								</p>
 								{#if currentSummary}
-									<p class="mt-1 text-fg-65">Turno actual: <span class="font-semibold text-fg">{currentSummary.inline}</span></p>
+									<div class="mt-2">
+										<p class="text-xs font-semibold text-fg-65">Turno actual</p>
+										{#if currentSummary.hasInsurance}
+											<p class="mt-0.5 font-semibold text-fg">{currentSummary.insuranceLine}</p>
+											<p class="font-semibold text-fg">{currentSummary.particularLine}</p>
+										{:else}
+											<p class="mt-0.5 font-semibold text-fg">{currentSummary.particularLine}</p>
+										{/if}
+									</div>
 								{/if}
 								{#if targetSummary}
-									<p class="mt-1 text-fg-65">Nueva fecha: <span class="font-semibold text-fg">{targetSummary.inline}</span></p>
+									<div class="mt-2">
+										<p class="text-xs font-semibold text-fg-65">Nueva fecha</p>
+										{#if targetSummary.hasInsurance}
+											<p class="mt-0.5 font-semibold text-fg">{targetSummary.insuranceLine}</p>
+											<p class="font-semibold text-fg">{targetSummary.particularLine}</p>
+										{:else}
+											<p class="mt-0.5 font-semibold text-fg">{targetSummary.particularLine}</p>
+										{/if}
+									</div>
 								{/if}
 								{#if targetEstimateNotice}
 									<p class="mt-1.5 text-xs text-fg-65">{targetEstimateNotice}</p>
