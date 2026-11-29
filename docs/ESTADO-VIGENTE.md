@@ -55,11 +55,9 @@ Autorización de implementación, pruebas y publicación vigente: [plan de exper
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
-A	scripts/importar-planilla.py
-A	scripts/test-importar-planilla.py
 ```
 
-Estos 2 archivos corresponden exclusivamente a la herramienta interna de consola para ensayos, importación y deshacer de planillas `.xlsx` (nunca se despliegan en Workers ni modifican la app ni la base). Todo el código desplegado (`apps/web`, `apps/natalia`, `apps/scheduler`, `packages/shared` y `supabase`) es 100 % idéntico a producción (`418ead0e`).
+Todo el código del repositorio (`apps`, `packages`, `scripts`, `supabase` y configuración de la raíz) es 100 % idéntico a producción (`418ead0e`).
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 
