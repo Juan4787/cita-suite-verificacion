@@ -49,7 +49,6 @@ begin
       paid_until = null, grace_until = null, restricted_until = null, archived_at = null
   where business_id in (b, b_other);
 
-  update private.appointment_management_runtime set reschedule_enabled = true where singleton;
   update public.appointment_email_policies set require_email = false, show_reschedule = true where business_id = b;
 
   insert into public.business_users(business_id, user_id, role, status, accepted_at) values
@@ -366,6 +365,7 @@ declare
   res jsonb;
 begin
   perform set_config('request.jwt.claim.role', 'service_role', true);
+  update private.appointment_management_runtime set reschedule_enabled = true where singleton;
   cap_token := public.issue_appointment_management_capability(pg_temp.l3('biz'), pg_temp.l3('apt_dual'), 1);
   snap := private.appointment_management_snapshot(pg_temp.l3('biz'), pg_temp.l3('apt_dual'), m2_slot, clock_timestamp());
   insert into lote3_json values ('resched_snap_m2', snap), ('cap_token', to_jsonb(cap_token)), ('m2_slot', to_jsonb(m2_slot)), ('m3_slot', to_jsonb(m3_slot));
