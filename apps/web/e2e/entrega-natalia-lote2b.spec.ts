@@ -215,8 +215,8 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 		// Acción «No llegó el pago» limpia el aviso y devuelve al circuito normal
 		await apt1Row.locator('summary').filter({ hasText: 'No llegó el pago' }).click();
 		await Promise.all([
-			page.waitForEvent('load'),
 			page.waitForResponse((res) => res.request().method() === 'POST' && res.url().includes('/clear_payment_notice')),
+			page.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes('__data.json')),
 			apt1Row.getByRole('button', { name: 'Sí, no llegó el pago' }).click()
 		]);
 		await page.waitForLoadState('networkidle');
@@ -225,8 +225,8 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 		// Confirmar la seña de apt1 ($ 40.000) para probar P4
 		await page.goto(origin + '/odonto/senas', { waitUntil: 'networkidle' });
 		await Promise.all([
-			page.waitForEvent('load'),
 			page.waitForResponse((res) => res.request().method() === 'POST' && res.url().includes('?/deposit')),
+			page.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes('__data.json')),
 			page.locator(`[data-deposit-row="${apt1Id}"]`).getByRole('button', { name: 'Confirmar seña' }).click()
 		]);
 		await page.waitForLoadState('networkidle');
@@ -282,8 +282,8 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 		});
 
 		await Promise.all([
-			page.waitForEvent('load'),
 			page.waitForResponse((res) => res.request().method() === 'POST' && res.url().includes('/apply_credit')),
+			page.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes('__data.json')),
 			apt2Row.getByRole('button', { name: 'Aplicar', exact: true }).click()
 		]);
 		await page.waitForLoadState('networkidle');
@@ -295,8 +295,8 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 		await expect(page.locator('[data-deposit-difference-note]')).toContainText(/Falta cobrar \$[\s\u00a0]*10\.000 de diferencia/i);
 		await page.locator('[data-deposit-panel] summary').filter({ hasText: 'Deshacer' }).click();
 		await Promise.all([
-			page.waitForEvent('load'),
 			page.waitForResponse((res) => res.request().method() === 'POST' && res.url().includes('?/deposit')),
+			page.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes('__data.json')),
 			page.locator('[data-deposit-panel]').getByRole('button', { name: 'Sí, deshacer el registro' }).click()
 		]);
 		await page.waitForLoadState('networkidle');
@@ -304,8 +304,8 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 
 		// Volver a aplicar desde el detalle del turno
 		await Promise.all([
-			page.waitForEvent('load'),
 			page.waitForResponse((res) => res.request().method() === 'POST' && res.url().includes('/apply_credit')),
+			page.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes('__data.json')),
 			page.locator('[data-deposit-panel]').getByRole('button', { name: 'Aplicar', exact: true }).click()
 		]);
 		await page.waitForLoadState('networkidle');
