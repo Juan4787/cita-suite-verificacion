@@ -6,6 +6,7 @@
  import { revealNotice } from '$lib/ui/reveal-notice';
  import { describeDepositDeadline } from '$lib/scheduling/deposits';
  import { buildSelfManagementCutoffNotice } from '$lib/scheduling/email-policy';
+ import { comparePriceQuotes, formatQuotedPriceSummary, quotedPriceEstimateNotice } from '$lib/booking/pricing';
  import { formatDepositMoney } from '$lib/scheduling/reschedule-terms';
  import { whatsappHrefFor } from '$lib/device';
  import type { PatientManagementPanelData, PatientManagementFeedback } from '$lib/scheduling/patient-management-page';
@@ -77,6 +78,9 @@
       context: 'reschedule_target'
      })
    : null
+ );
+ const reschedulePriceComparison = $derived(
+  comparePriceQuotes(context.currentPriceQuote, context.reschedulePriceQuote)
  );
  const rescheduleDepositDeadline = $derived(
   terms?.required && terms.amount && terms.due_at
@@ -162,6 +166,27 @@
     <h3 class="ux-section-title">Revisá el cambio antes de confirmar</h3>
     <p class="mt-3 font-bold text-fg bk-text">Nuevo turno: {formatDateTime(context.selectedStart, context.timezone)}</p>
     {#if context.durationMinutes !== null}<p class="mt-2 text-fg-65 bk-muted">Duración vigente: {formatDuration(context.durationMinutes)}.</p>{/if}
+    {#if reschedulePriceComparison}
+     {@const currentSummary = reschedulePriceComparison.current ? formatQuotedPriceSummary(reschedulePriceComparison.current) : null}
+     {@const targetSummary = reschedulePriceComparison.target ? formatQuotedPriceSummary(reschedulePriceComparison.target) : null}
+     {@const targetEstimateNotice = quotedPriceEstimateNotice(reschedulePriceComparison.target, 'booking')}
+     <div class="mt-3 rounded-xl border border-line bg-fill-04 p-3 text-sm bk-line" data-reschedule-price-comparison>
+      <p class="font-bold text-fg bk-text">
+       {reschedulePriceComparison.changed
+        ? 'Arancel según la nueva fecha'
+        : 'Arancel del turno (se mantiene igual)'}
+      </p>
+      {#if currentSummary}
+       <p class="mt-1 text-fg-65 bk-muted">Turno actual: <span class="font-semibold text-fg bk-text">{currentSummary.inline}</span></p>
+      {/if}
+      {#if targetSummary}
+       <p class="mt-1 text-fg-65 bk-muted">Nueva fecha: <span class="font-semibold text-fg bk-text">{targetSummary.inline}</span></p>
+      {/if}
+      {#if targetEstimateNotice}
+       <p class="mt-1.5 text-xs text-fg-65 bk-muted">{targetEstimateNotice}</p>
+      {/if}
+     </div>
+    {/if}
     {#if positive(terms.forfeit_amount)}<p class="mt-3 text-fg bk-text">La seña anterior de {formatDepositMoney(terms.forfeit_amount)} dejará de aplicarse al precio de esta consulta al confirmar el cambio. El pago queda registrado.</p>{/if}
     {#if positive(terms.credit_amount)}<p class="mt-3 text-fg bk-text">Anticipos registrados que seguirán a cuenta: {formatDepositMoney(terms.credit_amount)}.</p>{/if}
     {#if terms.required && terms.amount}
@@ -175,13 +200,14 @@
     {:else}<p class="mt-3 text-fg-65 bk-muted">Este cambio no genera una nueva seña.</p>{/if}
     {#if rescheduleTargetCutoffNotice}<p class="ux-alert ux-alert-warning mt-3" role="status">{rescheduleTargetCutoffNotice}</p>{/if}
     {#if terms.quote_amount === null}<p class="mt-3 text-sm text-fg-65 bk-muted">No hay un arancel registrado para calcular cuánto resta de la consulta. Podés consultarlo con el consultorio.</p>
-    {:else if terms.quote_remainder !== null}<p class="mt-3 text-sm text-fg-65 bk-muted">Arancel registrado menos anticipos aplicables: {formatDepositMoney(terms.quote_remainder)}. Este cálculo sólo incluye los anticipos registrados en este turno.</p>{/if}
+    {:else if terms.quote_remainder !== null}<p class="mt-3 text-sm text-fg-65 bk-muted">{reschedulePriceComparison?.hasInsurance ? 'Arancel particular menos anticipos aplicables' : 'Arancel registrado menos anticipos aplicables'}: {formatDepositMoney(terms.quote_remainder)}. Este cálculo sólo incluye los anticipos registrados en este turno.</p>{/if}
     <form method="POST" action="?/reschedule" class="mt-5" use:enhance={progressive}>
      {@render hiddenFields(fields)}
      <input type="hidden" name="starts_at" value={context.selectedStart} />
      <input type="hidden" name="availability_revision" value={context.availabilityRevision} />
      <input type="hidden" name="integration_revision" value={context.integrationRevision ?? ''} />
      <input type="hidden" name="financial_terms" value={JSON.stringify(terms)} />
+     <input type="hidden" name="reschedule_price_quote_hash" value={context.reschedulePriceQuote?.hash ?? ''} />
      <button class="ux-btn-primary w-full" disabled={busy}>{busy ? 'Guardando el cambio…' : 'Confirmar reprogramación'}</button>
     </form>
    </div>

@@ -123,6 +123,7 @@ export const parsePatientManagementView = (value: unknown) => {
   depositCreditCutoffHours,
   cancellationDepositOutcome,
   cancelledByDepositExpiry,
+  reschedulePriceQuote: parsePriceQuote(row.reschedule_price_quote),
   financialTerms: row.financial_terms === null ? null : parseRescheduleFinancialTerms(row.financial_terms),
   financialSummary: { appliedAmount: money(financial.applied_amount), forfeitedAmount: money(financial.forfeited_amount), unresolvedAmount: money(financial.unresolved_amount) }
  };
@@ -161,6 +162,7 @@ export const listPatientManagementSlots = async (client: CitaSupabaseClient, vie
 export type PatientManagementCommand = {
  operationId: string; expectedRevision: string; action: 'cancel' | 'confirm' | 'reschedule';
  startsAt?: string | null; availabilityRevision?: number | null; integrationRevision?: number | null; financialTerms?: unknown;
+ reschedulePriceQuoteHash?: string | null;
 };
 
 /** Only the exact authorized receipt may bypass current-slot preflight. A new
@@ -171,9 +173,11 @@ export const applyPatientManagementCommand = async (client: CitaSupabaseClient, 
  token(access.token); uuid(input.operationId); token(input.expectedRevision);
  if (typeof access.legacy !== 'boolean' || !['cancel', 'confirm', 'reschedule'].includes(input.action)) return invalid();
  const moving = input.action === 'reschedule';
- if (!moving && [input.startsAt, input.availabilityRevision, input.integrationRevision, input.financialTerms].some(value => value != null)) return invalid();
+ if (!moving && [input.startsAt, input.availabilityRevision, input.integrationRevision, input.financialTerms, input.reschedulePriceQuoteHash].some(value => value != null)) return invalid();
  const startsAt = moving ? instant(input.startsAt) : null;
  const terms = moving ? parseRescheduleFinancialTerms(input.financialTerms) : null;
+ const priceHash = moving && typeof input.reschedulePriceQuoteHash === 'string' ? input.reschedulePriceQuoteHash.trim() : null;
+ if (priceHash !== null && priceHash !== '' && !/^[0-9a-f]{64}$/i.test(priceHash)) return invalid();
  const args = {
   p_token: access.token, p_legacy: access.legacy, p_operation_id: input.operationId, p_expected_revision: input.expectedRevision,
   p_action: input.action, p_starts_at: startsAt, p_availability_revision: moving ? counter(input.availabilityRevision) : null,
@@ -196,7 +200,12 @@ export const applyPatientManagementCommand = async (client: CitaSupabaseClient, 
    if (!selection.slots.some(slot => sameManagementInstant(slot.starts_at, startsAt!))) throw new Error('APPOINTMENT_SLOT_UNAVAILABLE');
   }
  }
- const { data, error } = await client.rpc('apply_patient_appointment_management', args);
+ const { data, error } = moving && priceHash !== null
+  ? await client.rpc('apply_patient_appointment_management_with_price', {
+     ...args,
+     p_expected_reschedule_price_hash: priceHash
+    })
+  : await client.rpc('apply_patient_appointment_management', args);
  if (error) throw error;
  return parseCommandResult(data);
 };
@@ -205,6 +214,7 @@ export const patientManagementErrorMessage = (error: unknown): string => {
  const candidate = error instanceof Error ? { message: error.message, code: '' } :
   typeof error === 'object' && error !== null ? error as { message?: unknown; code?: unknown } : {};
  const raw = typeof candidate.message === 'string' ? candidate.message : '';
+ if (raw.includes('PRICE_QUOTE_CHANGED')) return 'El arancel para esa fecha cambió mientras revisabas el turno. Recargá la página, revisá los nuevos importes y confirmá nuevamente.';
  if (raw.includes('APPOINTMENT_LINK_UNAVAILABLE')) return 'Este enlace ya no está disponible. Pedile al consultorio un enlace actualizado.';
  if (raw.includes('APPOINTMENT_OPERATION_CONFLICT')) return 'Esta acción ya se utilizó con otros datos. Revisá el turno antes de continuar.';
  if (raw.includes('APPOINTMENT_MANAGEMENT_CHANGED') || raw.includes('APPOINTMENT_FINANCIAL_TERMS_CHANGED'))

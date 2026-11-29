@@ -1,3 +1,4 @@
+import type { PriceQuote } from '$lib/booking/pricing';
 import type { CancellationDepositOutcome } from './deposits';
 import type { RescheduleFinancialTerms } from './reschedule-terms';
 
@@ -9,6 +10,8 @@ export type PatientManagementPanelData = {
  selfManagementWindowClosed?: boolean;
  depositCreditCutoffHours?: number | null;
  cancellationDepositOutcome?: CancellationDepositOutcome | null;
+ currentPriceQuote?: PriceQuote | null;
+ reschedulePriceQuote?: PriceQuote | null;
  practiceWhatsApp?: { whatsappUrl: string; whatsappWebUrl: string } | null;
  practicePhone?: string | null;
  device?: 'android' | 'ios' | 'desktop' | 'unknown';

@@ -11,11 +11,16 @@ import {
 	readText
 } from '$lib/contracts/json';
 import {
+	formatQuotedPriceSummary,
+	quotedPriceEstimateNotice
+} from '$lib/booking/pricing';
+import {
 	describeDepositDeadline,
 	formatDepositAmount,
 	parseAppointmentDeposit,
 	parseCancellationDepositOutcome
 } from '$lib/scheduling/deposits';
+import { parsePriceQuote } from '$lib/scheduling/price-contracts';
 import {
 	APPOINTMENT_EMAIL_PURPOSES,
 	resolveAppointmentEmailContext,
@@ -268,6 +273,26 @@ export const buildAppointmentEmail = (
 	if (!cancelled && !virtual && addressInstructions) {
 		details.push(`Indicaciones: ${addressInstructions}`);
 		detailsHtml.push(paragraph(`Indicaciones: ${addressInstructions}`));
+	}
+	const priceQuote = !cancelled
+		? (() => {
+				try {
+					return parsePriceQuote(snapshot.price_quote_snapshot);
+				} catch {
+					return null;
+				}
+			})()
+		: null;
+	if (!cancelled && priceQuote) {
+		const priceSummary = formatQuotedPriceSummary(priceQuote);
+		const priceLabel = `Arancel para la fecha del turno: ${priceSummary.inline}`;
+		details.push(priceLabel);
+		detailsHtml.push(paragraph(priceLabel));
+		const estimateNotice = quotedPriceEstimateNotice(priceQuote, 'registered');
+		if (estimateNotice) {
+			details.push(estimateNotice);
+			detailsHtml.push(paragraph(estimateNotice));
+		}
 	}
 
 	const depositLines: string[] = [];

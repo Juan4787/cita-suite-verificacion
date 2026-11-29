@@ -4163,6 +4163,7 @@ export type Database = {
           currency: string
           first_adjustment_month: string
           id: string
+          insurance_base_amount: number | null
           monthly_percentage: number
           professional_id: string | null
           revision: number
@@ -4177,6 +4178,7 @@ export type Database = {
           currency?: string
           first_adjustment_month: string
           id?: string
+          insurance_base_amount?: number | null
           monthly_percentage: number
           professional_id?: string | null
           revision?: number
@@ -4191,6 +4193,7 @@ export type Database = {
           currency?: string
           first_adjustment_month?: string
           id?: string
+          insurance_base_amount?: number | null
           monthly_percentage?: number
           professional_id?: string | null
           revision?: number
@@ -4442,6 +4445,21 @@ export type Database = {
         Args: {
           p_action: string
           p_availability_revision?: number
+          p_expected_revision: string
+          p_financial_terms?: Json
+          p_integration_revision?: number
+          p_legacy: boolean
+          p_operation_id: string
+          p_starts_at?: string
+          p_token: string
+        }
+        Returns: Json
+      }
+      apply_patient_appointment_management_with_price: {
+        Args: {
+          p_action: string
+          p_availability_revision?: number
+          p_expected_reschedule_price_hash?: string
           p_expected_revision: string
           p_financial_terms?: Json
           p_integration_revision?: number
@@ -5613,6 +5631,15 @@ export type Database = {
         Returns: Json
       }
       get_public_service_price_quote: {
+        Args: {
+          p_business_id: string
+          p_date: string
+          p_professional_ids: string[]
+          p_service_id: string
+        }
+        Returns: Json
+      }
+      get_staff_service_price_quote: {
         Args: {
           p_business_id: string
           p_date: string

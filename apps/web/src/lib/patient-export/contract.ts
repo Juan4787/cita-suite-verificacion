@@ -94,6 +94,8 @@ export type PatientExportAppointmentRow = {
 	status: 'reserved' | 'confirmed' | 'cancelled' | 'reschedule_requested';
 	source: PatientExportAppointmentSource;
 	service_name_snapshot: string;
+	quoted_particular_amount?: number | string | null;
+	quoted_insurance_amount?: number | string | null;
 	internal_note: string | null;
 	professional_name_snapshot: string;
 	confirmed_at: string | null;

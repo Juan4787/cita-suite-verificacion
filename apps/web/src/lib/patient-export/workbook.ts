@@ -98,6 +98,8 @@ export const PATIENT_EXPORT_SHEET_DEFINITIONS = [
 			'Estado',
 			'Origen',
 			'Servicio',
+			'Arancel particular',
+			'Arancel con obra social',
 			'Nota interna',
 			'Profesional principal',
 			'Fecha de confirmación',
@@ -107,7 +109,7 @@ export const PATIENT_EXPORT_SHEET_DEFINITIONS = [
 			'Fecha de creación',
 			'Última actualización'
 		],
-		widths: [32, 18, 25, 25, 28, 24, 32, 42, 32, 25, 25, 30, 40, 25, 25]
+		widths: [32, 18, 25, 25, 28, 24, 32, 20, 24, 42, 32, 25, 25, 30, 40, 25, 25]
 	},
 	{
 		name: 'Profesionales de turnos',
@@ -758,6 +760,20 @@ export const buildPatientExportWorkbook = (
 			record: `Turno del ${startsAt}`,
 			field
 		});
+		const particularAmount = exactExcelAmount(row.quoted_particular_amount ?? null);
+		const particularCell =
+			particularAmount === null
+				? null
+				: typeof particularAmount === 'number'
+					? number(particularAmount)
+					: exportText(particularAmount, context('Arancel particular'));
+		const insuranceAmount = exactExcelAmount(row.quoted_insurance_amount ?? null);
+		const insuranceCell =
+			insuranceAmount === null
+				? null
+				: typeof insuranceAmount === 'number'
+					? number(insuranceAmount)
+					: exportText(insuranceAmount, context('Arancel con obra social'));
 		return [
 			exportText(identity.fullName, context('Paciente')),
 			exportText(identity.dni, context('DNI')),
@@ -766,6 +782,8 @@ export const buildPatientExportWorkbook = (
 			text(APPOINTMENT_STATUS[row.status]),
 			text(APPOINTMENT_SOURCE[row.source]),
 			exportText(row.service_name_snapshot, context('Servicio')),
+			particularCell,
+			insuranceCell,
 			exportText(row.internal_note, context('Nota interna')),
 			exportText(row.professional_name_snapshot, context('Profesional principal')),
 			nullableText(formatTimestamp(row.confirmed_at)),

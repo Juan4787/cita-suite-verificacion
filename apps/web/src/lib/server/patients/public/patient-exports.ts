@@ -278,6 +278,14 @@ const nullableExactAmount = (
 	return invalidDependency();
 };
 
+const optionalNullableExactAmount = (
+	row: Record<string, unknown>,
+	key: string
+): number | string | null => {
+	if (row[key] === undefined) return null;
+	return nullableExactAmount(row, key);
+};
+
 const parsePatientExportRow = (
 	dataset: PatientExportDataset,
 	row: Record<string, unknown>
@@ -356,6 +364,8 @@ const parsePatientExportRow = (
 					'admin'
 				] as const),
 				service_name_snapshot: requiredString(row, 'service_name_snapshot'),
+				quoted_particular_amount: optionalNullableExactAmount(row, 'quoted_particular_amount'),
+				quoted_insurance_amount: optionalNullableExactAmount(row, 'quoted_insurance_amount'),
 				internal_note: nullableString(row, 'internal_note'),
 				professional_name_snapshot: requiredString(row, 'professional_name_snapshot'),
 				confirmed_at: nullableTimestamp(row, 'confirmed_at'),

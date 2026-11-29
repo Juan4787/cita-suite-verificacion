@@ -181,7 +181,7 @@
 				<label>
 					<span class="ux-label">Porcentaje del arancel</span>
 					<input name="percentage" inputmode="decimal" bind:value={percentage} disabled={!canSave} class="ux-input" placeholder="35" />
-					<span class="mt-1 block text-xs text-copy-subtle">Se redondea con la misma unidad que el arancel.</span>
+					<span class="mt-1 block text-xs text-copy-subtle">Si la prestación tiene arancel con obra social y particular, el porcentaje se calcula sobre el arancel particular. Se redondea con la misma unidad que el arancel.</span>
 					{#if errors.percentage}<span class="mt-1 block text-sm text-warning-300">{errors.percentage}</span>{/if}
 				</label>
 				{#if withoutFee.length > 0}

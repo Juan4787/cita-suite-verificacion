@@ -3,6 +3,7 @@
 // desde el estado ACTUAL del turno; no cachear (lleva el token en la URL).
 
 import { error } from '@sveltejs/kit';
+import { formatQuotedPriceSummary } from '$lib/booking/pricing';
 import { loadAppointmentForManagementAccess } from '$lib/server/scheduling/public/appointment-token';
 import { buildAppointmentReceiptPdf, type ReceiptField } from '$lib/server/scheduling/public/receipt-pdf';
 import { formatDateTime } from '$lib/utils/format';
@@ -23,6 +24,12 @@ export const createPatientReceiptPdf = (legacy: boolean): RequestHandler => asyn
 		{ label: 'Fecha y hora', value: formatDateTime(appointment.starts_at, business.timezone) }
 	];
 	if (appointment.booking_context) fields.push({ label: 'Modalidad', value: BOOKING_MODALITY_LABELS[appointment.booking_context.modality] });
+	if (appointment.price_quote_snapshot) {
+		fields.push({
+			label: 'Arancel registrado',
+			value: formatQuotedPriceSummary(appointment.price_quote_snapshot).inline
+		});
+	}
 	if (business.address) fields.push({ label: 'Ubicación', value: business.address });
 	if (business.address_instructions) {
 		fields.push({ label: 'Indicaciones', value: business.address_instructions });

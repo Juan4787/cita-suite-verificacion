@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 
- import {formatQuotedPrice, quotedPriceEstimateNotice} from '$lib/booking/pricing';
+ import {formatQuotedPriceSummary, quotedPriceEstimateNotice} from '$lib/booking/pricing';
     import { describeDepositDeadline } from '$lib/scheduling/deposits';
     import { buildSelfManagementCutoffNotice } from '$lib/scheduling/email-policy';
     import { splitTextWithHttpsLinks } from '$lib/utils/safe-links';
@@ -78,10 +78,16 @@
                 {/if}
             {/if}
             {#if data.appointment.price_quote_snapshot}
+                {@const priceSummary = formatQuotedPriceSummary(data.appointment.price_quote_snapshot)}
                 {@const registeredPriceNotice = quotedPriceEstimateNotice(data.appointment.price_quote_snapshot, 'registered')}
                 <section class="ux-card">
                     <h2 class="ux-section-title">Arancel registrado al reservar</h2>
-                    <p class="mt-2 font-bold">{formatQuotedPrice(data.appointment.price_quote_snapshot)}</p>
+                    {#if priceSummary.hasInsurance}
+                        <p class="mt-2 font-bold">{priceSummary.insuranceLine}</p>
+                        <p class="mt-1 font-bold">{priceSummary.particularLine}</p>
+                    {:else}
+                        <p class="mt-2 font-bold">{priceSummary.particularLine}</p>
+                    {/if}
                     {#if registeredPriceNotice}<p class="mt-2 text-sm text-fg-70 bk-muted">{registeredPriceNotice}</p>{/if}
                 </section>
             {/if}

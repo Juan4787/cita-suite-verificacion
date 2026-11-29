@@ -34,6 +34,8 @@ export const loadPatientManagementScreen = async (client: CitaSupabaseClient, ac
   selfManagementWindowClosed: view.selfManagementWindowClosed === true,
   depositCreditCutoffHours: view.depositCreditCutoffHours ?? null,
   cancellationDepositOutcome: view.cancellationDepositOutcome ?? null,
+  currentPriceQuote: appointment.price_quote_snapshot ?? null,
+  reschedulePriceQuote: view.reschedulePriceQuote ?? null,
   practicePhone: appointment.business.phone ?? null,
   date, slots: [], selectedStart: null, availabilityRevision: null, integrationRevision: view.integration?.revision ?? null,
   durationMinutes: view.durationMinutes, financialTerms: view.financialTerms, financialSummary: view.financialSummary, unavailableMessage: null
@@ -77,7 +79,7 @@ export const submitPatientManagementAction = async (client: CitaSupabaseClient, 
  try {
   const form = await readBoundedBookingForm(request, []);
   const allowed = new Set(['operation_id', 'expected_revision', ...(action === 'cancel' ? ['confirm_cancel'] : action === 'reschedule' ?
-   ['starts_at', 'availability_revision', 'integration_revision', 'financial_terms'] : [])]);
+   ['starts_at', 'availability_revision', 'integration_revision', 'financial_terms', 'reschedule_price_quote_hash'] : [])]);
   if ([...form.keys()].some(key => !allowed.has(key))) throw new Error('MANAGEMENT_FORM_INVALID');
   if (action === 'cancel' && form.get('confirm_cancel') !== 'true') throw new Error('MANAGEMENT_FORM_INVALID');
   const input: PatientManagementCommand = { action, operationId: field(form, 'operation_id'), expectedRevision: field(form, 'expected_revision') };
@@ -87,8 +89,12 @@ export const submitPatientManagementAction = async (client: CitaSupabaseClient, 
    input.startsAt = field(form, 'starts_at'); input.availabilityRevision = numeric(form, 'availability_revision');
    input.integrationRevision = field(form, 'integration_revision') === '' ? null : numeric(form, 'integration_revision');
    input.financialTerms = JSON.parse(terms);
+   const rawPriceHash = form.get('reschedule_price_quote_hash');
+   if (typeof rawPriceHash === 'string') {
+    input.reschedulePriceQuoteHash = rawPriceHash;
+   }
   }
-  submitted = Object.fromEntries([...allowed].map(key => [key, field(form, key)]));
+  submitted = Object.fromEntries([...form.entries()].flatMap(([key, value]) => typeof value === 'string' && allowed.has(key) ? [[key, value]] : []));
   const result = await applyPatientManagementCommand(client, access, input);
   const message = result.idempotentReplay ? 'Esta acción ya estaba guardada. Revisá el estado actual del turno.' :
    !result.changed ? 'Esta acción no necesitó cambios. Revisá el estado actual del turno.' :
@@ -98,7 +104,7 @@ export const submitPatientManagementAction = async (client: CitaSupabaseClient, 
   logServerFailure('Error en una acción de autogestión', error);
   const raw = error instanceof Error ? error.message : typeof error === 'object' && error !== null && 'message' in error ? String(error.message) : '';
   const invalidForm = error instanceof InvalidDataContractError || error instanceof SyntaxError || /^(MANAGEMENT_FORM_INVALID|BOOKING_FORM_INVALID)$/.test(raw);
-  const knownRejection = !(error instanceof ManagementResultUncertainError) && (invalidForm || raw.startsWith('APPOINTMENT_') ||
+  const knownRejection = !(error instanceof ManagementResultUncertainError) && (invalidForm || raw.startsWith('APPOINTMENT_') || raw.startsWith('PRICE_') ||
    (typeof error === 'object' && error !== null && 'code' in error && error.code === '23P01'));
   return { success: false, action, message: invalidForm ? 'Revisá el turno y sus condiciones antes de confirmar la acción.' : patientManagementErrorMessage(error),
    submitted, retrySameOperation: !!submitted && !knownRejection };

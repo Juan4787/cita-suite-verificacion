@@ -2,6 +2,9 @@ export type PriceQuote = {
   amount: number;
   base_amount: number;
   current_amount?: number;
+  insurance_amount?: number;
+  insurance_base_amount?: number;
+  insurance_current_amount?: number;
   currency: string;
   date: string;
   month: string;
@@ -20,6 +23,7 @@ export type PricePolicy = {
   service_id: string;
   professional_id: string | null;
   base_amount: number;
+  insurance_base_amount?: number | null;
   base_month: string;
   first_adjustment_month: string;
   monthly_percentage: number;
@@ -46,18 +50,121 @@ export const formatQuotedPrice = (
     maximumFractionDigits: 0,
   }).format(quote.amount);
 
+export const hasInsuranceQuote = (
+  quote: Pick<PriceQuote, "insurance_amount"> | null | undefined,
+): quote is { insurance_amount: number } =>
+  typeof quote?.insurance_amount === "number" &&
+  Number.isSafeInteger(quote.insurance_amount) &&
+  quote.insurance_amount >= 0;
+
+export type QuotedPriceSummary = {
+  hasInsurance: boolean;
+  particularAmount: string;
+  particularLine: string;
+  insuranceAmount: string | null;
+  insuranceLine: string | null;
+  inline: string;
+};
+
+/** Single source of truth for displaying one fee or both (obra social + particular). */
+export const formatQuotedPriceSummary = (
+  quote: Pick<PriceQuote, "amount" | "currency" | "insurance_amount">,
+): QuotedPriceSummary => {
+  const particularAmount = formatQuotedPrice({
+    amount: quote.amount,
+    currency: quote.currency,
+  });
+  if (!hasInsuranceQuote(quote)) {
+    return {
+      hasInsurance: false,
+      particularAmount,
+      particularLine: particularAmount,
+      insuranceAmount: null,
+      insuranceLine: null,
+      inline: particularAmount,
+    };
+  }
+  const insuranceAmount = formatQuotedPrice({
+    amount: quote.insurance_amount,
+    currency: quote.currency,
+  });
+  const insuranceLine = `Con obra social: orden + ${insuranceAmount}`;
+  const particularLine = `Particular: ${particularAmount}`;
+  return {
+    hasInsurance: true,
+    particularAmount,
+    particularLine,
+    insuranceAmount,
+    insuranceLine,
+    inline: `${insuranceLine} · ${particularLine}`,
+  };
+};
+
 export const ESTIMATED_PRICE_BOOKING_NOTICE =
   "Este arancel incluye los ajustes configurados por el consultorio para la fecha elegida. Es un valor estimado que puede actualizarse.";
+export const ESTIMATED_DUAL_PRICE_BOOKING_NOTICE =
+  "Estos aranceles incluyen los ajustes configurados por el consultorio para la fecha elegida. Son valores estimados que pueden actualizarse.";
 export const ESTIMATED_PRICE_REGISTERED_NOTICE =
   "Es un valor estimado según los ajustes previstos al reservar y puede actualizarse.";
+export const ESTIMATED_DUAL_PRICE_REGISTERED_NOTICE =
+  "Son valores estimados según los ajustes previstos al reservar y pueden actualizarse.";
 export const quotedPriceEstimateNotice = (
-  quote: Pick<PriceQuote, "adjusted"> | null | undefined,
+  quote: Pick<PriceQuote, "adjusted" | "insurance_amount"> | null | undefined,
   context: "booking" | "registered" = "booking",
 ): string | null => {
   if (!quote?.adjusted) return null;
-  return context === "registered"
-    ? ESTIMATED_PRICE_REGISTERED_NOTICE
+  const dual = hasInsuranceQuote(quote);
+  if (context === "registered") {
+    return dual
+      ? ESTIMATED_DUAL_PRICE_REGISTERED_NOTICE
+      : ESTIMATED_PRICE_REGISTERED_NOTICE;
+  }
+  return dual
+    ? ESTIMATED_DUAL_PRICE_BOOKING_NOTICE
     : ESTIMATED_PRICE_BOOKING_NOTICE;
+};
+
+export type PriceQuoteComparison = {
+  current: PriceQuote | null;
+  target: PriceQuote | null;
+  changed: boolean;
+  particularChanged: boolean;
+  insuranceChanged: boolean;
+  particularDelta: number | null;
+  insuranceDelta: number | null;
+  hasInsurance: boolean;
+};
+
+/** Compares current and rescheduled quotes across both particular and obra social amounts. */
+export const comparePriceQuotes = (
+  current: PriceQuote | null | undefined,
+  target: PriceQuote | null | undefined,
+): PriceQuoteComparison | null => {
+  const prev = current ?? null;
+  const next = target ?? null;
+  if (!prev && !next) return null;
+  const prevParticular = prev ? prev.amount : null;
+  const nextParticular = next ? next.amount : null;
+  const prevInsurance = hasInsuranceQuote(prev) ? prev.insurance_amount : null;
+  const nextInsurance = hasInsuranceQuote(next) ? next.insurance_amount : null;
+  const particularChanged = prevParticular !== nextParticular;
+  const insuranceChanged = prevInsurance !== nextInsurance;
+  return {
+    current: prev,
+    target: next,
+    changed: particularChanged || insuranceChanged,
+    particularChanged,
+    insuranceChanged,
+    particularDelta:
+      prevParticular !== null && nextParticular !== null
+        ? nextParticular - prevParticular
+        : null,
+    insuranceDelta:
+      prevInsurance !== null && nextInsurance !== null
+        ? nextInsurance - prevInsurance
+        : null,
+    hasInsurance: prevInsurance !== null || nextInsurance !== null,
+  };
 };
 export const MAX_PRICE_MONTH_OFFSET = 600;
 export const MAX_PRICE_PREVIEW_RESULTS = 120;
