@@ -361,6 +361,8 @@ test('@ux-audit-fase-a medición informativa completa de criterios UX, accesibil
 		// 2. Pantallas de SECRETARIA / PROFESIONAL (P1 + P2)
 		await chooseTheme(page, 'light');
 		await loginWithSharedSession(page, { email: f.email, password: f.password });
+		await page.waitForURL(/\/odonto\//, { timeout: 15_000 }).catch(() => {});
+		await page.waitForLoadState('networkidle').catch(() => {});
 		const staffScreens: Array<{ name: string; url: string; full26?: boolean; capture?: boolean }> = [
 			{ name: 's1-agenda-dia', url: `${origin}/odonto/agenda`, capture: true },
 			{ name: 's1-agenda-semana', url: `${origin}/odonto/agenda/semana`, capture: true },
