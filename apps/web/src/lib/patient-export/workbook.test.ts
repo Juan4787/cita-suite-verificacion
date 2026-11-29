@@ -71,7 +71,8 @@ describe('patient export workbook v2', () => {
 				'Última actualización'
 			],
 			[
-				'Paciente', 'DNI', 'Inicio', 'Fin', 'Estado', 'Origen', 'Servicio', 'Nota interna',
+				'Paciente', 'DNI', 'Inicio', 'Fin', 'Estado', 'Origen', 'Servicio',
+				'Arancel particular', 'Arancel con obra social', 'Nota interna',
 				'Profesional principal', 'Fecha de confirmación', 'Fecha de cancelación',
 				'Pedido de reprogramación', 'Motivo de cancelación', 'Fecha de creación',
 				'Última actualización'

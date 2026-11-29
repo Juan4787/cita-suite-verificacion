@@ -101,13 +101,13 @@
 <div class="relative">
 	<button
 		type="button"
-		class="ux-input flex items-center justify-between gap-2 text-left"
+		class="ux-input flex items-center justify-between gap-1.5 px-3 text-left sm:gap-2 sm:px-4"
 		aria-haspopup="dialog"
 		aria-expanded={open}
 		onclick={toggleOpen}
 	>
-		<span class="flex min-w-0 items-center gap-2.5">
-			<svg class="h-5 w-5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<span class="flex min-w-0 items-center gap-2 sm:gap-2.5">
+			<svg class="h-4 w-4 shrink-0 text-accent sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<rect x="3" y="4.5" width="18" height="17" rx="3" />
 				<path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
 			</svg>

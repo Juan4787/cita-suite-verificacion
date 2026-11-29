@@ -113,6 +113,8 @@ export const makePatientExportDatasets = (): PatientExportDatasetRows => ({
 			status: 'reschedule_requested',
 			source: 'public_booking',
 			service_name_snapshot: 'Consulta inicial',
+			quoted_particular_amount: null,
+			quoted_insurance_amount: null,
 			internal_note: '-texto',
 			professional_name_snapshot: 'Dra. Álvarez',
 			confirmed_at: null,

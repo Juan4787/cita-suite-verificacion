@@ -289,6 +289,12 @@ textarea.patient-control {
   grid-row: 2;
   justify-self: start;
 }
+.patient-price[data-dual-price-summary] {
+  grid-column: 1 / -1;
+  max-width: 100%;
+  font-size: 0.95rem;
+  padding: 0.55rem 0.8rem;
+}
 .patient-email-help {
   margin-top: 0.45rem;
   color: var(--patient-muted);

@@ -3,7 +3,7 @@ import {listBusinessRoleAccess} from '$lib/server/access/public/team-access';
 import { boolFromForm, scheduleBlocksFromForm, professionalSchedulePayload } from '$lib/team/professional-form';
 import type { BusinessContext } from '$lib/access/contracts';
 import { parsePriceAdjustments } from '$lib/scheduling/price-contracts';
-import { previewMonthlyPrices, formatQuotedPrice, monthForTimezone } from '$lib/booking/pricing';
+import { previewMonthlyPrices, formatQuotedPriceSummary, monthForTimezone } from '$lib/booking/pricing';
 import {
 	professionalRuleScope,
 	professionalExceptionType,
@@ -488,20 +488,35 @@ export async function loadProfessionalEditor(
 			);
 		if (policy) {
 			try {
+				const adjustments = parsePriceAdjustments(policy.service_price_monthly_adjustments);
 				const [quote] = previewMonthlyPrices(
 					String(policy.base_amount),
 					String(policy.monthly_percentage),
 					String(policy.rounding_unit),
 					policy.base_month.slice(0, 7),
 					policy.first_adjustment_month.slice(0, 7),
-					parsePriceAdjustments(policy.service_price_monthly_adjustments),
+					adjustments,
 					1,
 					currentMonth
 				);
-				currentPriceLabels[service.id] = formatQuotedPrice({
+				const insuranceAmount =
+					policy.insurance_base_amount !== null && policy.insurance_base_amount !== undefined
+						? previewMonthlyPrices(
+								String(policy.insurance_base_amount),
+								String(policy.monthly_percentage),
+								String(policy.rounding_unit),
+								policy.base_month.slice(0, 7),
+								policy.first_adjustment_month.slice(0, 7),
+								adjustments,
+								1,
+								currentMonth
+							)[0]?.amount
+						: undefined;
+				currentPriceLabels[service.id] = formatQuotedPriceSummary({
 					amount: quote.amount,
+					insurance_amount: insuranceAmount,
 					currency: policy.currency
-				});
+				}).inline;
 			} catch {
 				currentPriceLabels[service.id] = 'Revisar configuración de arancel';
 			}

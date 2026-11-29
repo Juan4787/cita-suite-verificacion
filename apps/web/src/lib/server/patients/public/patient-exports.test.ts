@@ -261,6 +261,8 @@ describe('patient export server contract', () => {
 				status: 'reschedule_requested',
 				source: 'manual',
 				service_name_snapshot: 'Consulta',
+				quoted_particular_amount: '44000',
+				quoted_insurance_amount: '16500',
 				internal_note: null,
 				professional_name_snapshot: 'Dra. Uno',
 				confirmed_at: null,

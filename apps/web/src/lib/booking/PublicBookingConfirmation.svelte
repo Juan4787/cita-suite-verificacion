@@ -6,7 +6,7 @@
  import { isRecord } from '$lib/contracts/json';
  import type { BookingViewData, BookingFormState, BookingConfirmation } from '$lib/scheduling/booking-view';
  import { normalizePatientFullName, patientFullNameErrorMessage, PATIENT_FULL_NAME_INVALID_ERROR_MESSAGE } from '$lib/utils/patient-name';
- import { formatQuotedPrice, quotedPriceEstimateNotice } from './pricing';
+ import { formatQuotedPriceSummary, quotedPriceEstimateNotice } from './pricing';
  import { buildNoEmailWhatsAppLinks } from './no-email-assistance';
  import { buildDepositTermsNotice, DEPOSIT_TERMS_UNAVAILABLE_NOTICE } from '$lib/scheduling/deposits';
  import { bookingReschedulePolicyNotice, buildSelfManagementCutoffNotice } from '$lib/scheduling/email-policy';
@@ -281,14 +281,25 @@
 				        {selection.bookingMode === "joint" ? "con el equipo" : "con"}
 				        {professionalSelectionLabel}
 				      </h2>
-				      {#if currentPriceQuote || selectedService.price_label}<p
+				      {#if currentPriceQuote}
+				        {@const priceSummary = formatQuotedPriceSummary(currentPriceQuote)}
+				        {#if priceSummary.hasInsurance}
+				          <div class="patient-price space-y-0.5 text-sm font-bold tabular-nums" data-dual-price-summary>
+				            <span class="sr-only">Arancel para la fecha elegida: </span>
+				            <p>{priceSummary.insuranceLine}</p>
+				            <p>{priceSummary.particularLine}</p>
+				          </div>
+				        {:else}
+				          <p class="patient-price">
+				            <span class="sr-only">Arancel para la fecha elegida: </span>{priceSummary.inline}
+				          </p>
+				        {/if}
+				      {:else if selectedService.price_label}<p
 				          class="patient-price"
 				        >
 				          <span class="sr-only"
 				            >Arancel para la fecha elegida:
-				          </span>{currentPriceQuote
-				            ? formatQuotedPrice(currentPriceQuote)
-				            : selectedService.price_label}
+				          </span>{selectedService.price_label}
 				        </p>{/if}
 				    </div>
 				    <p class="patient-summary-date">

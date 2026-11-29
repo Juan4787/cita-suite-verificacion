@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
- import {formatQuotedPrice, quotedPriceEstimateNotice} from '$lib/booking/pricing';
+ import {formatQuotedPriceSummary, quotedPriceEstimateNotice} from '$lib/booking/pricing';
  import {splitTextWithHttpsLinks} from '$lib/utils/safe-links';
 	import PatientManagementPanel from '$lib/components/appointments/PatientManagementPanel.svelte';
 	import BookingAppearance from '$lib/booking/BookingAppearance.svelte';
@@ -1731,10 +1731,18 @@
 			</section>
 
 			{#if !managementDecision && appointment.price_quote_snapshot}
+				{@const priceSummary = formatQuotedPriceSummary(appointment.price_quote_snapshot)}
 				{@const registeredPriceNotice = quotedPriceEstimateNotice(appointment.price_quote_snapshot, 'registered')}
 				<section class="ux-card">
 					<h2 class="ux-section-title">Arancel registrado al reservar</h2>
-					<p class="mt-2 font-bold">{formatQuotedPrice(appointment.price_quote_snapshot)}</p>
+					{#if priceSummary.hasInsurance}
+						<div class="mt-2 space-y-1 font-bold tabular-nums">
+							<p>{priceSummary.insuranceLine}</p>
+							<p>{priceSummary.particularLine}</p>
+						</div>
+					{:else}
+						<p class="mt-2 font-bold">{priceSummary.inline}</p>
+					{/if}
 					{#if registeredPriceNotice}
 						<p class="mt-2 text-sm text-fg-70 bk-muted">{registeredPriceNotice}</p>
 					{/if}

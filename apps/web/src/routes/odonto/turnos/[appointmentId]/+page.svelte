@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AppointmentEmailDelivery } from '$lib/scheduling/email-policy';
-import {formatQuotedPrice, quotedPriceEstimateNotice} from '$lib/booking/pricing';
+import { comparePriceQuotes, formatQuotedPriceSummary, quotedPriceEstimateNotice, type PriceQuote } from '$lib/booking/pricing';
 	import BackLink from '$lib/components/BackLink.svelte';
 	import { formatDateTime } from '$lib/utils/format';
 	import { refineDeviceClass, type DeviceClass } from '$lib/device';
@@ -26,7 +26,7 @@ import {formatQuotedPrice, quotedPriceEstimateNotice} from '$lib/booking/pricing
 import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/shared/booking-integration';
 
 	type Slot = { date: string; time: string; starts_at: string; professional_name: string };
- type SlotBatch = { slots: Slot[]; availabilityRevision: number; durationMinutes: number };
+ type SlotBatch = { slots: Slot[]; availabilityRevision: number; durationMinutes: number; targetPriceQuote: PriceQuote | null };
 	type AuditLog = {
 		id: string;
 		user_id: string | null;
@@ -330,6 +330,11 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 
 	const currentSlots = $derived(slotsCache[selectedDate]?.slots ?? []);
 	const selectedSlotTime = $derived(currentSlots.find((s) => s.starts_at === selectedSlot)?.time ?? '');
+	const staffReschedulePriceComparison = $derived(
+		slotsCache[selectedDate]
+			? comparePriceQuotes(data.appointment?.price_quote_snapshot ?? null, slotsCache[selectedDate].targetPriceQuote)
+			: null
+	);
 
 	const monthLabel = $derived(
 		new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(new Date(viewYear, viewMonth, 1))
@@ -383,7 +388,15 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 			} else {
 				if (!Array.isArray(body.slots) || !Number.isSafeInteger(body.availabilityRevision) || body.availabilityRevision < 1 ||
      !Number.isSafeInteger(body.durationMinutes) || body.durationMinutes < 1) throw new Error('Invalid slots');
-    slotsCache = { ...slotsCache, [date]: { slots: body.slots, availabilityRevision: body.availabilityRevision, durationMinutes: body.durationMinutes } };
+    slotsCache = {
+     ...slotsCache,
+     [date]: {
+      slots: body.slots,
+      availabilityRevision: body.availabilityRevision,
+      durationMinutes: body.durationMinutes,
+      targetPriceQuote: body.targetPriceQuote ?? null
+     }
+    };
 			}
 		} catch {
 			if (request !== slotRequest) return;
@@ -588,10 +601,16 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 					</div>
 				{/if}
 				{#if data.appointment.price_quote_snapshot}
+					{@const priceSummary = formatQuotedPriceSummary(data.appointment.price_quote_snapshot)}
 					{@const registeredPriceNotice = quotedPriceEstimateNotice(data.appointment.price_quote_snapshot, 'registered')}
-					<div>
+					<div class={priceSummary.hasInsurance ? 'col-span-2' : ''}>
 						<dt class="text-sm font-semibold text-fg-55">Arancel registrado al reservar</dt>
-						<dd class="mt-1 font-semibold text-fg">{formatQuotedPrice(data.appointment.price_quote_snapshot)}</dd>
+						{#if priceSummary.hasInsurance}
+							<dd class="mt-1 font-semibold text-fg">{priceSummary.insuranceLine}</dd>
+							<dd class="mt-0.5 font-semibold text-fg">{priceSummary.particularLine}</dd>
+						{:else}
+							<dd class="mt-1 font-semibold text-fg">{priceSummary.particularLine}</dd>
+						{/if}
 						{#if registeredPriceNotice}
 							<dd class="mt-1 text-xs text-fg-65">{registeredPriceNotice}</dd>
 						{/if}
@@ -702,12 +721,12 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 						</div>
 
 						<div class="mt-4">
-							<div class="flex items-center justify-between gap-2">
+							<div class="flex flex-wrap items-center justify-between gap-2">
 								<span class="text-sm font-semibold text-fg-65">
 									Horarios ·&nbsp;<span class="text-fg">{selectedDayLabel}</span>
 								</span>
 								{#if loadingSlots}
-									<span class="text-xs font-semibold text-accent-400">Buscando…</span>
+									<span class="shrink-0 whitespace-nowrap text-xs font-semibold text-accent-400">Buscando…</span>
 								{/if}
 							</div>
 
@@ -742,6 +761,43 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 						</div>
 
 						{#if slotsCache[selectedDate]}<p class="mt-4 text-sm text-fg-70">Duración de la consulta: {slotsCache[selectedDate].durationMinutes}&nbsp;minutos.</p>{/if}
+						{#if staffReschedulePriceComparison}
+							{@const currentSummary = staffReschedulePriceComparison.current ? formatQuotedPriceSummary(staffReschedulePriceComparison.current) : null}
+							{@const targetSummary = staffReschedulePriceComparison.target ? formatQuotedPriceSummary(staffReschedulePriceComparison.target) : null}
+							{@const targetEstimateNotice = quotedPriceEstimateNotice(staffReschedulePriceComparison.target, 'booking')}
+							<div class="mt-3 rounded-xl border border-line bg-fill-04 p-3 text-sm" data-staff-reschedule-price-comparison>
+								<p class="font-bold text-fg">
+									{staffReschedulePriceComparison.changed
+										? 'Arancel según la nueva fecha'
+										: 'Arancel del turno (se mantiene igual)'}
+								</p>
+								{#if currentSummary}
+									<div class="mt-2">
+										<p class="text-xs font-semibold text-fg-65">Turno actual</p>
+										{#if currentSummary.hasInsurance}
+											<p class="mt-0.5 font-semibold text-fg">{currentSummary.insuranceLine}</p>
+											<p class="font-semibold text-fg">{currentSummary.particularLine}</p>
+										{:else}
+											<p class="mt-0.5 font-semibold text-fg">{currentSummary.particularLine}</p>
+										{/if}
+									</div>
+								{/if}
+								{#if targetSummary}
+									<div class="mt-2">
+										<p class="text-xs font-semibold text-fg-65">Nueva fecha</p>
+										{#if targetSummary.hasInsurance}
+											<p class="mt-0.5 font-semibold text-fg">{targetSummary.insuranceLine}</p>
+											<p class="font-semibold text-fg">{targetSummary.particularLine}</p>
+										{:else}
+											<p class="mt-0.5 font-semibold text-fg">{targetSummary.particularLine}</p>
+										{/if}
+									</div>
+								{/if}
+								{#if targetEstimateNotice}
+									<p class="mt-1.5 text-xs text-fg-65">{targetEstimateNotice}</p>
+								{/if}
+							</div>
+						{/if}
 						<form method="POST" action="?/reschedule" class="mt-4" use:enhance={onStaffAction}>
 							<input type="hidden" name="operation_id" value={data.management?.rescheduleOperationId ?? ''} />
 							<input type="hidden" name="expected_revision" value={data.management?.revision ?? ''} />

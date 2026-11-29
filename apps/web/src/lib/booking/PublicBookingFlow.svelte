@@ -5,7 +5,7 @@
  import PublicBookingDates from './PublicBookingDates.svelte';
  import type { BookingViewData, BookingFormState, BookingService as Service, BookingProfessional as Professional, BookingSlot as Slot, BookingDay as Day, BookingQuery } from '$lib/scheduling/booking-view';
 	import "./patient-booking.css";
- import { formatQuotedPrice, quotedPriceEstimateNotice } from './pricing';
+ import { formatQuotedPriceSummary, quotedPriceEstimateNotice } from './pricing';
  import type { BookingDepositTerms } from '$lib/scheduling/deposits';
 	import BookingAppearance from '$lib/booking/BookingAppearance.svelte';
 	import BookingFrameBridge from '$lib/booking/BookingFrameBridge.svelte';
@@ -406,10 +406,18 @@
 			{/if}
 
             {#if step === 4 && !slotsStale && data.priceQuote && data.priceQuote.date === selection.date}
+                {@const priceSummary = formatQuotedPriceSummary(data.priceQuote)}
                 {@const priceEstimateNotice = quotedPriceEstimateNotice(data.priceQuote, 'booking')}
                 <section class="ux-card" aria-live="polite" aria-atomic="true">
                     <h2 class="ux-section-title">Arancel para la fecha elegida</h2>
-                    <p class="mt-3 text-xl font-bold tabular-nums">{formatQuotedPrice(data.priceQuote)}</p>
+                    {#if priceSummary.hasInsurance}
+                        <div class="mt-3 space-y-1 text-base font-bold tabular-nums">
+                            <p>{priceSummary.insuranceLine}</p>
+                            <p>{priceSummary.particularLine}</p>
+                        </div>
+                    {:else}
+                        <p class="mt-3 text-xl font-bold tabular-nums">{priceSummary.inline}</p>
+                    {/if}
                     {#if priceEstimateNotice}<p class="mt-2 text-sm text-fg-75 bk-muted">{priceEstimateNotice} Podés cambiar el día antes de confirmar.</p>{/if}
                 </section>
             {/if}

@@ -39,6 +39,12 @@
     const policy = initialPolicy();
     return policy ? String(policy.base_amount) : "";
   };
+  const initialInsuranceBase = () => {
+    const policy = initialPolicy();
+    return policy && policy.insurance_base_amount !== null && policy.insurance_base_amount !== undefined
+      ? String(policy.insurance_base_amount)
+      : "";
+  };
   const initialRate = () => String(initialPolicy()?.monthly_percentage ?? 0);
   const initialRounding = () => String(initialPolicy()?.rounding_unit ?? 1);
   const initialReference = () =>
@@ -60,6 +66,7 @@
       }),
     );
   let base = $state(initialBase());
+  let insuranceBase = $state(initialInsuranceBase());
   let rate = $state(initialRate());
   let currency = $state("ARS");
   let rounding = $state(initialRounding());
@@ -100,6 +107,10 @@
     appliedPolicyKey = nextKey;
     revision = policy?.revision ?? 0;
     base = policy ? String(policy.base_amount) : "";
+    insuranceBase =
+      policy && policy.insurance_base_amount !== null && policy.insurance_base_amount !== undefined
+        ? String(policy.insurance_base_amount)
+        : "";
     rate = String(policy?.monthly_percentage ?? 0);
     currency = policy?.currency ?? "ARS";
     rounding = String(policy?.rounding_unit ?? "1");
@@ -121,6 +132,7 @@
   const configuration = $derived(
     JSON.stringify({
       base_amount: base.replace(",", "."),
+      insurance_base_amount: insuranceBase.trim() ? insuranceBase.trim().replace(",", ".") : null,
       currency,
       base_month: baseMonth + "-01",
       first_adjustment_month: firstMonth + "-01",
@@ -129,9 +141,10 @@
       adjustments,
     }),
   );
+  const hasInsurancePreview = $derived(insuranceBase.trim().length > 0);
   const previewResult = $derived.by(() => {
     if (![base, rate, rounding, baseMonth, firstMonth].every(value => value.trim()))
-      return { rows: [], error: null, monthlyError: false };
+      return { rows: [] as Array<{ month: string; amount: number; insuranceAmount: number | null }>, error: null, monthlyError: false };
     try {
       const [baseYear, baseNumber] = baseMonth.split("-").map(Number);
       const [startYear, startNumber] = currentMonth.split("-").map(Number);
@@ -139,7 +152,19 @@
       // The editor asks for up to six valid results. It must still display the
       // inclusive last month, rather than requesting five out-of-range months.
       const count = Math.min(6, Math.max(1, MAX_PRICE_MONTH_OFFSET - offset + 1));
-      return { rows: previewMonthlyPrices(base, rate, rounding, baseMonth, firstMonth, adjustments, count, currentMonth), error: null, monthlyError: false };
+      const particularRows = previewMonthlyPrices(base, rate, rounding, baseMonth, firstMonth, adjustments, count, currentMonth);
+      const insuranceRows = insuranceBase.trim()
+        ? previewMonthlyPrices(insuranceBase.trim(), rate, rounding, baseMonth, firstMonth, adjustments, count, currentMonth)
+        : null;
+      return {
+        rows: particularRows.map((row, index) => ({
+          month: row.month,
+          amount: row.amount,
+          insuranceAmount: insuranceRows ? (insuranceRows[index]?.amount ?? null) : null,
+        })),
+        error: null,
+        monthlyError: false,
+      };
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : '';
       const monthlyError = cause instanceof PriceConfigurationError && cause.field === 'monthly_percentage';
@@ -225,7 +250,7 @@
         ></label
       >
       <label class="ux-label"
-        >Arancel de referencia en pesos enteros<input
+        >Arancel de referencia en pesos enteros (particular)<input
           bind:value={base}
           inputmode="numeric"
           pattern="[0-9]+"
@@ -233,6 +258,17 @@
           class="ux-input mt-2"
           required
         /></label
+      >
+      <label class="ux-label sm:col-span-2"
+        >Arancel con obra social en pesos enteros (opcional)<input
+          bind:value={insuranceBase}
+          inputmode="numeric"
+          pattern="[0-9]*"
+          placeholder="Opcional, ej. 15000"
+          class="ux-input mt-2"
+        /><span class="mt-1 block text-xs text-fg-70"
+          >Es lo que se suma a la orden (dejalo vacío si cobrás un solo importe). Comparte el mes base, el aumento mensual y el redondeo del particular.</span
+        ></label
       >
       <label class="ux-label"
         >Mes de referencia<input
@@ -272,6 +308,8 @@
           class="ux-input mt-2"
           ><option value="1">A pesos</option><option value="100"
             >Al múltiplo de $100 más cercano</option
+          ><option value="500">Al múltiplo de $500 más cercano</option><option
+            value="1000">Al múltiplo de $1.000 más cercano</option
           ></select
         ></label
       >
@@ -345,25 +383,30 @@
       >
     </fieldset>
     {#if preview.length}<div class="mt-6 overflow-x-auto">
-        <table class="price-preview w-full text-left text-sm">
+        <table class="price-preview w-full text-left text-sm" class:price-preview-dual={hasInsurancePreview}>
           <caption class="mb-2 text-left font-bold"
             >Vista previa del arancel</caption
           ><thead
             ><tr
-              ><th class="py-2">Mes</th><th class="py-2 text-right">Arancel</th
-              ></tr
+              ><th class="py-2 pr-2 align-bottom">Mes</th>{#if hasInsurancePreview}<th
+                  class="py-2 pl-2 text-right align-bottom whitespace-nowrap">Particular</th
+                ><th class="py-2 pl-2 text-right align-bottom sm:whitespace-nowrap">Con obra social</th
+                >{:else}<th class="py-2 text-right align-bottom">Arancel</th>{/if}</tr
             ></thead
           ><tbody
             >{#each preview as row}<tr
-                ><td class="py-2"
+                ><td class="py-2 pr-2 align-top"
                   >{new Intl.DateTimeFormat("es-AR", {
                     month: "long",
                     year: "numeric",
                     timeZone: "UTC",
                   }).format(new Date(row.month + "-01T12:00:00Z"))}</td
-                ><td class="py-2 pl-3 text-right tabular-nums"
+                ><td class="py-2 pl-2 text-right align-top tabular-nums whitespace-nowrap"
                   >{formatQuotedPrice({ amount: row.amount, currency })}</td
-                ></tr
+                >{#if hasInsurancePreview}<td
+                    class="py-2 pl-2 text-right align-top tabular-nums sm:whitespace-nowrap"
+                    >{#if row.insuranceAmount !== null}orden + <span class="whitespace-nowrap">{formatQuotedPrice({ amount: row.insuranceAmount, currency })}</span>{:else}—{/if}</td
+                  >{/if}</tr
               >{/each}</tbody
           >
         </table>
@@ -382,15 +425,31 @@
   .price-preview {
     table-layout: auto;
   }
-  .price-preview td:last-child,
-  .price-preview th:last-child {
-    white-space: nowrap;
+  .price-preview th,
+  .price-preview td {
     overflow-wrap: normal;
+    word-break: normal;
+  }
+  .price-preview:not(.price-preview-dual) td:last-child,
+  .price-preview:not(.price-preview-dual) th:last-child {
+    white-space: nowrap;
     width: 1%;
+  }
+  @media (min-width: 640px) {
+    .price-preview.price-preview-dual td:nth-child(2),
+    .price-preview.price-preview-dual th:nth-child(2),
+    .price-preview.price-preview-dual td:last-child,
+    .price-preview.price-preview-dual th:last-child {
+      white-space: nowrap;
+      width: 1%;
+    }
   }
   @media (max-width: 639px) {
     .price-policy {
       padding-inline: 1rem;
+    }
+    .price-preview.price-preview-dual {
+      font-size: 0.8125rem;
     }
     .price-month {
       min-width: 0;
