@@ -1,0 +1,362 @@
+# Auditoría y mejora de la experiencia de uso de Cita Suite
+
+> **Origen:** plan escrito el 29 de noviembre de 2026, por decisión de Juan, para que lo ejecute otro agente.
+>
+> **Qué fija y qué no:**
+> - fija **qué** se audita, **con qué criterios** se evalúa, **cómo se trabaja** y **cuándo se aprueba** cada fase;
+> - no dice cómo diseñar cada pantalla: eso lo propone el ejecutor, con fundamento, y lo decide Juan;
+> - las rutas de código que aparecen son contexto, para saber dónde está hoy cada cosa.
+>
+> **Cuándo se ejecuta: está por confirmar.** Juan decide cuándo arranca cada fase. La sección 0 dice el estado y la sección 1.3, la propuesta de calendario.
+
+## 0. Punto de control
+
+Es el único lugar con el estado exacto. Se actualiza antes y después de cada paso con efectos.
+
+| Dato | Valor |
+|---|---|
+| Estado | **Diseñado. La ejecución está por confirmar por Juan.** No hay nada auditado ni cambiado |
+| Orden de Juan para ejecutar | Pendiente. Cada fase necesita su propia orden |
+| Ejecutor | Por definir |
+| Fase en curso | Ninguna |
+| Siguiente paso exacto | Con la orden de Juan: la sección 7.1 y después la fase A |
+| Candidata y corridas de GitHub | Ninguna |
+| Archivos tocados sin commit | Ninguno |
+| Última actualización | 29 de noviembre de 2026 |
+
+### Escrituras vivas en producción
+
+Todo lo que se crea en producción y todavía no se limpió, con estas columnas: qué es, dónde está, sus identificadores, su estado y su evidencia. Se anota **antes** de crearlo.
+
+Hoy no hay ninguna.
+
+## 1. Pedido y decisiones de Juan
+
+### 1.1 Textuales
+
+- **28 de noviembre:** «No, cuando termine todo, haremos una auditoria y mejora drastica de UX»
+- **29 de noviembre:** «consideras aprobiado ahora diseñar el plan de auditoria de UX?», y después: «Adelante, diseñalo y queda por confirmar cuando la ejecutamos»
+
+### 1.2 Regla para cada mejora (Juan, 26 de noviembre, literal)
+
+«En cada nueva implementacion dame tu mejor propuesta y como se resolveria cada edge case. priorizar soluciones escalables que puedan servir a otros consultorios y elegir la solucion mas facil de mantener cuando resuelva exactamente lo mismo. En caso de que una solucion que resuelva CASI lo mismo pero sea muchisimo mas sencilla que la que lo resuelve solo un poco mejor, presentame ambas. Si un problema solo puede resolverse con una implementacion complicada y consideras que no aporta comercialmente demasiado, decimelo.»
+
+### 1.3 Calendario propuesto, por confirmar por Juan
+
+| Fase | Qué es | Cuándo se propone | Riesgo que evita |
+|---|---|---|---|
+| **A. Auditoría** | Se mira y se anota. No cambia la aplicación | Durante la prueba con conocidos | Ninguno: no toca nada. Aprovecha la observación de uso real |
+| **B. Correcciones clave** | Sólo hallazgos críticos y altos de los recorridos clave, con cambios chicos | Antes del arranque de Natalia | Que un paciente o la secretaria se traben el primer día |
+| **C. Mejora a fondo** | Rediseño aprobado por Juan, por lotes | Después del arranque, cuando Natalia ya usa la app con normalidad | Cambiar muchas pantallas a la vez justo antes de arrancar, con la agenda real recién importada |
+
+**Recomendación previa, ajena a este plan (29 de noviembre):** antes de prender la seña de Natalia, una revisión enfocada del circuito de dinero de la seña: el vencimiento y la cancelación automática, el aviso de seña por vencer, «Ya transferí», la seña a cuenta y «Aplicar» (P1, P2 y P4 del [plan de implementación](entrega-natalia-implementacion.md)). Es de corrección, no de experiencia de uso, y no se mezcla con este plan. Cuándo se hace lo decide Juan, y figura en los [pendientes vigentes](pendientes-vigentes.md).
+
+### 1.4 Publicación
+
+**Publicar** necesita una orden expresa de Juan en la conversación en curso, **publicación por publicación**, por ejemplo «publicalo». La orden de empezar una fase no incluye publicar.
+
+## 2. Objetivo
+
+Que Cita Suite sea fácil, clara y confiable para quienes la usan de verdad, empezando por el consultorio de Natalia.
+- **Para el paciente:** reservar, pagar la seña, cambiar o cancelar el turno sin ayuda y sin equivocarse, desde el celular.
+- **Para la secretaria:** las tareas de todos los días rápidas y sin errores.
+- **Para la profesional:** encontrar lo que necesita y configurar sin miedo a romper nada.
+- **Sin cambiar lo que hace el sistema:** la experiencia de uso mejora cómo se usa, no las reglas de negocio.
+- **Escalable:** cada mejora sirve a cualquier consultorio.
+
+## 3. Quiénes usan la app y desde dónde
+
+| Persona | Cómo es | Desde dónde | Tareas frecuentes |
+|---|---|---|---|
+| **Paciente** | De todas las edades. Natalia tiene «gente grande que a lo mejor no usa correo», aunque la mayoría sí lo usa | Se supone que sobre todo desde el celular, Android o iPhone, porque hoy todo el contacto con el consultorio pasa por WhatsApp. Llega desde la web de Natalia o desde el enlace directo de reserva | Reservar; leer los correos; pagar la seña y avisar; cambiar o cancelar; agregar al calendario; adjuntar la orden o los estudios |
+| **Secretaria** | Rol de administración. Es la que más tiempo atiende el WhatsApp del consultorio | Celular Android. No se sabe qué computadora usa, así que se audita también en computadora | Cargar turnos pedidos por WhatsApp; cambiar y cancelar; registrar señas; mandar recordatorios por WhatsApp; buscar y completar fichas |
+| **Profesional** | La dueña del consultorio. Responde las consultas que le deja la secretaria | Celular Android. La computadora, igual que la secretaria | Agenda; historia clínica y archivos; configuración de vez en cuando |
+| **Operador** | Juan | Computadora | Panel maestro y asistencia de cuenta |
+
+**Fuente:** el formulario y la reunión de Natalia del 24 de noviembre, en `docs/clientes/natalia-frutos/`, que es privado. Si difieren, manda el formulario. Lo que no está dicho ahí figura como supuesto.
+
+Los demás consultorios futuros son parte del público: una mejora no puede servir sólo para el de Natalia.
+
+## 4. Qué se audita
+
+### 4.1 Recorridos del paciente (prioridad 1)
+
+| Código | Recorrido |
+|---|---|
+| P-1 | Reservar desde la web de Natalia (`embed/v1`): presencial y online, con y sin seña, con y sin correo (el desplegable «¿No tenés correo?») |
+| P-2 | Reservar desde el enlace directo (`reservar/[businessSlug]`) |
+| P-3 | La página del turno (`turno/[token]` y `gestion/[token]`): datos, indicaciones presenciales u online, tarjeta de la seña con «Ya transferí», agregar al calendario, descargar el comprobante en PDF, adjuntar documentos y confirmar la asistencia (`confirmar/[token]`, que lleva a esta página) |
+| P-4 | Cambiar o cancelar por su cuenta (`reprogramar/[token]` y `cancelar/[token]`), qué ve cuando ya no puede hacerlo solo porque faltan menos horas que el límite (48 en el consultorio de Natalia), y qué pasa con la seña |
+| P-5 | Los correos del [catálogo](../architecture/correos-al-paciente.md): comprobantes, recordatorios, pedido y aviso de seña, y cancelación, también la automática |
+| P-6 | La baja de correos: enlace vigente, vencido e inválido |
+| P-7 | El enlace para dejar una opinión (`r/[token]`): lleva a Google o avisa que ya no está disponible |
+| P-8 | Las páginas de error y los enlaces vencidos o inválidos |
+
+### 4.2 Recorridos de la secretaria (prioridad 1)
+
+| Código | Recorrido |
+|---|---|
+| S-1 | La agenda del día y de la semana. Cargar un turno pedido por WhatsApp, con y sin correo |
+| S-2 | Cambiar o cancelar un turno, incluida la pregunta «¿Quién pidió el cambio?» |
+| S-3 | Señas, en `odonto/senas`, la agenda y el detalle del turno: las secciones «Avisó que pagó: verificar», «Vencen en menos de 24 horas» y «Vencidas sin cancelar: decidir»; registrar el pago, «No llegó el pago», el aviso por WhatsApp de un turno cancelado por seña impaga, la seña a cuenta y «Aplicar» |
+| S-4 | Recordatorios por WhatsApp de hoy y mañana |
+| S-5 | Pacientes: buscar, crear y editar fichas, la ficha completa y la marca «No cancelar sus turnos por seña impaga». También cómo encuentra la secretaria una ficha repetida: el ensayo de la importación del 29 de noviembre encontró 148 pares de posibles duplicados, y hoy la app no tiene una función para unificar dos fichas (sección 10) |
+| S-6 | Horarios liberados y seguimientos |
+
+### 4.3 Recorridos de la profesional (prioridad 2)
+
+| Código | Recorrido |
+|---|---|
+| N-1 | Historia clínica y archivos |
+| N-2 | Configuración: reserva online, seña (con su desplegable de ejemplos), correo, precios (particular y con obra social, con su aumento mensual), horarios (abrir un viernes, bloquear vacaciones) y equipo (invitar a la secretaria) |
+| N-3 | Ingreso, sesión y recuperación de contraseña |
+
+### 4.4 Operador (prioridad 3)
+
+Panel maestro y asistencia de cuenta.
+
+### 4.5 Relación con la revisión del 7 de noviembre
+
+La tarea P2 ([tareas posteriores a E](tareas-posteriores-a-e-20261103.md)) ya cubrió:
+- los estilos en los dos modos;
+- los controles nativos;
+- los estados vacíos y de error;
+- la jerarquía y la coherencia;
+- los anchos de 320, 390, 768, 1280 y 1600.
+
+Esta auditoría **no la repite**. Se enfoca en lo que aquella no miró:
+- los recorridos completos de cada persona;
+- el lenguaje;
+- los pacientes mayores;
+- los correos;
+- los teléfonos reales;
+- la observación de uso real.
+
+Además, vuelve a mirar todo lo que cambió desde entonces, que es mucho: lo que agregaron los lotes 0 a 3 del 27 al 29 de noviembre.
+
+## 5. Criterios: con qué se evalúa cada pantalla
+
+Cada hallazgo nombra el criterio que no se cumple. Los umbrales marcados como **(umbral)** son de cumplimiento obligatorio.
+
+### 5.1 Claridad
+- Lo que hay que hacer primero se ve primero, y hay una sola acción principal por pantalla.
+- La estructura explica el uso. No se compensa una pantalla confusa con párrafos de instrucciones (`PRODUCT.md` y `DESIGN.md`).
+- La información clave de un turno se lee sin desplazarse en un teléfono de 390 px: fecha, hora, dónde o cómo es, y qué falta hacer.
+
+### 5.2 Lenguaje
+- Español rioplatense, desde el lado de quien usa la pantalla, sin términos técnicos ni nombres internos.
+- Los mismos términos en todas las pantallas y correos: seña, turno, consulta, a cuenta.
+- Fechas con día de la semana, en la zona horaria del consultorio.
+- Cada plazo dicho con fecha y hora exactas, y con lo que pasa si se vence.
+
+### 5.3 Formularios
+- Etiquetas visibles. Lo obligatorio se marca igual en todo el formulario.
+- El teclado del teléfono se ajusta a cada campo: teléfono, correo, números.
+- Autocompletado donde corresponda.
+- **(umbral)** Cada error aparece junto a su campo, dice qué pasó y cómo seguir, y lo que la persona escribió o eligió se conserva.
+
+### 5.4 Estados
+- **(umbral)** Cada pantalla tiene sus estados de carga, vacío, error y éxito.
+- Una acción deshabilitada dice por qué.
+- Juan aceptó esperas ocasionales de 2 a 3 segundos para el primer consultorio en los planes gratuitos (`docs/architecture/capacidad.md`). Durante esas esperas siempre hay una señal de que algo está pasando, y nada se puede enviar dos veces.
+
+### 5.5 Acciones
+- **(umbral)** Lo que no se puede deshacer pide confirmación, y lo que se puede deshacer ofrece deshacer.
+- Toda acción confirma que se hizo.
+
+### 5.6 Accesibilidad (WCAG 2.2 AA)
+- **(umbral)** Contraste: texto de al menos 4,5 a 1; texto grande y componentes de al menos 3 a 1. Se mide en modo claro, en oscuro y en el tema de Natalia.
+- **(umbral)** Ningún estado se comunica sólo con color. Importa especialmente en señas y agenda, porque el equipo de Natalia viene de una planilla donde todo se marcaba con colores.
+- **(umbral)** Todo recorrido clave se completa con teclado. El foco se ve y sigue un orden lógico.
+- **(umbral)** El lector de pantalla anuncia los mensajes que aparecen solos.
+- **(umbral)** El zoom al 200 % no hace perder contenido ni funciones.
+- Se respeta la preferencia de menos movimiento.
+
+### 5.7 Personas mayores y el celular
+- **(umbral)** En el teléfono, las acciones principales y los controles del paciente miden al menos 44 por 44 px. Ningún control mide menos de 24 por 24 px, salvo las excepciones de WCAG 2.5.8, como un enlace dentro de un párrafo.
+- **(umbral)** En las pantallas y los correos del paciente, el texto corrido mide al menos 16 px, y ningún texto que el paciente necesite leer baja de 14 px. Fechas, horas, montos y plazos van en el tamaño del texto corrido o mayor, nunca en un gris tenue. Hoy el tamaño base del sistema (`body`) es de 17 px.
+- Sin presión de tiempo y sin gestos ocultos.
+- Siempre se sabe cómo volver.
+
+### 5.8 Todas las pantallas
+- **(umbral)** Sin desplazamiento horizontal, y sin hallazgos de `layoutIssues` en todo el conjunto de resoluciones de `apps/web/e2e/resolutions.spec.ts`: de 320 a 2560 px, con teléfonos acostados, tabletas y la computadora de 1366.
+- Nada se mueve debajo del dedo mientras carga.
+
+### 5.9 Coherencia con el sistema de diseño
+- Se usan los tokens, la paleta (`apps/web/src/lib/theme/palette.js`) y los componentes de `apps/web/DESIGN.md`.
+- Los tamaños de letra salen sólo de los roles con nombre de `apps/web/tailwind.config.js`, descritos en `DESIGN.md`, nunca de valores sueltos. Lo controla `scripts/lib/type-scale.test.mjs`.
+- La reserva de Natalia conserva su apariencia propia.
+
+### 5.10 Correos
+- El asunto dice qué es, la fecha y el consultorio.
+- **(umbral)** Lo principal se lee sin desplazarse en Gmail del teléfono, en modo claro y en oscuro.
+- Hay un solo botón principal y los enlaces funcionan.
+- La versión de texto dice lo mismo que la otra.
+- Ningún correo promete una respuesta ni pide que lo contesten.
+
+### 5.11 Confianza
+- Nunca se ven datos de otro paciente.
+- Queda claro de qué consultorio es cada pantalla y cada correo.
+- Lo que se le promete al paciente es lo que el sistema hace.
+
+## 6. Método
+
+### Fase A. Auditoría: se mira y se anota
+
+1. **Inventario.** Una tabla de cobertura que sale del árbol real de `apps/web/src/routes`:
+   - qué entra: cada pantalla que ve una persona, cada diálogo, cada estado y cada correo del catálogo, más el PDF del comprobante y el archivo de calendario;
+   - qué queda afuera: las rutas de `api/` e `internal/`, y el módulo `administrativo`, que está deshabilitado;
+   - cada fila lleva la prioridad de la sección 4, y lo que la sección 4 no nombra es prioridad 3.
+
+   Al cerrar la fase, cada fila queda revisada o con el motivo por el que no se revisó.
+2. **Datos.**
+   - Sólo en el consultorio de prueba («Dra. Natalia Frutos — PRUEBA», `c121c69c-f90b-4248-89a9-cd6e5bed6163`), con pacientes y turnos inventados que crea el ejecutor. Cada escritura se anota antes en la sección 0 y se limpia al terminar.
+   - **Nunca** se captura ni se recorre con datos reales. Después de la importación, el consultorio de Natalia tiene pacientes reales: no se usa para la auditoría.
+   - Durante la prueba con conocidos, el consultorio de prueba tiene datos reales de esas personas. Sus turnos no se capturan, no se copian y no se tocan, y lo que se observe de ellos se anota sin datos personales.
+   - El plan de implementación archiva el consultorio de prueba el lunes del arranque. Si para la fase C ya está archivado, se le pregunta a Juan qué consultorio usar.
+3. **Medición y capturas,** con `layoutIssues` y `alignTaskForCapture`:
+   - **medición automática, sin muestras:** todas las pantallas del inventario, en todo el conjunto de resoluciones de `apps/web/e2e/resolutions.spec.ts`, en Chromium, Firefox y WebKit, en modo claro y oscuro, y la reserva también con el tema de Natalia. Medir sólo una muestra ya dejó pasar un texto cortado a 320 px en la Papelera. Una pantalla que falte en esa lista entra en la medición de la fase A (paso 6), y en `resolutions.spec.ts` cuando se publica su corrección;
+   - **revisión a ojo de las capturas:** cada pantalla en todos sus estados. Los recorridos de prioridad 1, en todo el conjunto de resoluciones; el resto, en cada ancho donde la medición encontró algo y, como mínimo, en 320, 390, 768 y 1366.
+4. **Teléfonos reales,** con BrowserStack, que tiene cuenta activa con plan gratuito: en los recorridos P-1 a P-4 y S-1 a S-3, un Android con Chrome y con Samsung Internet, y un iPhone con Safari. Los minutos son limitados, así que se priorizan esos recorridos. Si BrowserStack no está disponible o se agotan los minutos, se le pide a Juan una alternativa y se espera: el paso no se saltea.
+5. **Correos reales:**
+   - se mandan desde el consultorio de prueba a `citasuite@gmail.com`;
+   - se revisan en Gmail en la computadora y en la aplicación de Android, en modo claro y en oscuro;
+   - en Outlook, sólo si hay una cuenta disponible. Si no la hay, se declara como no comprobado.
+6. **Comprobaciones automáticas existentes:**
+   - axe;
+   - `layoutIssues`;
+   - la medición de contraste de `e2e/theme-modes.spec.ts`.
+
+   Si un umbral no se puede medir con lo que existe, se escribe una medición nueva. En la fase A esa medición informa y no aprueba: no puede hacer fallar la verificación de una publicación. Pasa a ser una prueba obligatoria cuando se corrige lo que mide, en la fase B o en la C.
+7. **Observación de uso real:**
+   - **La guía:** el ejecutor prepara una guía de tareas para los conocidos. Por ejemplo: reservar una consulta online, pagar la seña y avisar, cambiar el turno, darse de baja de los correos.
+   - **La planilla:** prepara también una planilla de observación, con la tarea, el aparato, dónde dudó o se equivocó y sus palabras. Juan la reparte.
+   - **Natalia y Aye:** se recogen también sus comentarios.
+   - **Datos personales:** si las respuestas los traen, se guardan sólo en la evidencia privada.
+8. **Registro de hallazgos,** en `docs/plans/registro-auditoria-experiencia-de-uso.md`, sin datos personales. Cada hallazgo, `UX-001`, `UX-002` y siguientes, tiene:
+   - el recorrido, la ruta y el componente, con su archivo;
+   - el estado, el aparato, el ancho, el modo y el navegador;
+   - la evidencia: la ruta de la captura privada;
+   - el criterio de la sección 5 que no se cumple;
+   - la gravedad y a quién afecta;
+   - **qué tiene que quedar,** no cómo programarlo;
+   - si toca una regla de negocio. En ese caso es una decisión de Juan.
+9. **Informe de la fase A a Juan:**
+   - los problemas principales por persona;
+   - la propuesta de qué va en la fase B y qué en la C;
+   - para cada mejora de la fase C, su propuesta con la regla de la sección 1.2: la mejor opción, la alternativa mucho más simple si la hay, y su valor comercial.
+
+### Gravedad
+
+| Gravedad | Qué es |
+|---|---|
+| **Crítica** | Impide completar una tarea clave o lleva a un error con consecuencias. Por ejemplo: reservar el horario o la modalidad equivocados, no ver la seña o pagarla mal, perder lo escrito, no poder cancelar cuando corresponde, o ver datos ajenos |
+| **Alta** | Confunde o demora una y otra vez en un recorrido clave, o una falla de accesibilidad deja afuera a un grupo, como un contraste insuficiente en el texto principal o una acción principal chica |
+| **Media** | Fricción evitable, o incoherencia entre pantallas |
+| **Baja** | Un detalle visual o de texto |
+
+### Fase B. Correcciones clave antes del arranque
+
+- **Qué entra:** sólo hallazgos críticos y altos de los recorridos de prioridad 1, que Juan apruebe.
+- **Cómo:** cada corrección es chica y de bajo riesgo. Nada de rediseños: lo que no entra así, pasa a la fase C.
+- **Publicación:** con la verificación completa de la sección 8.
+
+### Fase C. Mejora a fondo después del arranque
+
+- **Qué es:** rediseño de jerarquía, navegación y diseño de las pantallas, según las propuestas que Juan apruebe en el informe de la fase A.
+- **Cómo se publica:** por lotes chicos. Cada uno con su candidata, su verificación y su publicación con la orden de Juan.
+- **Sistema de diseño:** si la mejora lo cambia, el cambio se aprueba primero y queda escrito en `DESIGN.md` antes de aplicarlo en las pantallas.
+
+## 7. Forma de trabajar
+
+### 7.1 Al empezar cada sesión
+
+1. Correr `node scripts/check-repo-sync.mjs`. Si falla, eso se resuelve primero.
+2. Leer:
+   - `AGENTS.md` y `docs/ESTADO-VIGENTE.md`;
+   - este plan completo y su registro;
+   - `apps/web/DESIGN.md` y `apps/web/PRODUCT.md`;
+   - `docs/architecture/verificacion.md`;
+   - `docs/architecture/permisos-y-capacidades.md`;
+   - el [catálogo de correos](../architecture/correos-al-paciente.md).
+3. Seguir desde «Siguiente paso exacto».
+
+### 7.2 Reglas
+
+- **Un solo agente** trabaja en el repositorio a la vez, en `main`.
+- **Una fase por vez,** cada una con su orden de Juan. En la fase A no se cambia la aplicación: sólo se suben a Git el registro, la tabla de cobertura y las mediciones nuevas, y no se publica nada.
+- **Decisiones:**
+  - las de diseño las propone el ejecutor con fundamento, y las decide Juan con la regla de la sección 1.2;
+  - una mejora que cambie una regla de negocio (qué hace el sistema) es una decisión de producto, y no se implementa antes de su respuesta.
+- **Datos:** sólo el consultorio de prueba. Nunca hay datos reales en capturas, registros ni repositorio.
+- **Pasos que necesitan un panel,** como Zoho o Cloudflare: si la extensión de Chrome no está conectada, se le pide a Juan y se espera. El paso no se saltea.
+- **Memoria de esta computadora:** es muy limitada. Las pruebas corren en serie, y las de base de datos y navegador completas corren en GitHub, **de a una corrida**, con el procedimiento de `docs/architecture/verificacion.md`.
+- **Git:** commits en español, con el autor configurado en el repositorio. **Nunca líneas de coautoría ni marcas de una herramienta.**
+- **Si la conversación se resume:** este archivo manda. Se releen la sección 0, las secciones 5 a 8 y la última entrada de la bitácora.
+
+## 8. Verificación y criterios de aprobación
+
+### 8.1 Por cada hallazgo corregido
+
+1. Hay capturas de antes y de después, en las mismas condiciones.
+2. Si el defecto se puede detectar con una prueba, hay una prueba que falló antes del cambio y pasa después. Por ejemplo, con `layoutIssues`, axe, una prueba de componente o una de navegador. Si no se puede, hay una comprobación manual escrita, con su evidencia.
+3. Se cumplen los umbrales de la sección 5 en la pantalla tocada, en todos sus estados.
+4. No cambió ninguna regla de negocio. Lo demuestran las pruebas existentes, que siguen en verde sin debilitarse.
+
+### 8.2 Puerta de aprobación de cada fase
+
+Una fase se aprueba sólo si se cumple todo esto:
+
+**Fase A**
+1. La tabla de cobertura está completa: cada fila revisada, o con su motivo.
+2. Cada hallazgo tiene su evidencia, su criterio y su gravedad.
+3. La observación con conocidos está volcada: cada tarea en la que alguien se trabó o se equivocó tiene su hallazgo.
+4. Juan recibió el informe con las propuestas.
+
+**Fases B y C,** en cada publicación:
+1. Cada hallazgo de la publicación cumple la sección 8.1.
+2. En GitHub, sobre la misma revisión que se publica, pasaron:
+   - la verificación completa y el paquete;
+   - los tres navegadores completos sobre el paquete, con la cantidad de pruebas anotada en cada uno.
+3. La matriz visual de las pantallas tocadas, en todo el conjunto de resoluciones, en claro, en oscuro y con el tema de Natalia, da cero hallazgos de `layoutIssues` y cero violaciones de axe de nivel A y AA.
+4. Los recorridos tocados se probaron en teléfonos reales.
+5. Los correos tocados se revisaron en la bandeja.
+6. Está publicado con la orden de Juan y comprobado en producción en el consultorio de prueba.
+7. La documentación está al día según la sección 9, sin contradicciones.
+8. `node scripts/check-repo-sync.mjs` da OK.
+9. No quedan errores conocidos, y lo no comprobado está dicho.
+10. Juan recibió el informe.
+
+## 9. Documentación y evidencia
+
+- **Registro:** `docs/plans/registro-auditoria-experiencia-de-uso.md`. Tiene la tabla de cobertura, los hallazgos y su estado, sin datos personales.
+- **Evidencia privada:** `.verification/auditoria-experiencia-de-uso/`, con permisos 700 y 600: capturas, planillas de observación y correos.
+- **Documentos que se mantienen al día en el mismo cambio:**
+  - **`apps/web/DESIGN.md`:** cuando cambia un patrón, un componente o una regla de diseño;
+  - **`apps/web/PRODUCT.md`:** cuando cambia un principio de producto;
+  - **el catálogo de correos:** cuando cambia un correo;
+  - **`docs/plans/pendientes-vigentes.md`, `docs/ESTADO-VIGENTE.md` y la sección correspondiente de `AGENTS.md`:** en cada publicación.
+- **Búsqueda obligatoria antes de cerrar cada publicación:** se buscan en todo el repositorio los textos y nombres de pantallas que cambiaron, y se deja todo coherente. La bitácora lista lo buscado.
+- **La historia no se reescribe:** si un documento fechado confunde, se le agrega una aclaración fechada.
+
+## 10. Fuera de alcance
+
+- **Reglas de negocio y funciones nuevas,** salvo una decisión expresa de Juan. Por ejemplo, unificar dos fichas de pacientes: hoy no existe, y si la auditoría muestra que hace falta, la decide Juan.
+- **El módulo administrativo,** que está deshabilitado.
+- **El rediseño de la web de Natalia,** que es otro producto. Sólo se audita el paso de su web a la reserva.
+- **Los textos por rubro (AF1-011),** que necesitan un pedido aparte de Juan.
+- **Los recordatorios automáticos por WhatsApp.**
+- **El rendimiento del servidor** y el plan gratuito.
+- **La revisión del circuito de dinero de la seña,** que es de corrección y va aparte (sección 1.3).
+
+## 11. Cuándo está terminado
+
+- [ ] Fase A aprobada, e informe entregado a Juan.
+- [ ] Juan decidió qué entra en las fases B y C.
+- [ ] Fase B aprobada, si Juan la ordena.
+- [ ] Fase C aprobada en todos sus lotes, si Juan la ordena.
+- [ ] Documentación coherente, y la copia local, GitHub y producción sincronizadas.
+
+## 12. Bitácora
+
+Todavía no hay entradas.

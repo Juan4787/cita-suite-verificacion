@@ -40,6 +40,8 @@
          - prender el interruptor general `private.deposit_automation.enabled`, que hoy está apagado y lo prende el operador, no el consultorio.
 
          Con el interruptor apagado, ninguna reserva pide seña y ningún turno se cancela solo, aunque el consultorio tenga su seña prendida (`private.deposit_terms`). La pantalla de señas lo avisa, pero el paso le toca al operador.
+
+         **Recomendado antes de prenderla** (auditoría del 29 de noviembre): una revisión enfocada del circuito de dinero de la seña, que fue lo más complejo y lo menos revisado en esa auditoría. Abarca el vencimiento y la cancelación automática, el aviso de seña por vencer, «Ya transferí», la seña a cuenta y «Aplicar» (P1, P2 y P4). Cuándo se hace lo decide Juan.
      - la importación de su planilla (**origen `import` y lotes reversibles publicados en producción el 29 de noviembre con migración #176 `8a827f45`**, herramienta interna de consola `scripts/importar-planilla.py` probada con datos sintéticos en vivo `aplicar`/`deshacer` sobre PRUEBA con `0` correos y `0` señas impagas, y **ensayo de sólo lectura completado** con informe privado en `docs/clientes/natalia-frutos/planilla/informe-ensayo-20261129.md`; falta la revisión de conflictos/leyenda por Natalia y Aye y la carga definitiva el viernes a la noche con la orden de Juan).
    - **Decisiones de Juan del 27 de noviembre:**
      - para pacientes sin correo, el enlace «¿No tenés correo?» se despliega debajo del campo;
@@ -61,7 +63,12 @@
    - ~~**D2:**~~ corregido y comprobado en vivo en `/correo/baja/[token]` vencido e inválido (`correo/baja/[token]/+page.svelte`, `+page.server.ts` y `get_email_unsubscribe_state`);
    - ~~**D3:**~~ corregido y comprobado en vivo en `/odonto/recordatorios` y `/odonto/agenda` (`reminders.ts`, `list_appointment_email_reminder_coverage` y regla única compartida con `plan_appointment_email_work`).
 
-7. **Auditoría y mejora a fondo de la experiencia de uso:** decisión de Juan del 28 de noviembre. No se suma al plan de implementación: se hace aparte, cuando termine todo lo de la entrega.
+7. **Auditoría y mejora a fondo de la experiencia de uso:** Juan decidió el 28 de noviembre que no se suma al plan de implementación y que se hace aparte, cuando termine todo.
+   - **Plan escrito el 29 de noviembre,** a pedido de Juan («Adelante, diseñalo y queda por confirmar cuando la ejecutamos»): [auditoría y mejora de la experiencia de uso](auditoria-experiencia-de-uso.md). Cuándo se ejecuta cada fase está por confirmar.
+   - **Calendario propuesto en el plan:**
+     - la auditoría, que sólo mira y anota, durante la prueba con conocidos;
+     - las correcciones críticas y altas de los recorridos clave, antes del arranque;
+     - la mejora a fondo, después del arranque, cuando Natalia ya use la app con normalidad.
 8. **Falla intermitente sin causa confirmada, encontrada en la auditoría del 29 de noviembre:** la corrida `46281287287` (nivel de base de datos) falló en el escenario 6 de `supabase/tests/run_deposit_expiry_concurrency.sh`, con `DEPOSIT_RACE_OTHER_SIDE_DID_NOT_WAIT`, y la misma revisión pasó al repetirla.
    - El registro muestra que el otro lado de la carrera no llegó a ejecutarse dentro de los 5 segundos que espera el guion. Lo más probable es un margen justo para un servidor de GitHub lento, no un defecto de la aplicación.
    - Falta confirmarlo, por ejemplo midiendo cuánto tarda en arrancar el otro lado y ampliando el margen si corresponde.
