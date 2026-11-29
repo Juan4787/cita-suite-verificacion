@@ -383,31 +383,29 @@
       >
     </fieldset>
     {#if preview.length}<div class="mt-6 overflow-x-auto">
-        <table class="price-preview w-full text-left text-sm">
+        <table class="price-preview w-full text-left text-sm" class:price-preview-dual={hasInsurancePreview}>
           <caption class="mb-2 text-left font-bold"
             >Vista previa del arancel</caption
           ><thead
             ><tr
-              ><th class="py-2">Mes</th>{#if hasInsurancePreview}<th
-                  class="py-2 pl-3 text-right">Particular</th
-                ><th class="py-2 pl-3 text-right">Con obra social</th
-                >{:else}<th class="py-2 text-right">Arancel</th>{/if}</tr
+              ><th class="py-2 pr-2 align-bottom">Mes</th>{#if hasInsurancePreview}<th
+                  class="py-2 pl-2 text-right align-bottom whitespace-nowrap">Particular</th
+                ><th class="py-2 pl-2 text-right align-bottom sm:whitespace-nowrap">Con obra social</th
+                >{:else}<th class="py-2 text-right align-bottom">Arancel</th>{/if}</tr
             ></thead
           ><tbody
             >{#each preview as row}<tr
-                ><td class="py-2"
+                ><td class="py-2 pr-2 align-top"
                   >{new Intl.DateTimeFormat("es-AR", {
                     month: "long",
                     year: "numeric",
                     timeZone: "UTC",
                   }).format(new Date(row.month + "-01T12:00:00Z"))}</td
-                ><td class="py-2 pl-3 text-right tabular-nums whitespace-nowrap"
+                ><td class="py-2 pl-2 text-right align-top tabular-nums whitespace-nowrap"
                   >{formatQuotedPrice({ amount: row.amount, currency })}</td
                 >{#if hasInsurancePreview}<td
-                    class="py-2 pl-3 text-right tabular-nums whitespace-nowrap"
-                    >{row.insuranceAmount !== null
-                      ? `orden + ${formatQuotedPrice({ amount: row.insuranceAmount, currency })}`
-                      : "—"}</td
+                    class="py-2 pl-2 text-right align-top tabular-nums sm:whitespace-nowrap"
+                    >{#if row.insuranceAmount !== null}orden + <span class="whitespace-nowrap">{formatQuotedPrice({ amount: row.insuranceAmount, currency })}</span>{:else}—{/if}</td
                   >{/if}</tr
               >{/each}</tbody
           >
@@ -427,15 +425,31 @@
   .price-preview {
     table-layout: auto;
   }
-  .price-preview td:last-child,
-  .price-preview th:last-child {
-    white-space: nowrap;
+  .price-preview th,
+  .price-preview td {
     overflow-wrap: normal;
+    word-break: normal;
+  }
+  .price-preview:not(.price-preview-dual) td:last-child,
+  .price-preview:not(.price-preview-dual) th:last-child {
+    white-space: nowrap;
     width: 1%;
+  }
+  @media (min-width: 640px) {
+    .price-preview.price-preview-dual td:nth-child(2),
+    .price-preview.price-preview-dual th:nth-child(2),
+    .price-preview.price-preview-dual td:last-child,
+    .price-preview.price-preview-dual th:last-child {
+      white-space: nowrap;
+      width: 1%;
+    }
   }
   @media (max-width: 639px) {
     .price-policy {
       padding-inline: 1rem;
+    }
+    .price-preview.price-preview-dual {
+      font-size: 0.8125rem;
     }
     .price-month {
       min-width: 0;

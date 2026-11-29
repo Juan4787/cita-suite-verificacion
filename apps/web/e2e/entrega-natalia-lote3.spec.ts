@@ -274,6 +274,15 @@ test('@candidate-behavior Lote 3 (P8): arancel con obra social y particular en e
 		if (await emailField.isVisible()) {
 			await emailField.fill('lucia-p8@example.test');
 		}
+		// Completar campos obligatorios propios del fixture compartido (p. ej. Edad y Obra social del perfil)
+		const requiredInputs = page.locator('fieldset.patient-required-fields input[name^="intake_"]');
+		const requiredCount = await requiredInputs.count();
+		for (let i = 0; i < requiredCount; i++) {
+			const input = requiredInputs.nth(i);
+			if (!(await input.isVisible())) continue;
+			const inputType = (await input.getAttribute('type')) ?? 'text';
+			await input.fill(inputType === 'number' ? '34' : 'OSDE 310');
+		}
 		await Promise.all([
 			page.waitForURL(/\/turno\/[a-f0-9]+/i, { timeout: 30_000 }),
 			page.getByRole('button', { name: /Confirmar reserva/i }).click()
