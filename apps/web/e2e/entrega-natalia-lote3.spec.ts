@@ -190,13 +190,15 @@ test('@candidate-behavior Lote 3 (P8): arancel con obra social y particular en e
 		await loginWithSharedSession(page, { email: f.email, password: f.password });
 		const pricesUrl = `${origin}/odonto/profesionales/${assignment.professional_id}/aranceles`;
 		await page.goto(pricesUrl, { waitUntil: 'networkidle' });
-		await page.locator('select[name="price_service_id"]').selectOption(assignment.service_id, { force: true });
-		await page.getByLabel(/Arancel de referencia en pesos enteros \(particular\)/i).fill('40000');
-		await page.getByLabel(/Arancel con obra social en pesos enteros/i).fill('15000');
-		await page.getByLabel(/Mes de referencia/i).fill(baseMonthYm);
-		await page.getByLabel(/Primer mes con ajuste/i).fill(firstAdjYm);
-		await page.getByLabel(/Aumento mensual desde el primer ajuste/i).fill('10');
-		await page.getByLabel(/Redondeo/i).selectOption('1000', { force: true });
+		const editor = page.locator('form.price-policy');
+		await expect(editor).toBeVisible();
+		await editor.locator('select[name="price_service_id"]').selectOption(assignment.service_id, { force: true });
+		await editor.getByLabel(/Arancel de referencia en pesos enteros \(particular\)/i).fill('40000');
+		await editor.getByLabel(/Arancel con obra social en pesos enteros/i).fill('15000');
+		await expect(editor.locator('label', { hasText: /Mes de referencia/i }).locator('input[type="month"]')).toHaveValue(baseMonthYm);
+		await expect(editor.locator('label', { hasText: /Primer mes con ajuste/i }).locator('input[type="month"]')).toHaveValue(firstAdjYm);
+		await editor.getByLabel(/^Aumento mensual desde el primer ajuste/i).fill('10');
+		await editor.locator('label', { hasText: /Redondeo/i }).locator('select').selectOption('1000', { force: true });
 
 		await expect(page.getByRole('columnheader', { name: 'Particular' })).toBeVisible();
 		await expect(page.getByRole('columnheader', { name: 'Con obra social' })).toBeVisible();
