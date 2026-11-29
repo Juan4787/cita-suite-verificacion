@@ -264,7 +264,8 @@ const APPOINTMENT_SOURCE: Record<PatientExportAppointmentSource, string> = {
 	manual: 'Carga manual',
 	public_booking: 'Reserva en línea',
 	whatsapp_bot: 'WhatsApp',
-	admin: 'Administración'
+	admin: 'Administración',
+	import: 'Importación'
 };
 const FOLLOW_UP_STATUS = { pending: 'Pendiente', done: 'Completado' } as const;
 

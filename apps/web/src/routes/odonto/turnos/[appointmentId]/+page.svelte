@@ -125,7 +125,8 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 		public_booking: 'Reserva online',
 		manual: 'Manual',
 		whatsapp_bot: 'WhatsApp',
-		admin: 'Administración interna'
+		admin: 'Administración interna',
+		import: 'Importación'
 	};
 
 	const statusTone: Record<string, string> = {

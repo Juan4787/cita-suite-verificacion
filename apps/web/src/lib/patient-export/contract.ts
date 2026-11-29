@@ -20,7 +20,8 @@ export type PatientExportAppointmentSource =
 	| 'manual'
 	| 'public_booking'
 	| 'whatsapp_bot'
-	| 'admin';
+	| 'admin'
+	| 'import';
 
 export type PatientExportCounts = Record<PatientExportDataset, number>;
 
