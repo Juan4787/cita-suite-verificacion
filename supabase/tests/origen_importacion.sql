@@ -79,14 +79,31 @@ begin
   where business_id = b;
 
   update private.deposit_automation set enabled = true where singleton;
-  update public.deposit_policies
-  set enabled = true, amount_mode = 'fixed', fixed_amount = 40000,
-      request_days = 7, deadline_hours = 168, min_payment_hours = 24,
-      late_booking_payment_hours = 48, expiring_reminder_hours = 24,
-      deposit_credit_cutoff_hours = 48, auto_cancel_enabled = true,
-      applies_to_manual = true,
-      transfer_details = 'Alias de prueba sintética'
-  where business_id = b;
+  insert into public.deposit_policies(
+    business_id, enabled, amount_mode, fixed_amount,
+    request_days, deadline_hours, min_payment_hours,
+    late_booking_payment_hours, expiring_reminder_hours,
+    deposit_credit_cutoff_hours, auto_cancel_enabled,
+    applies_to_manual, transfer_details
+  ) values (
+    b, true, 'fixed', 40000,
+    7, 168, 24,
+    48, 24,
+    48, true,
+    true, 'Alias de prueba sintética'
+  ) on conflict (business_id) do update set
+    enabled = excluded.enabled,
+    amount_mode = excluded.amount_mode,
+    fixed_amount = excluded.fixed_amount,
+    request_days = excluded.request_days,
+    deadline_hours = excluded.deadline_hours,
+    min_payment_hours = excluded.min_payment_hours,
+    late_booking_payment_hours = excluded.late_booking_payment_hours,
+    expiring_reminder_hours = excluded.expiring_reminder_hours,
+    deposit_credit_cutoff_hours = excluded.deposit_credit_cutoff_hours,
+    auto_cancel_enabled = excluded.auto_cancel_enabled,
+    applies_to_manual = excluded.applies_to_manual,
+    transfer_details = excluded.transfer_details;
 
   -- Alta de pacientes importados (con correo cargado en el INSERT, sin UPDATE posterior)
   -- más un paciente manual ajeno al lote y otro paciente del lote que luego gana turno manual.
