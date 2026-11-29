@@ -27,7 +27,6 @@ declare
   a_imp_paid uuid := gen_random_uuid();
   a_manual_ctrl uuid := gen_random_uuid();
   a_manual_kept uuid := gen_random_uuid();
-  dep_paid uuid := gen_random_uuid();
   exc_block uuid := gen_random_uuid();
   batch_id uuid := gen_random_uuid();
   base_ts timestamptz := date_trunc('hour', clock_timestamp()) + interval '10 days';
@@ -143,11 +142,11 @@ begin
   );
 
   insert into public.appointment_deposits(
-    id, business_id, appointment_id, status, amount, currency,
+    business_id, appointment_id, status, amount, currency,
     request_days, deadline_hours, min_payment_hours, late_booking_payment_hours,
     policy_revision, request_from, due_at, auto_cancel, recorded_at
   ) values (
-    dep_paid, b, a_imp_paid, 'paid', 40000, 'ARS',
+    b, a_imp_paid, 'paid', 40000, 'ARS',
     7, 168, 24, 48, 1, now(), base_ts + interval '6 hours' - interval '7 days', false, now()
   );
 
@@ -170,7 +169,7 @@ begin
     (batch_id, b, 'appointment', a_imp_email),
     (batch_id, b, 'appointment', a_imp_no_email),
     (batch_id, b, 'appointment', a_imp_paid),
-    (batch_id, b, 'appointment_deposit', dep_paid),
+    (batch_id, b, 'appointment_deposit', a_imp_paid),
     (batch_id, b, 'availability_exception', exc_block);
 
   -- Ejecutar planificador inmediatamente tras la importación.
@@ -182,7 +181,7 @@ begin
     ('p_manual', p_manual), ('p_kept', p_kept),
     ('a_imp_email', a_imp_email), ('a_imp_no_email', a_imp_no_email),
     ('a_imp_paid', a_imp_paid), ('a_manual_ctrl', a_manual_ctrl),
-    ('a_manual_kept', a_manual_kept), ('dep_paid', dep_paid),
+    ('a_manual_kept', a_manual_kept),
     ('exc_block', exc_block), ('batch_id', batch_id);
 
   insert into imp_json values

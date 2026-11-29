@@ -196,11 +196,11 @@ begin
     );
   end if;
 
-  -- 1. Señas explícitas registradas por el lote (si el turno se borra en el paso 2,
-  --    también se limpian en cascada sus requisitos y eventos).
+  -- 1. Señas explícitas registradas por el lote (entity_id = appointment_id;
+  --    si el turno se borra en el paso 2, también se limpian en cascada sus requisitos y eventos).
   delete from public.appointment_deposits d
   where d.business_id = v_batch.business_id
-    and d.id in (
+    and d.appointment_id in (
       select r.entity_id
       from private.spreadsheet_import_records r
       where r.batch_id = p_batch_id
