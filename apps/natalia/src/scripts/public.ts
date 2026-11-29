@@ -62,25 +62,44 @@ const contactSinks = [...document.querySelectorAll<HTMLElement>('[data-public-co
 let catalogueRequest: Promise<void> | undefined;
 let contactRequest:Promise<void>|undefined;
 function loadContact(){if(!integrationKey)return Promise.resolve();return contactRequest??=fetch(`${base}/api/public/contacto/${integrationKey}`,{signal:AbortSignal.timeout(8000),credentials:'omit'}).then(async response=>{if(!response.ok)throw new Error('Contacto no disponible');const data=await response.json();if(data.contact)renderContact(data.contact);}).catch(()=>{contactRequest=undefined;});}
-function renderContact(contact: { phone?: unknown; address?: unknown;whatsapp_phone?:unknown;whatsapp_message?:unknown }) {
+function renderContact(contact: { phone?: unknown; email?: unknown; address?: unknown; whatsapp_phone?: unknown; whatsapp_message?: unknown }) {
   const rawPhone = typeof contact.phone === 'string' ? contact.phone.trim() : '';
   const phone = rawPhone.replace(/[\s().-]/g, '');
   const validPhone = /^\+?[0-9]{6,15}$/.test(phone);
+  const rawEmail = typeof contact.email === 'string' ? contact.email.trim() : '';
+  const validEmail = rawEmail.length > 0 && rawEmail.length <= 254 && !/[\x00-\x1f\x7f]/.test(rawEmail) && /^[^\s@<>()[\]\\,;:"'?#&]+@[^\s@<>()[\]\\,;:"'?#&]+\.[^\s@<>()[\]\\,;:"'?#&]{2,}$/.test(rawEmail);
   const address = typeof contact.address === 'string' ? contact.address.trim() : '';
   const whatsapp=typeof contact.whatsapp_phone==='string'?contact.whatsapp_phone.trim():'';
   const whatsappValid=/^\+[1-9][0-9]{5,14}$/.test(whatsapp);
   const whatsappMessage=typeof contact.whatsapp_message==='string'?contact.whatsapp_message.slice(0,180):'';
   for (const sink of contactSinks) {
-    if (!validPhone && !address && !whatsappValid) continue;
+    if (!validPhone && !validEmail && !address && !whatsappValid) continue;
     sink.dataset.contactLoaded='true';
     const heading = document.createElement(sink.dataset.publicContact === 'section' ? 'span' : 'h4');
     heading.textContent = 'Contacto del consultorio';
     if (sink.dataset.publicContact === 'section') heading.className = 'contact-info-label';
-    const number = document.createElement('p');
-    if (validPhone) { const link = document.createElement('a'); link.href = `tel:${phone}`; link.textContent = rawPhone; number.append(link); }
-    else number.textContent = 'Teléfono pendiente de confirmación.';
-    const location = document.createElement('p'); location.textContent = address || 'Dirección pendiente de confirmación.';
-    sink.replaceChildren(heading, number, location);
+    const nodes: Node[] = [heading];
+    if (validPhone || rawPhone || (!validEmail && !whatsappValid)) {
+      const number = document.createElement('p');
+      if (validPhone) { const link = document.createElement('a'); link.href = `tel:${phone}`; link.textContent = rawPhone; number.append(link); }
+      else number.textContent = 'Teléfono pendiente de confirmación.';
+      nodes.push(number);
+    }
+    if (validEmail) {
+      const mail = document.createElement('p');
+      const link = document.createElement('a');
+      link.className = 'contact-email-link';
+      link.href = `mailto:${rawEmail}`;
+      link.textContent = rawEmail;
+      mail.append(link);
+      nodes.push(mail);
+    }
+    if (address || (!validEmail && !whatsappValid)) {
+      const location = document.createElement('p');
+      location.textContent = address || 'Dirección pendiente de confirmación.';
+      nodes.push(location);
+    }
+    sink.replaceChildren(...nodes);
     if(whatsappValid){const link=document.createElement('a');link.className=sink.dataset.publicContact==='section'?'btn btn-outline-cream':'btn btn-secondary';link.href=`https://wa.me/${whatsapp.slice(1)}${whatsappMessage?'?text='+encodeURIComponent(whatsappMessage):''}`;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Consultar por WhatsApp';sink.append(link);}
   }
 }

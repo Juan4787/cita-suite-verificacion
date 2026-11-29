@@ -16,12 +16,17 @@ const origin = "https://app.cita-suite.workers.dev";
 const key = "a".repeat(32);
 const serviceId = "11111111-1111-4111-8111-111111111111";
 const phone = "+54 342 1234567";
+const email = "consultorio.prueba@example.test";
+const longEmail = "contacto.consultorio.integrativo.santafe@ejemplo-largo.test";
 assert(
   existsSync(dist + "index.html"),
   "Build Natalia before running browser contracts.",
 );
-const compiledKey = readFileSync(dist + "index.html", "utf8").match(/data-booking-key="([a-f0-9]{32})"/)?.[1];
+const compiledHtml = readFileSync(dist + "index.html", "utf8");
+const compiledKey = compiledHtml.match(/data-booking-key="([a-f0-9]{32})"/)?.[1];
 assert(compiledKey, "Build with the public booking identifier configured.");
+const compiledBase = compiledHtml.match(/data-booking-base="([^"]+)"/)?.[1];
+assert(compiledBase, "Build with the Cita Suite origin configured.");
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -56,6 +61,7 @@ const server = createServer((request, response) => {
     body = Buffer.from(
       body
         .toString()
+        .replaceAll(compiledBase, origin)
         .replaceAll(compiledKey, key)
         .replace(
           /data-booking-key(?:="[^"]*")?(?=\s|>)/,
@@ -79,6 +85,7 @@ try {
   for (const scenario of [
     "configured",
     "contact-before-catalogue",
+    "email-only",
     "empty-services",
     "absent-contact",
     "invalid-phone",
@@ -90,7 +97,7 @@ try {
     "turnos-dark",
   ]) {
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport: scenario === "email-only" ? { width: 320, height: 568 } : { width: 390, height: 844 },
       javaScriptEnabled: !scenario.endsWith("without-js"),
       colorScheme: scenario === 'light-with-dark-system' || scenario.endsWith('without-js') ? 'dark' : 'light',
     });
@@ -114,11 +121,17 @@ try {
         const contact =
           scenario === "absent-contact"
             ? {}
-            : {
-                phone:
-                  scenario === "invalid-phone" ? "javascript:alert(1)" : phone,
-                address: "Dirección <img src=x onerror=alert(1)> de prueba",
-              };
+            : scenario === "email-only"
+              ? { email: longEmail }
+              : {
+                  phone:
+                    scenario === "invalid-phone" ? "javascript:alert(1)" : phone,
+                  email:
+                    scenario === "invalid-phone"
+                      ? "javascript:alert(1) <img src=x>"
+                      : email,
+                  address: "Dirección <img src=x onerror=alert(1)> de prueba",
+                };
         await route.fulfill({
           contentType: "application/json",
           headers: { "access-control-allow-origin": local },
@@ -128,11 +141,17 @@ try {
         const contact =
           scenario === "absent-contact"
             ? {}
-            : {
-                phone:
-                  scenario === "invalid-phone" ? "javascript:alert(1)" : phone,
-                address: "Dirección <img src=x onerror=alert(1)> de prueba",
-              };
+            : scenario === "email-only"
+              ? { email: longEmail }
+              : {
+                  phone:
+                    scenario === "invalid-phone" ? "javascript:alert(1)" : phone,
+                  email:
+                    scenario === "invalid-phone"
+                      ? "javascript:alert(1) <img src=x>"
+                      : email,
+                  address: "Dirección <img src=x onerror=alert(1)> de prueba",
+                };
         const services =
           scenario === "configured"
             ? [
@@ -164,7 +183,7 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(
       local +
-        (scenario.startsWith('turnos-') ? '/turnos/' : ["configured", "contact-before-catalogue", "without-js"].includes(
+        (scenario.startsWith('turnos-') ? '/turnos/' : ["configured", "contact-before-catalogue", "email-only", "without-js"].includes(
           scenario,
         )
           ? "/"
@@ -190,6 +209,37 @@ try {
         await page.locator('#contacto a[href="tel:+543421234567"]').count(),
         1,
       );
+      assert.equal(
+        await page.locator(`#contacto a[href="mailto:${email}"]`).count(),
+        1,
+      );
+      const miniTagContrast = await page.evaluate(() => {
+        const parse = (color) => {
+          const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          if (!match) return [0, 0, 0, 1];
+          return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? 1 : Number(match[4])];
+        };
+        const composite = (fg, bg) => {
+          const a = fg[3];
+          return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+        };
+        const lum = ([r, g, b]) => {
+          const lin = [r, g, b].map((c) => {
+            const s = c / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+        };
+        const section = parse(getComputedStyle(document.querySelector('#cursos')).backgroundColor);
+        const card = composite(parse(getComputedStyle(document.querySelector('.course-mini-card')).backgroundColor), section);
+        const tag = document.querySelector('.course-mini-card .mini-tag');
+        const bg = composite(parse(getComputedStyle(tag).backgroundColor), card);
+        const fg = parse(getComputedStyle(tag).color);
+        const l1 = Math.max(lum(fg), lum(bg));
+        const l2 = Math.min(lum(fg), lum(bg));
+        return (l1 + 0.05) / (l2 + 0.05);
+      });
+      assert(miniTagContrast >= 4.5, `Expected .mini-tag contrast >= 4.5, got ${miniTagContrast.toFixed(2)}`);
       const serviceLink = page.locator("#public-catalogue a").first();
       assert.equal(
         new URL(await serviceLink.getAttribute("href")).searchParams.get(
@@ -222,6 +272,7 @@ try {
       assert.equal(await page.locator('iframe').count(), 0);
       await page.goto(local + "/contacto/");
       await page.locator('a[href="tel:+543421234567"]').waitFor();
+      assert.equal(await page.locator(`a[href="mailto:${email}"]`).count(), 1);
     } else if (scenario === 'light-with-dark-system' || scenario === 'dark-with-light-system') {
       const mode = scenario === 'dark-with-light-system' ? 'dark' : 'light';
       await page.locator('a[data-booking]:visible').first().click();
@@ -235,8 +286,21 @@ try {
       await page
         .locator('#contact-dialog a[href="tel:+543421234567"]')
         .waitFor();
+      assert.equal(
+        await page.locator(`#contact-dialog a[href="mailto:${email}"]`).count(),
+        1,
+      );
+    } else if (scenario === "email-only") {
+      await page.locator("#contacto").scrollIntoViewIfNeeded();
+      await page.locator(`#contacto a[href="mailto:${longEmail}"]`).waitFor();
+      assert.equal(await page.locator('#contacto a[href^="tel:"]').count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, "Long contact email must not overflow at 320px.");
+      await page.goto(local + "/contacto/");
+      await page.locator(`a[href="mailto:${longEmail}"]`).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, "Long contact email must not overflow /contacto/ at 320px.");
     } else if (scenario === "empty-services") {
       await page.locator('a[href="tel:+543421234567"]').waitFor();
+      assert.equal(await page.locator(`a[href="mailto:${email}"]`).count(), 1);
       assert(
         await page
           .getByText("Dirección <img src=x onerror=alert(1)> de prueba", {
@@ -252,6 +316,8 @@ try {
     } else {
       await page.waitForTimeout(350);
       assert.equal(await page.locator('a[href^="tel:"]').count(), 0);
+      assert.equal(await page.locator('a[href^="mailto:"]').count(), 0);
+      assert.equal(await page.locator("img").count(), 0);
       assert(
         await page
           .getByText(

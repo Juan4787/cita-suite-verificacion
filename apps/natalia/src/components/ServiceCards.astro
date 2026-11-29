@@ -9,9 +9,9 @@ import BookingLink from './BookingLink.astro';
       <h3 class="service-card-title">{s.title}</h3><p class="service-card-desc">{s.description}</p>
       <div class="service-card-tags">{s.tags.map(tag => <span class="service-pill">{tag}</span>)}</div>
     </div>
-    <div class="service-card-footer"><div class="service-price-block"><div class="service-price-amount">{s.price}</div><span class="service-price-sub">{s.duration} · {s.modality}</span></div>
+    <div class="service-card-footer">
       <div class="service-card-actions"><BookingLink class="btn btn-primary btn-block" label={s.ctaText}/><a class="service-view-detail-btn" href={`/consultas/${s.slug}`} data-dialog={`service-${s.id}`}>Ver detalle clínico y preparación →</a></div>
     </div>
   </article>)}
 </div>
-<p class="reference-notice">Valores y duraciones de referencia de la maqueta. Consultá las prestaciones y los aranceles vigentes en la agenda al reservar.</p>
+<p class="reference-notice">Consultá la disponibilidad, las modalidades y los aranceles vigentes en la agenda al reservar.</p>
