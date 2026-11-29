@@ -392,7 +392,7 @@ begin
 end $$;
 
 select extensions.is((select val from f0_sena003 where k = 't11'), 'OK', '11. SEÑA-003: aplicar un 2.º crédito al mismo turno tras perder el 1.º en reprogramación tardía funciona');
-select extensions.is((select val from f0_sena003 where k = 't12'), 'DEPOSIT_CREDIT_NOT_AVAILABLE', '12. SEÑA-003: sigue impidiendo aplicar el mismo crédito dos veces');
+select extensions.is((select val from f0_sena003 where k = 't12'), 'DEPOSIT_CREDIT_UNAVAILABLE', '12. SEÑA-003: sigue impidiendo aplicar el mismo crédito dos veces');
 select extensions.is((select val from f0_sena003 where k = 't13'), 'applied:available', '13. SEÑA-003: deshacer el 2.º crédito devuelve sólo C2 y conserva historial de C1');
 
 -- ============================================================================
