@@ -6,7 +6,7 @@
 - [paso 0](plans/entrega-natalia-20261121.md), [paso 1, correcciones](plans/entrega-natalia-paso-1.md) y [paso 2, correos reales](plans/entrega-natalia-paso-2.md), hechos del 21 al 22 de noviembre;
 - [plan de implementación](plans/entrega-natalia-implementacion.md): lotes 0 a 3, web, consultorio de prueba, configuración e importación. Ejecutado y publicado del 27 al 29 de noviembre; quedan los datos de Natalia, la prueba con conocidos y la importación definitiva.
 
-**Auditoría y mejora de la experiencia de uso:** [plan del 29 de noviembre](plans/auditoria-experiencia-de-uso.md), con su punto de control. Está diseñado y sin ejecutar: Juan confirma cuándo se ejecuta cada fase.
+**Auditoría y mejora de la experiencia de uso:** [plan del 29 de noviembre](plans/auditoria-experiencia-de-uso.md), con su punto de control. Ajustado el 29 de noviembre: empieza por la revisión del dinero de la seña (fase 0) y corre solo, salvo decisiones de producto críticas. Falta la orden de Juan para empezar.
 
 **Todo lo que queda pendiente está en una sola lista:** [pendientes vigentes](plans/pendientes-vigentes.md). Los datos faltantes de Natalia conservan su tratamiento separado. P1, P2 y P3 están [publicadas](plans/tareas-posteriores-a-e-20261103.md) desde el 7 de noviembre; P3 sustituye D celular. E, con su [especificación con Zoho](plans/etapa-e-correo-autogestion.md), se publicó el 6 de noviembre ([estado vigente](ESTADO-VIGENTE.md)); el [registro activo](plans/ejecucion-etapa-e-20261103.md) tiene su evidencia. La detención documental del 5 de noviembre (12.31) quedó reemplazada ese mismo día por el mandato integral (12.32).
 

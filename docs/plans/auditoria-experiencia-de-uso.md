@@ -4,10 +4,10 @@
 >
 > **Qué fija y qué no:**
 > - fija **qué** se audita, **con qué criterios** se evalúa, **cómo se trabaja** y **cuándo se aprueba** cada fase;
-> - no dice cómo diseñar cada pantalla: eso lo propone el ejecutor, con fundamento, y lo decide Juan;
+> - no dice cómo diseñar cada pantalla: eso lo decide el ejecutor, con fundamento escrito, salvo las decisiones de producto críticas de la sección 1.5;
 > - las rutas de código que aparecen son contexto, para saber dónde está hoy cada cosa.
 >
-> **Cuándo se ejecuta: está por confirmar.** Juan decide cuándo arranca cada fase. La sección 0 dice el estado y la sección 1.3, la propuesta de calendario.
+> **Cuándo se ejecuta:** con **una sola orden de Juan para empezar**. Desde ahí corre solo, fase tras fase, y sólo se detiene en las decisiones de producto críticas (sección 1.5). El calendario está en la sección 1.3.
 
 ## 0. Punto de control
 
@@ -15,11 +15,11 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | **Diseñado. La ejecución está por confirmar por Juan.** No hay nada auditado ni cambiado |
-| Orden de Juan para ejecutar | Pendiente. Cada fase necesita su propia orden |
+| Estado | **Diseñado y ajustado el 29 de noviembre** (calendario y autonomía). No hay nada revisado ni cambiado |
+| Orden de Juan para ejecutar | **Pendiente la única orden de empezar.** Después no se esperan órdenes entre fases, pasos ni publicaciones (sección 1.5) |
 | Ejecutor | Por definir |
 | Fase en curso | Ninguna |
-| Siguiente paso exacto | Con la orden de Juan: la sección 7.1 y después la fase A |
+| Siguiente paso exacto | Con la orden de empezar: la sección 7.1 y después la fase 0 |
 | Candidata y corridas de GitHub | Ninguna |
 | Archivos tocados sin commit | Ninguno |
 | Última actualización | 29 de noviembre de 2026 |
@@ -41,19 +41,47 @@ Hoy no hay ninguna.
 
 «En cada nueva implementacion dame tu mejor propuesta y como se resolveria cada edge case. priorizar soluciones escalables que puedan servir a otros consultorios y elegir la solucion mas facil de mantener cuando resuelva exactamente lo mismo. En caso de que una solucion que resuelva CASI lo mismo pero sea muchisimo mas sencilla que la que lo resuelve solo un poco mejor, presentame ambas. Si un problema solo puede resolverse con una implementacion complicada y consideras que no aporta comercialmente demasiado, decimelo.»
 
-### 1.3 Calendario propuesto, por confirmar por Juan
+### 1.3 Calendario (ajustado el 29 de noviembre a pedido de Juan)
 
-| Fase | Qué es | Cuándo se propone | Riesgo que evita |
+| Fase | Qué es | Cuándo | Riesgo que evita |
 |---|---|---|---|
-| **A. Auditoría** | Se mira y se anota. No cambia la aplicación | Durante la prueba con conocidos | Ninguno: no toca nada. Aprovecha la observación de uso real |
-| **B. Correcciones clave** | Sólo hallazgos críticos y altos de los recorridos clave, con cambios chicos | Antes del arranque de Natalia | Que un paciente o la secretaria se traben el primer día |
-| **C. Mejora a fondo** | Rediseño aprobado por Juan, por lotes | Después del arranque, cuando Natalia ya usa la app con normalidad | Cambiar muchas pantallas a la vez justo antes de arrancar, con la agenda real recién importada |
+| **0. Revisión del dinero de la seña** | De corrección, no de experiencia de uso (sección 6, fase 0) | Primero, apenas Juan da la orden de empezar | Que un error cancele el turno de un paciente que pagó o pierda una seña a cuenta |
+| **A. Auditoría** | Se mira y se anota. No cambia la aplicación | Enseguida después de la fase 0, **sin esperar a los conocidos**. La observación de uso real se hace durante la prueba con conocidos | Ninguno: no toca nada. Aprovecha el tiempo en que se esperan los datos de Natalia, y el consultorio de prueba todavía no tiene datos reales |
+| **B. Correcciones clave** | Sólo hallazgos críticos y altos de los recorridos clave, con cambios chicos | En la primera mitad de la prueba con conocidos, para que ellos prueben la versión corregida | Que un paciente o la secretaria se traben el primer día |
+| **C. Mejora a fondo** | Rediseño por lotes, con el rumbo decidido por Juan | Después del arranque, cuando Natalia lleve por lo menos dos semanas de uso normal sin hallazgos críticos | Cambiar muchas pantallas a la vez justo antes de arrancar |
 
-**Recomendación previa, ajena a este plan (29 de noviembre):** antes de prender la seña de Natalia, una revisión enfocada del circuito de dinero de la seña: el vencimiento y la cancelación automática, el aviso de seña por vencer, «Ya transferí», la seña a cuenta y «Aplicar» (P1, P2 y P4 del [plan de implementación](entrega-natalia-implementacion.md)). Es de corrección, no de experiencia de uso, y no se mezcla con este plan. Cuándo se hace lo decide Juan, y figura en los [pendientes vigentes](pendientes-vigentes.md).
+**Coordinación con la entrega:**
+- la seña de Natalia y el interruptor general se prenden cuando la fase 0 está aprobada. Si los conocidos están listos antes, la prueba arranca sin seña y la seña se prende al aprobar la fase 0;
+- **en los 7 días anteriores al arranque no se publica nada,** salvo para corregir un hallazgo crítico. Si la fecha del arranque todavía no está en los pendientes vigentes, no hay restricción;
+- si los correos dejan de salir (por ejemplo, porque vence el crédito de Zoho), se le avisa a Juan y se sigue con lo que no los necesita.
 
 ### 1.4 Publicación
 
-**Publicar** necesita una orden expresa de Juan en la conversación en curso, **publicación por publicación**, por ejemplo «publicalo». La orden de empezar una fase no incluye publicar.
+**Publicar no necesita una orden por publicación** (sección 1.5). Sólo se publica:
+- con la puerta de la sección 8.2 aprobada y la vuelta atrás anotada, y con la comprobación en producción enseguida;
+- fuera de los 7 días anteriores al arranque, salvo un hallazgo crítico;
+- después del arranque, fuera de los días de atención de Natalia (lunes, martes y jueves), salvo un hallazgo crítico.
+
+Si el control de permisos del entorno frena una publicación, se le pide a Juan en una línea y se sigue con el resto. Cada publicación se le informa apenas termina: qué cambió, la versión y la vuelta atrás.
+
+### 1.5 Autonomía (Juan, 29 de noviembre, literal)
+
+«ajusta la documentacion del plan de auditoria de UX, necesito que continue de forma autonoma salvo decisiones de producto criticas»
+
+**Qué significa:** después de la orden de empezar, el plan corre de punta a punta sin esperar a Juan. El ejecutor decide todo lo demás y deja su fundamento en el registro.
+
+**Decisiones de producto críticas: se le preguntan a Juan.**
+1. Cambiar una regla de negocio: plazos, montos, cuándo se cancela un turno, qué pasa con la seña, quién puede cancelar o reprogramar, qué datos son obligatorios o quién ve qué.
+2. Agregar o quitar una función, o un paso de un recorrido. Por ejemplo, unificar fichas.
+3. Cambiar lo que se le dice al paciente sobre plata, plazos o cancelaciones. Mejorar la redacción sin cambiar el sentido no es crítico.
+4. El rumbo de la fase C, con la regla de la sección 1.2. Se decide una sola vez; después cada lote se ejecuta y se publica sin esperar.
+5. Cambiar la identidad de Cita Suite: el logo, los colores de marca o la tipografía.
+
+Además, como siempre, son de Juan: gastar plata (por ejemplo, minutos de teléfonos reales) y lo que sólo él puede hacer, como abrir una sesión en un panel.
+
+**Cómo se pregunta sin frenar:** un mensaje corto con la propuesta recomendada y la alternativa. Mientras Juan responde, se sigue con todo lo que no depende de esa respuesta, y lo que depende queda anotado en la sección 0.
+
+**Lo decide el ejecutor, por ejemplo:** el orden del trabajo, qué hallazgos entran en la fase B con el criterio de la sección 6, cómo corregir cada uno, los textos que no cambian una regla, las mediciones nuevas, las escrituras en el consultorio de prueba con su registro, y publicar con la sección 1.4.
 
 ## 2. Objetivo
 
@@ -201,6 +229,18 @@ Cada hallazgo nombra el criterio que no se cumple. Los umbrales marcados como **
 
 ## 6. Método
 
+### Fase 0. Revisión del dinero de la seña
+
+Es de corrección. Abarca el vencimiento y la cancelación automática (P2), la excepción por paciente (P3), el aviso de seña por vencer y «Ya transferí» (P1), y la seña a cuenta, «Aplicar» y «Deshacer» (P4) del [plan de implementación](entrega-natalia-implementacion.md), con sus correos y lo que hace el programador.
+
+1. **Mapa del circuito:** cada estado de una seña, cada paso de un estado a otro, quién lo dispara (paciente, secretaria o programador) y cada correo que sale.
+2. **Contraste con las reglas confirmadas** por Natalia y Juan (plan de implementación, secciones 1 y 3), en el código y en la base.
+3. **Casos límite, cada uno con una prueba o con el motivo por el que no se puede:** los bordes exactos de las horas (7 días, 48 y 24 horas) en hora argentina; reservas con menos de una semana; reprogramar con la seña pedida, avisada o pagada; reutilizar una seña a cuenta con otro monto o después del aumento mensual; doble clic y reintentos; registrar el pago cuando el programador está cancelando; el programador que corre dos veces o se corta; paciente exceptuado y paciente sin correo; deshacer «Aplicar»; fuerza mayor con menos de 48 horas; turnos importados con seña pagada.
+4. **Prueba en vivo** en el consultorio de prueba, con datos inventados y correos reales a `citasuite@gmail.com`, de lo que las pruebas automáticas no cubren.
+5. **Hallazgos** `SEÑA-001` y siguientes en el registro, con la gravedad de esta sección. Los que cambian una regla son decisiones de Juan (sección 1.5); los demás se corrigen con una prueba que falle primero.
+
+**Se aprueba si:** cada caso límite está cubierto o justificado; no quedan hallazgos críticos ni altos abiertos; lo corregido pasó la verificación de la sección 8.2 (puntos 2 y 6 a 9); y Juan recibió el informe.
+
 ### Fase A. Auditoría: se mira y se anota
 
 1. **Inventario.** Una tabla de cobertura que sale del árbol real de `apps/web/src/routes`:
@@ -213,11 +253,11 @@ Cada hallazgo nombra el criterio que no se cumple. Los umbrales marcados como **
    - Sólo en el consultorio de prueba («Dra. Natalia Frutos — PRUEBA», `c121c69c-f90b-4248-89a9-cd6e5bed6163`), con pacientes y turnos inventados que crea el ejecutor. Cada escritura se anota antes en la sección 0 y se limpia al terminar.
    - **Nunca** se captura ni se recorre con datos reales. Después de la importación, el consultorio de Natalia tiene pacientes reales: no se usa para la auditoría.
    - Durante la prueba con conocidos, el consultorio de prueba tiene datos reales de esas personas. Sus turnos no se capturan, no se copian y no se tocan, y lo que se observe de ellos se anota sin datos personales.
-   - El plan de implementación archiva el consultorio de prueba el lunes del arranque. Si para la fase C ya está archivado, se le pregunta a Juan qué consultorio usar.
+   - El plan de implementación archiva el consultorio de prueba el lunes del arranque. Si para la fase C ya está archivado, el ejecutor reactiva el de prueba o crea otro con datos inventados, lo anota en escrituras vivas y lo archiva al terminar.
 3. **Medición y capturas,** con `layoutIssues` y `alignTaskForCapture`:
    - **medición automática, sin muestras:** todas las pantallas del inventario, en todo el conjunto de resoluciones de `apps/web/e2e/resolutions.spec.ts`, en Chromium, Firefox y WebKit, en modo claro y oscuro, y la reserva también con el tema de Natalia. Medir sólo una muestra ya dejó pasar un texto cortado a 320 px en la Papelera. Una pantalla que falte en esa lista entra en la medición de la fase A (paso 6), y en `resolutions.spec.ts` cuando se publica su corrección;
    - **revisión a ojo de las capturas:** cada pantalla en todos sus estados. Los recorridos de prioridad 1, en todo el conjunto de resoluciones; el resto, en cada ancho donde la medición encontró algo y, como mínimo, en 320, 390, 768 y 1366.
-4. **Teléfonos reales,** con BrowserStack, que tiene cuenta activa con plan gratuito: en los recorridos P-1 a P-4 y S-1 a S-3, un Android con Chrome y con Samsung Internet, y un iPhone con Safari. Los minutos son limitados, así que se priorizan esos recorridos. Si BrowserStack no está disponible o se agotan los minutos, se le pide a Juan una alternativa y se espera: el paso no se saltea.
+4. **Teléfonos reales,** con BrowserStack, que tiene cuenta activa con plan gratuito, o con TestKase si tiene minutos: en los recorridos P-1 a P-4 y S-1 a S-3, un Android con Chrome y con Samsung Internet, y un iPhone con Safari. Los minutos son limitados, así que se priorizan esos recorridos. Si BrowserStack no está disponible o se agotan los minutos, se le pide a Juan una alternativa y se sigue con el resto: el paso no se saltea, y la fase no se aprueba sin él.
 5. **Correos reales:**
    - se mandan desde el consultorio de prueba a `citasuite@gmail.com`;
    - se revisan en Gmail en la computadora y en la aplicación de Android, en modo claro y en oscuro;
@@ -243,7 +283,7 @@ Cada hallazgo nombra el criterio que no se cumple. Los umbrales marcados como **
    - si toca una regla de negocio. En ese caso es una decisión de Juan.
 9. **Informe de la fase A a Juan:**
    - los problemas principales por persona;
-   - la propuesta de qué va en la fase B y qué en la C;
+   - qué entra en la fase B, elegido por el ejecutor, y qué va a la C;
    - para cada mejora de la fase C, su propuesta con la regla de la sección 1.2: la mejor opción, la alternativa mucho más simple si la hay, y su valor comercial.
 
 ### Gravedad
@@ -257,15 +297,16 @@ Cada hallazgo nombra el criterio que no se cumple. Los umbrales marcados como **
 
 ### Fase B. Correcciones clave antes del arranque
 
-- **Qué entra:** sólo hallazgos críticos y altos de los recorridos de prioridad 1, que Juan apruebe.
+- **Qué entra:** sólo hallazgos críticos y altos de los recorridos de prioridad 1. Los elige el ejecutor; si uno toca una regla de negocio, lo decide Juan.
+- **Cuándo:** empieza al aprobarse la fase A, sin esperar orden, y se publica en la primera mitad de la prueba con conocidos.
 - **Cómo:** cada corrección es chica y de bajo riesgo. Nada de rediseños: lo que no entra así, pasa a la fase C.
 - **Publicación:** con la verificación completa de la sección 8.
 
 ### Fase C. Mejora a fondo después del arranque
 
-- **Qué es:** rediseño de jerarquía, navegación y diseño de las pantallas, según las propuestas que Juan apruebe en el informe de la fase A.
-- **Cómo se publica:** por lotes chicos. Cada uno con su candidata, su verificación y su publicación con la orden de Juan.
-- **Sistema de diseño:** si la mejora lo cambia, el cambio se aprueba primero y queda escrito en `DESIGN.md` antes de aplicarlo en las pantallas.
+- **Qué es:** rediseño de jerarquía, navegación y diseño de las pantallas, según el rumbo que Juan decida sobre el informe de la fase A (sección 1.5).
+- **Cómo se publica:** por lotes chicos, cada uno con su candidata y su verificación, y publicado con la sección 1.4, sin esperar orden.
+- **Sistema de diseño:** si la mejora lo cambia, el cambio queda escrito en `DESIGN.md` antes de aplicarlo en las pantallas. Si cambia la identidad de Cita Suite, lo decide Juan.
 
 ## 7. Forma de trabajar
 
@@ -284,15 +325,15 @@ Cada hallazgo nombra el criterio que no se cumple. Los umbrales marcados como **
 ### 7.2 Reglas
 
 - **Un solo agente** trabaja en el repositorio a la vez, en `main`.
-- **Una fase por vez,** cada una con su orden de Juan. En la fase A no se cambia la aplicación: sólo se suben a Git el registro, la tabla de cobertura y las mediciones nuevas, y no se publica nada.
+- **Una fase por vez,** encadenadas sin esperar orden (sección 1.5). En la fase A no se cambia la aplicación: sólo se suben a Git el registro, la tabla de cobertura y las mediciones nuevas, y no se publica nada.
 - **Decisiones:**
-  - las de diseño las propone el ejecutor con fundamento, y las decide Juan con la regla de la sección 1.2;
-  - una mejora que cambie una regla de negocio (qué hace el sistema) es una decisión de producto, y no se implementa antes de su respuesta.
+  - las de diseño las toma el ejecutor con fundamento escrito;
+  - las decisiones de producto críticas de la sección 1.5 no se implementan antes de la respuesta de Juan, pero el resto del trabajo sigue.
 - **Datos:** sólo el consultorio de prueba. Nunca hay datos reales en capturas, registros ni repositorio.
-- **Pasos que necesitan un panel,** como Zoho o Cloudflare: si la extensión de Chrome no está conectada, se le pide a Juan y se espera. El paso no se saltea.
+- **Pasos que necesitan un panel,** como Zoho o Cloudflare: si la extensión de Chrome no está conectada, se le pide a Juan y se sigue con el resto. El paso no se saltea.
 - **Memoria de esta computadora:** es muy limitada. Las pruebas corren en serie, y las de base de datos y navegador completas corren en GitHub, **de a una corrida**, con el procedimiento de `docs/architecture/verificacion.md`.
 - **Git:** commits en español, con el autor configurado en el repositorio. **Nunca líneas de coautoría ni marcas de una herramienta.**
-- **Si la conversación se resume:** este archivo manda. Se releen la sección 0, las secciones 5 a 8 y la última entrada de la bitácora.
+- **Si la conversación se resume:** este archivo manda. Se releen la sección 0, las secciones 1.3 a 1.5, las secciones 5 a 8 y la última entrada de la bitácora.
 
 ## 8. Verificación y criterios de aprobación
 
@@ -311,7 +352,7 @@ Una fase se aprueba sólo si se cumple todo esto:
 1. La tabla de cobertura está completa: cada fila revisada, o con su motivo.
 2. Cada hallazgo tiene su evidencia, su criterio y su gravedad.
 3. La observación con conocidos está volcada: cada tarea en la que alguien se trabó o se equivocó tiene su hallazgo.
-4. Juan recibió el informe con las propuestas.
+4. Juan recibió el informe, con el rumbo propuesto para la fase C.
 
 **Fases B y C,** en cada publicación:
 1. Cada hallazgo de la publicación cumple la sección 8.1.
@@ -321,7 +362,7 @@ Una fase se aprueba sólo si se cumple todo esto:
 3. La matriz visual de las pantallas tocadas, en todo el conjunto de resoluciones, en claro, en oscuro y con el tema de Natalia, da cero hallazgos de `layoutIssues` y cero violaciones de axe de nivel A y AA.
 4. Los recorridos tocados se probaron en teléfonos reales.
 5. Los correos tocados se revisaron en la bandeja.
-6. Está publicado con la orden de Juan y comprobado en producción en el consultorio de prueba.
+6. Está publicado con la sección 1.4 y comprobado en producción en el consultorio de prueba.
 7. La documentación está al día según la sección 9, sin contradicciones.
 8. `node scripts/check-repo-sync.mjs` da OK.
 9. No quedan errores conocidos, y lo no comprobado está dicho.
@@ -347,16 +388,15 @@ Una fase se aprueba sólo si se cumple todo esto:
 - **Los textos por rubro (AF1-011),** que necesitan un pedido aparte de Juan.
 - **Los recordatorios automáticos por WhatsApp.**
 - **El rendimiento del servidor** y el plan gratuito.
-- **La revisión del circuito de dinero de la seña,** que es de corrección y va aparte (sección 1.3).
 
 ## 11. Cuándo está terminado
 
+- [ ] Fase 0 aprobada.
 - [ ] Fase A aprobada, e informe entregado a Juan.
-- [ ] Juan decidió qué entra en las fases B y C.
-- [ ] Fase B aprobada, si Juan la ordena.
-- [ ] Fase C aprobada en todos sus lotes, si Juan la ordena.
+- [ ] Fase B aprobada.
+- [ ] Juan decidió el rumbo de la fase C, y sus lotes están aprobados.
 - [ ] Documentación coherente, y la copia local, GitHub y producción sincronizadas.
 
 ## 12. Bitácora
 
-Todavía no hay entradas.
+- **29 de noviembre de 2026, 17:30 hora argentina:** ajuste pedido por Juan («ajusta la documentacion del plan de auditoria de UX, necesito que continue de forma autonoma salvo decisiones de producto criticas»): fase 0 de revisión del dinero de la seña, fase A sin esperar a los conocidos, fase B en la primera mitad de esa prueba, 7 días sin publicar antes del arranque y autonomía con decisiones de producto críticas (secciones 1.3 a 1.5). No se ejecutó nada.
