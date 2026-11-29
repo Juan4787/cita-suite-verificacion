@@ -268,6 +268,17 @@ test('@candidate-behavior Lote 2A (P5, P2, P3): límite de autogestión, reserva
 		await page.getByLabel('Nombre y apellido').fill('Paciente Reserva Tardía');
 		await page.getByLabel('Teléfono').fill('3415550299');
 		await page.getByLabel('Correo electrónico').fill(bookedPublicEmail);
+		for (const field of [
+			{ label: 'Edad', value: '35' },
+			{ label: 'Obra social del perfil', value: 'Particular' },
+			{ label: 'Antecedentes exigidos', value: 'Ninguno' }
+		]) {
+			const control = page.getByLabel(field.label, { exact: true });
+			if ((await control.count()) > 0 && (await control.first().isVisible())) {
+				await control.first().fill(field.value);
+			}
+		}
+		expect(await page.locator('form').evaluate((form) => form instanceof HTMLFormElement && form.checkValidity())).toBe(true);
 		await page.getByRole('button', { name: 'Confirmar reserva', exact: true }).click();
 		await page.waitForURL(/\/turno\/[^/?]+/i, { timeout: 20_000 });
 		await expect(page.locator('[data-deposit-card]')).toBeVisible();
