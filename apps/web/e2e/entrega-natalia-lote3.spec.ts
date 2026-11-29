@@ -274,14 +274,37 @@ test('@candidate-behavior Lote 3 (P8): arancel con obra social y particular en e
 		if (await emailField.isVisible()) {
 			await emailField.fill('lucia-p8@example.test');
 		}
-		// Completar campos obligatorios propios del fixture compartido (p. ej. Edad y Obra social del perfil)
-		const requiredInputs = page.locator('fieldset.patient-required-fields input[name^="intake_"]');
-		const requiredCount = await requiredInputs.count();
+		// Completar cualquier campo obligatorio propio del fixture compartido (inputs, textareas y selects)
+		const requiredControls = page.locator(
+			'fieldset.patient-required-fields input[name^="intake_"], fieldset.patient-required-fields textarea[name^="intake_"], fieldset.patient-required-fields select[name^="intake_"]'
+		);
+		const requiredCount = await requiredControls.count();
 		for (let i = 0; i < requiredCount; i++) {
-			const input = requiredInputs.nth(i);
-			if (!(await input.isVisible())) continue;
-			const inputType = (await input.getAttribute('type')) ?? 'text';
-			await input.fill(inputType === 'number' ? '34' : 'OSDE 310');
+			const control = requiredControls.nth(i);
+			const tag = await control.evaluate((el) => el.tagName.toLowerCase());
+			if (tag === 'select') {
+				const firstVal = await control.evaluate((el) => {
+					const opt = Array.from((el as HTMLSelectElement).options).find((o) => o.value && !o.disabled);
+					return opt?.value ?? '';
+				});
+				if (firstVal) await control.selectOption(firstVal, { force: true });
+				continue;
+			}
+			if (!(await control.isVisible())) continue;
+			if (tag === 'textarea') {
+				await control.fill('Sin antecedentes');
+				continue;
+			}
+			const inputType = (await control.getAttribute('type')) ?? 'text';
+			if (inputType === 'checkbox' || inputType === 'radio') {
+				await control.check();
+			} else if (inputType === 'number') {
+				await control.fill('34');
+			} else if (inputType === 'date') {
+				await control.fill('1990-05-10');
+			} else {
+				await control.fill('OSDE 310');
+			}
 		}
 		await Promise.all([
 			page.waitForURL(/\/turno\/[a-f0-9]+/i, { timeout: 30_000 }),
