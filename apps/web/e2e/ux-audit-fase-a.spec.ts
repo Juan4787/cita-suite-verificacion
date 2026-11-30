@@ -517,7 +517,7 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 			commit;`);
 
 		const capToken = f.sql(
-			`select public.issue_appointment_management_capability('${f.businessId}', '${aptPendingId}', private.appointment_semantic_revision('${f.businessId}', '${aptPendingId}'));`
+			`select public.issue_appointment_management_capability('${f.businessId}'::uuid, '${aptPendingId}'::uuid, coalesce((select capability_generation from public.appointment_management_states where appointment_id = '${aptPendingId}'::uuid), 1));`
 		);
 
 		// 1A. Pasos interactivos de reserva P-1 (embed Natalia) y P-2 (directo) + «¿No tenés correo?» + error vacío + online
