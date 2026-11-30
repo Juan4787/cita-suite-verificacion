@@ -350,3 +350,39 @@ describe('parseAppointmentEmailWork', () => {
 		expect(() => parseAppointmentEmailWork({ delivery_id: 'd', lease_token: 'l', purpose: 'promotion', recipient: 'x', token: null, unsubscribe_token: 'u', sender: { from_address: 'a', reply_to: 'b' }, preferences: { show_cancel: true, show_reschedule: true }, snapshot: {} })).toThrow();
 	});
 });
+
+describe('Fase B UX-004 y UX-015: legibilidad, asuntos con consultorio y estilos de modo oscuro', () => {
+	it('los 7 correos nombran al consultorio en el asunto, usan >= 16px en cuerpo y >= 14px en pie, e incluyen CSS para modo oscuro', () => {
+		const depositPending = {
+			appointment_id: 'appointment-1',
+			status: 'pending',
+			amount: 40000,
+			currency: 'ARS',
+			request_from: '2026-11-10T12:00:00.000Z',
+			due_at: '2026-11-18T15:00:00.000Z',
+			auto_cancel: true,
+			waived_reason: null,
+			recorded_at: null,
+			reminder_opened_at: null,
+			expired_at: null,
+			revision: 1
+		};
+		const cases: Array<[AppointmentEmailWork['purpose'], Record<string, unknown>]> = [
+			['booking_receipt', {}],
+			['reschedule_receipt', {}],
+			['cancellation_receipt', { status: 'cancelled', can_cancel: false, can_reschedule: false }],
+			['deposit_request', { deposit: depositPending, deposit_transfer_details: 'Alias consultorio.sena' }],
+			['deposit_expiring_reminder', { deposit: depositPending, deposit_transfer_details: 'Alias consultorio.sena' }],
+			['reminder_72h', {}],
+			['reminder_24h', {}]
+		];
+		for (const [purpose, snap] of cases) {
+			const built = build(work(purpose, {}, snap));
+			expect(built.subject).toContain('Consultorio Rojas');
+			expect(built.html).toContain('prefers-color-scheme:dark');
+			expect(built.html).toContain('font-size:16px');
+			expect(built.html).toContain('font-size:14px');
+			expect(built.html).not.toMatch(/font-size:\s*(1[0-3]|15)px/);
+		}
+	});
+});

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatDateTime } from '$lib/utils/format';
+	import { formatInTimeZone } from '$lib/utils/format';
 	import type { PublicAppointmentView } from '$lib/scheduling/public-appointment';
+	import { BOOKING_MODALITY_LABELS } from '@cita-suite/shared/booking-integration';
 
 	let { data }: {
 		data: {
@@ -13,6 +14,7 @@
 
 	const appointment = $derived(data.appointment);
 	const timezone = $derived(appointment?.business?.timezone ?? 'America/Argentina/Cordoba');
+	const isVirtual = $derived(appointment?.booking_context?.modality === 'video');
 </script>
 
 <svelte:head>
@@ -50,15 +52,23 @@
 					<div class="ux-soft-card p-5 sm:col-span-2">
 						<p class="text-sm font-bold text-fg-55 bk-muted">Fecha y hora</p>
 						<p class="mt-2 text-lg font-bold text-fg bk-text">
-							{formatDateTime(appointment.starts_at, timezone)}
+							{formatInTimeZone(appointment.starts_at, timezone).full}
 						</p>
 					</div>
-					{#if appointment.business?.address}
+					{#if isVirtual}
+						<div class="ux-soft-card p-5 sm:col-span-2">
+							<p class="text-sm font-bold text-fg-55 bk-muted">Modalidad</p>
+							<p class="mt-2 text-lg font-bold text-fg bk-text">{BOOKING_MODALITY_LABELS.video}</p>
+							{#if appointment.booking_context?.videoInstructions}
+								<p class="mt-2 text-base text-fg-70 bk-muted">{appointment.booking_context.videoInstructions}</p>
+							{/if}
+						</div>
+					{:else if appointment.business?.address}
 						<div class="ux-soft-card p-5 sm:col-span-2">
 							<p class="text-sm font-bold text-fg-55 bk-muted">Ubicación</p>
 							<p class="mt-2 text-lg font-bold text-fg bk-text">{appointment.business.address}</p>
 							{#if appointment.business.address_instructions}
-								<p class="mt-2 text-sm text-fg-70 bk-muted">{appointment.business.address_instructions}</p>
+								<p class="mt-2 text-base text-fg-70 bk-muted">{appointment.business.address_instructions}</p>
 							{/if}
 						</div>
 					{/if}
@@ -66,7 +76,7 @@
 			</section>
 
 			<section class="ux-card">
-				<ul class="flex flex-col gap-3 text-sm text-fg-80 bk-muted">
+				<ul class="flex flex-col gap-3 text-base text-fg-80 bk-muted">
 					<li class="flex gap-2">
 						<Icon name="bell" class="mt-0.5 h-4 w-4 shrink-0" />
 						<span>

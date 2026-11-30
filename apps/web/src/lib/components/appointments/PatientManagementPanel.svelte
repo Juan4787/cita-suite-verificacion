@@ -178,7 +178,7 @@
       </p>
       {#if currentSummary}
        <div class="mt-2">
-        <p class="text-xs font-semibold text-fg-65 bk-muted">Turno actual</p>
+        <p class="text-sm font-semibold text-fg-65 bk-muted">Turno actual</p>
         {#if currentSummary.hasInsurance}
          <p class="mt-0.5 font-semibold text-fg bk-text">{currentSummary.insuranceLine}</p>
          <p class="font-semibold text-fg bk-text">{currentSummary.particularLine}</p>
@@ -189,7 +189,7 @@
       {/if}
       {#if targetSummary}
        <div class="mt-2">
-        <p class="text-xs font-semibold text-fg-65 bk-muted">Nueva fecha</p>
+        <p class="text-sm font-semibold text-fg-65 bk-muted">Nueva fecha</p>
         {#if targetSummary.hasInsurance}
          <p class="mt-0.5 font-semibold text-fg bk-text">{targetSummary.insuranceLine}</p>
          <p class="font-semibold text-fg bk-text">{targetSummary.particularLine}</p>
@@ -199,7 +199,7 @@
        </div>
       {/if}
       {#if targetEstimateNotice}
-       <p class="mt-1.5 text-xs text-fg-65 bk-muted">{targetEstimateNotice}</p>
+       <p class="mt-1.5 text-sm text-fg-65 bk-muted">{targetEstimateNotice}</p>
       {/if}
      </div>
     {/if}

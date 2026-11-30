@@ -30,7 +30,8 @@ export const tokens = [
 	["--accent-soft", "#f3eefc", "rgb(124 58 237 / 0.18)", "fondo de lo seleccionado", {"backgroundColor":["accent-soft"]}],
 	["--accent-text", "#5627a8", "#c4b5fd", "enlaces y texto violeta", {"textColor":["accent"]}],
 	["--ring", "#7640cf", "#a78bfa", "contorno de foco (en oscuro, corregido a opaco)", {"outlineColor":["ring"],"ringColor":["ring"]}],
-	["--on-accent", "#ffffff", "#ffffff", "texto sobre el acento o el rojo", {"textColor":["on-accent"]}],
+	["--on-accent", "#ffffff", "#ffffff", "texto sobre el acento", {"textColor":["on-accent"]}],
+	["--on-danger", "#ffffff", "#ffffff", "texto sobre el botón destructivo", {"textColor":["on-danger"]}],
 	["--inverse", "#0f1b2d", "#ffffff", "botón de contraste máximo: blanco en oscuro, azul marino en claro", {"backgroundColor":["inverse"]}],
 	["--on-inverse", "#ffffff", "#1a1f2b", "texto sobre el botón de contraste máximo", {"textColor":["on-inverse"]}],
 	// Estados

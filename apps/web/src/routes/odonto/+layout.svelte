@@ -1419,6 +1419,10 @@
 				<rect x="4.5" y="4.5" width="15" height="16" rx="2.5" />
 				<path d="M9 4.5h6v2.5H9z" />
 				<path d="M8.5 12.5l2.2 2.2 4.8-4.8" />
+			{:else if label === 'Señas'}
+				<rect x="3" y="6" width="18" height="12" rx="2.5" />
+				<circle cx="12" cy="12" r="2.6" />
+				<path d="M6.5 9.5h.01M17.5 14.5h.01" />
 			{:else}
 				<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
 				<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
@@ -1436,38 +1440,40 @@
 		>
 			<div class="mx-auto flex max-w-md items-stretch">
 				{#each primaryMobileNav as item}
+					{@const visibleText = item.shortLabel ?? item.label}
+					{@const accessibleLabel = item.label.toLowerCase().includes(visibleText.toLowerCase()) ? item.label : `${visibleText}: ${item.label}`}
 					<a
 						href={item.href}
 						aria-current={isNavItemActive(item) ? 'page' : undefined}
-						aria-label={item.label}
-						class={`flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2 text-micro font-bold transition ${
+						aria-label={accessibleLabel}
+						class={`flex min-w-0 flex-auto flex-col items-center gap-1 px-0.5 py-2 text-micro font-bold tracking-tight transition ${
 							isNavItemActive(item) ? 'text-fg' : 'text-fg-70'
 						}`}
 					>
 						<span
-							class={`flex h-8 w-14 items-center justify-center rounded-full transition ${
+							class={`flex h-8 w-10 items-center justify-center rounded-full transition sm:w-12 ${
 								isNavItemActive(item) ? 'bg-accent-strong text-on-accent shadow-lg shadow-shade-accent-600-30' : 'bg-fill-04'
 							}`}
 						>
 							{@render navIcon(item.label)}
 						</span>
-						<span class="max-w-full truncate" data-truncation="allowed">{item.shortLabel ?? item.label}</span>
+						<span class="max-w-full truncate" data-truncation="allowed">{visibleText}</span>
 					</a>
 				{/each}
 				<button
 					type="button"
 					onclick={() => (mobileMenuOpen = true)}
 					disabled={!client.ready}
-					class="flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2 text-micro font-bold text-fg-70 transition"
+					class="flex min-w-0 flex-auto flex-col items-center gap-1 px-0.5 py-2 text-micro font-bold tracking-tight text-fg-70 transition"
 					aria-label={menuButtonLabel}
 				>
-					<span class="relative flex h-8 w-14 items-center justify-center rounded-full bg-fill-04">
+					<span class="relative flex h-8 w-10 items-center justify-center rounded-full bg-fill-04 sm:w-12">
 						{@render navIcon('mas')}
 						{#if assistanceMark}
 							<span class="absolute right-2 top-1 h-2 w-2 rounded-full bg-success" aria-hidden="true"></span>
 						{/if}
 					</span>
-					<span>Más</span>
+					<span>Menú</span>
 				</button>
 			</div>
 		</nav>

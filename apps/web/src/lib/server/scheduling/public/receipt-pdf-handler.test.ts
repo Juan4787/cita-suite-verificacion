@@ -46,3 +46,29 @@ it('preserves the capability channel and keeps receipt tokens out of referrer/ca
  expect(response.headers.get('referrer-policy')).toBe('no-referrer');
  expect(response.headers.get('cache-control')).toBe('no-store');
 });
+
+it('Fase B UX-021: turno virtual omite dirección física, incluye indicaciones online, día de la semana y seña pendiente', async () => {
+ mocks.managed.mockResolvedValueOnce({
+  appointment: {
+   ...appointment,
+   starts_at: '2026-12-10T15:00:00Z',
+   booking_context: { theme: 'natalia', modality: 'video', videoInstructions: 'Conectate en https://meet.google.com/abc-defg-hij' },
+   deposit: { status: 'pending', amount: 40000, due_at: '2026-12-03T15:00:00Z' },
+   business: {
+    name: 'Dra. Prueba',
+    timezone: 'America/Argentina/Buenos_Aires',
+    address: 'Av. Física 999',
+    address_instructions: 'Timbre 4B'
+   }
+  }
+ });
+ await GET(event());
+ const payload = mocks.build.mock.calls[0]?.[0];
+ const byLabel = Object.fromEntries(payload.fields.map((f: { label: string; value: string }) => [f.label, f.value]));
+ expect(byLabel['Fecha y hora']).toContain('jueves');
+ expect(byLabel['Modalidad']).toBe('Virtual');
+ expect(byLabel['Ubicación']).toBeUndefined();
+ expect(byLabel['Indicaciones']).toBe('Conectate en https://meet.google.com/abc-defg-hij');
+ expect(byLabel['Seña pendiente']).toContain('$');
+ expect(byLabel['Seña pendiente']).toContain('40.000');
+});

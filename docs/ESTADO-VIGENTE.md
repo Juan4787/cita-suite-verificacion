@@ -55,13 +55,32 @@ Autorización de implementación, pruebas y publicación vigente: [plan de exper
 El chequeo compara esta lista con `git diff --name-status <produccion_revision> HEAD` sobre el código (`apps`, `packages`, `scripts`, `supabase` y los archivos de configuración de la raíz, sin `apps/web/output`). Tiene que coincidir exactamente.
 
 ```codigo-distinto-de-produccion
+M	apps/web/DESIGN.md
 A	apps/web/e2e/ux-audit-fase-a.spec.ts
+A	apps/web/e2e/ux-fase-b-gates.spec.ts
+M	apps/web/src/app.css
+M	apps/web/src/lib/booking/PublicBookingFlow.svelte
+M	apps/web/src/lib/booking/PublicBookingProfessionals.svelte
+M	apps/web/src/lib/booking/patient-booking.css
+M	apps/web/src/lib/components/appointments/PatientManagementPanel.svelte
+M	apps/web/src/lib/components/appointments/PublicAppointmentPage.svelte
+M	apps/web/src/lib/components/appointments/RescheduleNoticePage.svelte
+M	apps/web/src/lib/server/integrations/public/appointment-email-content.test.ts
+M	apps/web/src/lib/server/integrations/public/appointment-email-content.ts
+M	apps/web/src/lib/server/scheduling/public/receipt-pdf-handler.test.ts
+M	apps/web/src/lib/server/scheduling/public/receipt-pdf-handler.ts
+M	apps/web/src/lib/theme/palette.js
+M	apps/web/src/routes/odonto/+layout.svelte
+M	apps/web/src/routes/odonto/agenda/+page.svelte
+M	apps/web/src/routes/odonto/recordatorios/+page.svelte
+M	apps/web/src/routes/odonto/turnos/[appointmentId]/+page.svelte
 M	scripts/lib/browser-report.mjs
 M	scripts/lib/browser-report.test.mjs
+M	scripts/lib/theme-palette.test.mjs
 M	scripts/run-campaign-integration.mjs
 ```
 
-Desde el 30 de noviembre de 2026 (fase A de la [auditoría de experiencia de uso](plans/auditoria-experiencia-de-uso.md)) difieren de producción (`418ead0e`) sólo herramientas de verificación, que no se publican en el Worker: la medición informativa `ux-audit-fase-a.spec.ts` y su exclusión de la verificación completa (`INFORMATIVE_MEASUREMENT_TAG`). La aplicación, la base y el programador son idénticos a producción.
+Desde el 30 de noviembre de 2026 (fase B de la [auditoría de experiencia de uso](plans/auditoria-experiencia-de-uso.md)) difieren de producción (`418ead0e`) las correcciones de bajo riesgo de Fase B (`UX-001`..`UX-004`, `UX-007`..`UX-011`, `UX-015`, `UX-020`..`UX-023`, `UX-025`) y sus pruebas obligatorias (`ux-fase-b-gates.spec.ts`), en certificación secuencial en GitHub CI antes de publicar. La base de datos y el programador no cambian.
 
 `supabase/templates/recovery.html` no se despliega con la app: se carga aparte en Supabase. **No está verificado** si la versión de Supabase coincide con ese archivo.
 

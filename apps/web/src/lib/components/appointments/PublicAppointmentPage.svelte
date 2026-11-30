@@ -1025,11 +1025,18 @@
 			`${appointment.is_joint ? 'Equipo profesional' : 'Profesional'}: ${appointment.professional_name_snapshot}`,
 			`Consultorio: ${appointment.business.name}`
 		];
-		if (appointment.business.address) lines.push(`Dirección: ${appointment.business.address}`);
-		if (appointment.business.address_instructions) {
-			lines.push(`Indicaciones: ${appointment.business.address_instructions}`);
+		if (isVirtual) {
+			lines.push('Modalidad: Virtual');
+			if (appointment.booking_context?.videoInstructions) {
+				lines.push(`Indicaciones: ${appointment.booking_context.videoInstructions}`);
+			}
+		} else {
+			if (appointment.business.address) lines.push(`Dirección: ${appointment.business.address}`);
+			if (appointment.business.address_instructions) {
+				lines.push(`Indicaciones: ${appointment.business.address_instructions}`);
+			}
+			if (appointment.business.maps_link) lines.push(`Cómo llegar: ${appointment.business.maps_link}`);
 		}
-		if (appointment.business.maps_link) lines.push(`Cómo llegar: ${appointment.business.maps_link}`);
 		lines.push(`Ver turno: ${data.publicSiteUrl}${base}`);
 		return lines.join('\n');
 	});
@@ -1202,7 +1209,7 @@
 				>
 					<Icon name="bell" />Activar recordatorio
 				</button>
-				<p class="mt-3 text-center text-xs leading-relaxed text-copy-subtle bk-muted">
+				<p class="mt-3 text-center text-sm leading-relaxed text-copy-subtle bk-muted">
 					Te pedimos permiso y enviamos una prueba para confirmar que llega. Si aparece la pregunta, tocá “{permissionChoiceLabel}” enseguida.
 				</p>
 			{/if}
@@ -1266,7 +1273,7 @@
 	>
 		<Icon name="calendar" />Guardar en mi calendario
 	</a>
-	<p class="mt-2 text-xs leading-relaxed text-fg-60 bk-muted">
+	<p class="mt-2 text-sm leading-relaxed text-fg-60 bk-muted">
 		El navegador descarga un archivo: tocá “Abrir” y elegí tu calendario. Cada calendario usa sus propios avisos. Si el turno cambia, hay que volver a guardarlo.
 	</p>
 {/snippet}
@@ -1276,7 +1283,7 @@
 		<a href={`${managementBase}/google-calendar/connect${data.googleCalendar.state === 'needs_reconnect' ? '?reauthorize=1' : ''}`} class="ux-btn-secondary mt-4 flex w-full px-3 text-center font-bold">
 			Conectar mi cuenta Google
 		</a>
-		<p class="mt-2 text-xs leading-relaxed text-fg-60 bk-muted">
+		<p class="mt-2 text-sm leading-relaxed text-fg-60 bk-muted">
 			Guardamos el turno en tu Google Calendar con avisos {data.googleCalendar.reminderLabel}, y si cambia lo actualizamos solos. Sirve si usás esa cuenta en tu calendario.
 		</p>
 	{/if}
@@ -1313,7 +1320,7 @@
 				<Icon name="bell" />{renderedPushState === 'needs_device_check' ? 'Enviar otra prueba' : renderedPushState === 'denied' ? 'Ya lo cambié' : 'Preguntar de nuevo'}
 			</button>
 			{#if renderedPushState === 'undecided' && sitePermissionGuide}
-				<p class="mt-3 text-center text-xs leading-relaxed text-fg-60 bk-muted">
+				<p class="mt-3 text-center text-sm leading-relaxed text-fg-60 bk-muted">
 					Si no ves “Permisos”, tocá “Preguntar de nuevo” y volvé a entrar.
 				</p>
 			{/if}
@@ -1381,7 +1388,7 @@
 		<p class="mt-2 text-fg-65 bk-muted">Tu turno se confirma cuando el consultorio registra la seña.</p>
 		<p class="mt-2 text-fg-80 bk-muted">{deadline.turnPageLine}</p>
 		{#if !paymentNoticeAt && deadline.autoCancelSentence}
-			<p class="mt-2 text-sm text-fg-65 bk-muted">{deadline.autoCancelSentence}</p>
+			<p class="mt-2 text-base text-fg-65 bk-muted">{deadline.autoCancelSentence}</p>
 		{/if}
 		{#if current.deposit_transfer_details}
 			<div class="ux-soft-card mt-4 p-4">
@@ -1400,13 +1407,13 @@
 		{#if paymentNoticeAt}
 			<div class="ux-alert ux-alert-success mt-4" role="status" data-payment-notice-recorded>
 				<p class="font-bold text-fg bk-text">Avisamos al consultorio que transferiste la seña.</p>
-				<p class="mt-1 text-sm text-fg-80 bk-muted">
+				<p class="mt-1 text-base text-fg-80 bk-muted">
 					Aviso registrado el {formatInTimeZone(paymentNoticeAt, current.business.timezone).full}. El consultorio va a verificar tu pago y confirmar el turno.
 				</p>
 			</div>
 			{#if paidNowHref}
 				{#if paymentNoticePopupBlocked}
-					<p class="mt-3 text-sm text-fg-70 bk-muted">Si WhatsApp no se abrió automáticamente, tocá abajo para enviar el comprobante.</p>
+					<p class="mt-3 text-base text-fg-70 bk-muted">Si WhatsApp no se abrió automáticamente, tocá abajo para enviar el comprobante.</p>
 				{/if}
 				<a
 					href={paidNowHref}
@@ -1423,7 +1430,7 @@
 				{#if confirmPaymentNoticeOpen}
 					<div class="ux-soft-card border border-accent-300-30 bg-accent-400-10 p-4 bk-notice-fill bk-notice-line" data-payment-notice-confirm>
 						<p class="font-bold text-fg bk-text">¿Confirmás que ya transferiste {formatDepositAmount(deposit.amount)}?</p>
-						<p class="mt-1 text-sm text-fg-70 bk-muted">
+						<p class="mt-1 text-base text-fg-70 bk-muted">
 							{paidNowHref
 								? 'Registramos tu aviso para el consultorio y abrimos WhatsApp para que envíes el comprobante.'
 								: 'Registramos tu aviso para que el consultorio verifique el pago y confirme tu turno.'}
@@ -1541,7 +1548,7 @@
 				>
 					<Icon name="calendar" />Agregar al calendario
 				</a>
-				<p class="mt-3 text-center text-xs leading-relaxed text-copy-subtle bk-muted">
+				<p class="mt-3 text-center text-sm leading-relaxed text-copy-subtle bk-muted">
 					El evento queda preparado con la fecha y la hora. Si el turno cambia, hay que volver a guardarlo.
 				</p>
 				{@render managedCalendarOption()}
@@ -1568,7 +1575,7 @@
 							</a>
 						{/each}
 					</div>
-					<p class="mt-4 text-xs text-copy-subtle bk-muted">
+					<p class="mt-4 text-sm text-copy-subtle bk-muted">
 						El evento incluye {isVirtual ? 'las indicaciones de acceso' : 'la dirección'} y este enlace. Cada calendario usa sus propios avisos.
 					</p>
 					{@render managedCalendarOption()}

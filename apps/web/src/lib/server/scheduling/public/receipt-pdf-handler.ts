@@ -4,9 +4,10 @@
 
 import { error } from '@sveltejs/kit';
 import { formatQuotedPriceSummary } from '$lib/booking/pricing';
+import { formatDepositAmount } from '$lib/scheduling/deposits';
 import { loadAppointmentForManagementAccess } from '$lib/server/scheduling/public/appointment-token';
 import { buildAppointmentReceiptPdf, type ReceiptField } from '$lib/server/scheduling/public/receipt-pdf';
-import { formatDateTime } from '$lib/utils/format';
+import { formatDateTime, formatInTimeZone } from '$lib/utils/format';
 import { BOOKING_MODALITY_LABELS } from '@cita-suite/shared/booking-integration';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -15,13 +16,14 @@ export const createPatientReceiptPdf = (legacy: boolean): RequestHandler => asyn
 	if (!appointment) throw error(404, 'El enlace no es válido o ya no está disponible.');
 
 	const business = appointment.business;
+	const isVirtual = appointment.booking_context?.modality === 'video';
 	const fields: ReceiptField[] = [
 		{ label: 'Servicio', value: appointment.service_name_snapshot },
 		{
 			label: appointment.is_joint ? 'Equipo profesional' : 'Profesional',
 			value: appointment.professional_name_snapshot
 		},
-		{ label: 'Fecha y hora', value: formatDateTime(appointment.starts_at, business.timezone) }
+		{ label: 'Fecha y hora', value: formatInTimeZone(appointment.starts_at, business.timezone).full }
 	];
 	if (appointment.booking_context) fields.push({ label: 'Modalidad', value: BOOKING_MODALITY_LABELS[appointment.booking_context.modality] });
 	if (appointment.price_quote_snapshot) {
@@ -30,9 +32,21 @@ export const createPatientReceiptPdf = (legacy: boolean): RequestHandler => asyn
 			value: formatQuotedPriceSummary(appointment.price_quote_snapshot).inline
 		});
 	}
-	if (business.address) fields.push({ label: 'Ubicación', value: business.address });
-	if (business.address_instructions) {
-		fields.push({ label: 'Indicaciones', value: business.address_instructions });
+	if (appointment.deposit?.status === 'pending') {
+		fields.push({
+			label: 'Seña pendiente',
+			value: `${formatDepositAmount(appointment.deposit.amount)} (vence el ${formatInTimeZone(appointment.deposit.due_at, business.timezone).full})`
+		});
+	}
+	if (isVirtual) {
+		if (appointment.booking_context?.videoInstructions) {
+			fields.push({ label: 'Indicaciones', value: appointment.booking_context.videoInstructions });
+		}
+	} else {
+		if (business.address) fields.push({ label: 'Ubicación', value: business.address });
+		if (business.address_instructions) {
+			fields.push({ label: 'Indicaciones', value: business.address_instructions });
+		}
 	}
 
 	const pdf = await buildAppointmentReceiptPdf({

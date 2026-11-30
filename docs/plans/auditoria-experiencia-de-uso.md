@@ -15,14 +15,14 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | **En ejecución — Fase 0 aprobada y publicada; Fase A técnica 100 % completada (informe preliminar entregado, 26 hallazgos, 0 críticos, 6 altos); iniciando Fase B (correcciones clave)** |
+| Estado | **En ejecución — Fase 0 aprobada y publicada; Fase A técnica completa (26 hallazgos); Fase B implementada y entrando a certificación secuencial en GitHub CI** |
 | Orden de Juan para ejecutar | **Recibida el 29 de noviembre de 2026, 17:19 AR:** «ejecuta el plan de auditoria de UX recien escrito, de forma autonoma hasta terminarlo». Rige la autonomía de la sección 1.5 |
 | Ejecutor | Antigravity (29-nov); Claude Code (30-nov, `e7138d80`); Antigravity retomando (30-nov, 03:00 AR) |
-| Fase en curso | **Fase B — Correcciones clave** (Fase A queda abierta únicamente a la espera de volcar la observación en vivo con conocidos y la revisión visual de Gmail Android oscuro por Juan) |
-| Siguiente paso exacto | 1) Aplicar las correcciones de bajo riesgo de Fase B (`UX-001`..`UX-004`, `UX-007`..`UX-011`, `UX-015`, `UX-020`..`UX-023`, `UX-025`) con pruebas obligatorias nuevas (§8.1); 2) `pnpm verify:fast` local + corridas secuenciales en GitHub CI (paquete → `full` → Chromium/Firefox/WebKit sobre el paquete exacto); 3) publicar con §1.4, re-verificar en teléfonos reales (BrowserStack) y correos reales (`citasuite@gmail.com`) en el consultorio de prueba y dejar documentación sincronizada (§9) |
-| Candidata y corridas de GitHub | Fase 0 publicada (`418ead0e`): `sql` `46309156705`, `artifact` `46310955337`, `full` `46311102684` (`17/17`), Chromium `46313122807` (`89/89`), Firefox `46314444467` (`89/89`), WebKit `46318060013` (`87/89 + 2 declaradas`), Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41`. Medición ampliada Fase A (`21f53831`/`c35fa398`): Chromium `46367686436` (4/4), Firefox `46368410800` (4/4), WebKit `46370419704` (4/4) |
-| Archivos tocados sin commit | Ninguno (commit de informe preliminar de Fase A en `main`) |
-| Última actualización | 30 de noviembre de 2026, 04:12 AR |
+| Fase en curso | **Fase B — Correcciones clave** (certificación en GitHub CI) |
+| Siguiente paso exacto | 1) Empaquetar candidata de Fase B en GitHub (`staging-operations.yml`) y correr secuencialmente `level=full`, Chromium completo, Firefox completo y WebKit completo sobre el paquete exacto (91 pruebas = 89 previas + 2 nuevas en `ux-fase-b-gates.spec.ts`); 2) publicar Worker `app` desde el paquete exacto con §1.4 y comprobar con `verify-production-release.mjs --natalia`; 3) re-verificar recorridos tocados en teléfonos reales (BrowserStack) y correos reales (`citasuite@gmail.com`) en el consultorio de prueba; 4) cerrar documentación §9 y entregar informe completo a Juan |
+| Candidata y corridas de GitHub | Fase 0 publicada (`418ead0e`), Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41`. Fase A técnica (`21f53831`/`c35fa398`): Chromium `46367686436` (4/4), Firefox `46368410800` (4/4), WebKit `46370419704` (4/4). Fase B candidata: iniciando empaquetado |
+| Archivos tocados sin commit | Ninguno (commit de candidata Fase B en `main`) |
+| Última actualización | 30 de noviembre de 2026, 04:31 AR |
 
 ### Escrituras vivas en producción
 

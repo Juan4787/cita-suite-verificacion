@@ -26,7 +26,7 @@
 
 					<section class="ux-card scroll-mt-5" bind:this={activeStepCard}>
 						<h2 class="ux-section-title">¿Con quién?</h2>
-						<div class="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-fill-04 p-1.5 bk-line bk-soft">
+						<div class="mt-5 grid grid-cols-1 gap-2 rounded-2xl border border-line bg-fill-04 p-1.5 sm:grid-cols-2 bk-line bk-soft">
 							<a
 								data-sveltekit-noscroll
 								href={queryFor({

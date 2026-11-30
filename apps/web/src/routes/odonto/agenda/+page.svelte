@@ -1,5 +1,7 @@
 <script lang="ts">
 	import SlotReleaseAlerts from '$lib/components/agenda/SlotReleaseAlerts.svelte';
+	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import { page } from '$app/state';
 	import type { SlotReleaseListView } from '$lib/scheduling/slot-releases';
 	import { parseAvailabilitySnapshot } from '$lib/availability/http';
@@ -379,7 +381,7 @@
 			parts.push(`${reported} ${reported === 1 ? 'paciente avisó que pagó' : 'pacientes avisaron que pagaron'}`);
 		}
 		if (alerts.toRequest > 0) parts.push(`${alerts.toRequest} ${alerts.toRequest === 1 ? 'seña para pedir' : 'señas para pedir'}`);
-		if (alerts.dueSoon > 0) parts.push(`${alerts.dueSoon} ${alerts.dueSoon === 1 ? 'vence' : 'vencen'} en menos de 24 horas`);
+		if (alerts.dueSoon > 0) parts.push(`${alerts.dueSoon} ${alerts.dueSoon === 1 ? 'vence' : 'vencen'} en menos de 24\u00a0horas`);
 		if (alerts.cancelledToday > 0) {
 			parts.push(`${alerts.cancelledToday} ${alerts.cancelledToday === 1 ? 'turno se canceló' : 'turnos se cancelaron'} por falta de seña`);
 		}
@@ -558,6 +560,23 @@
 		liveController?.abort();
 		liveSnapshotController?.abort();
 	});
+	let pendingDepositKey = $state<string | null>(null);
+	const enhanceInlineDeposit = (key: string): SubmitFunction => {
+		return ({ cancel }) => {
+			if (pendingDepositKey) {
+				cancel();
+				return;
+			}
+			pendingDepositKey = key;
+			return async ({ update }) => {
+				try {
+					await update();
+				} finally {
+					pendingDepositKey = null;
+				}
+			};
+		};
+	};
 </script>
 
 {#snippet appointmentRow(appointment: Appointment, showDate: boolean)}
@@ -586,30 +605,31 @@
 		</div>
 	</a>
 	{#if data.canRecordDeposit && canOperate && isUpcomingActiveAppointment(appointment) && appointment.appointment_deposits && appointment.appointment_deposits.waived_reason !== 'policy_disabled'}
+		{@const rowBusy = pendingDepositKey !== null && pendingDepositKey.startsWith(`${appointment.id}:`)}
 		<div class="flex flex-col gap-2 px-3 pb-2 sm:flex-row sm:flex-wrap sm:px-4" data-agenda-deposit={appointment.id}>
 			{#if appointment.appointment_deposits.status === 'pending'}
-				<form method="POST" action={`/odonto/turnos/${appointment.id}?/deposit`}>
+				<form method="POST" action={`/odonto/turnos/${appointment.id}?/deposit`} use:enhance={enhanceInlineDeposit(`${appointment.id}:paid`)}>
 					<input type="hidden" name="deposit_action" value="paid" />
 					<input type="hidden" name="expected_revision" value={appointment.appointment_deposits.revision} />
-					<button class="ux-btn-primary w-full">Confirmar seña</button>
+					<button class="ux-btn-primary w-full" disabled={rowBusy}>{pendingDepositKey === `${appointment.id}:paid` ? 'Confirmando…' : 'Confirmar seña'}</button>
 				</form>
 				<details>
 					<summary class="ux-btn-secondary cursor-pointer list-none">Exceptuar</summary>
-					<form method="POST" action={`/odonto/turnos/${appointment.id}?/deposit`} class="mt-2 grid gap-2">
+					<form method="POST" action={`/odonto/turnos/${appointment.id}?/deposit`} use:enhance={enhanceInlineDeposit(`${appointment.id}:waived`)} class="mt-2 grid gap-2">
 						<p class="max-w-sm text-sm text-fg-65">El turno queda Confirmado sin seña. Queda registrado como decisión del consultorio.</p>
 						<input type="hidden" name="deposit_action" value="waived" />
 						<input type="hidden" name="expected_revision" value={appointment.appointment_deposits.revision} />
-						<button class="ux-btn-secondary">Sí, exceptuar la seña</button>
+						<button class="ux-btn-secondary" disabled={rowBusy}>{pendingDepositKey === `${appointment.id}:waived` ? 'Exceptuando…' : 'Sí, exceptuar la seña'}</button>
 					</form>
 				</details>
 			{:else if ['paid', 'waived'].includes(appointment.appointment_deposits.status)}
 				<details>
 					<summary class="ux-btn-secondary cursor-pointer list-none">Deshacer</summary>
-					<form method="POST" action={`/odonto/turnos/${appointment.id}?/deposit`} class="mt-2 grid gap-2">
+					<form method="POST" action={`/odonto/turnos/${appointment.id}?/deposit`} use:enhance={enhanceInlineDeposit(`${appointment.id}:pending`)} class="mt-2 grid gap-2">
 						<p class="max-w-sm text-sm text-fg-65">La seña vuelve a pendiente. Si el turno estaba Confirmado, vuelve a Reservado.</p>
 						<input type="hidden" name="deposit_action" value="pending" />
 						<input type="hidden" name="expected_revision" value={appointment.appointment_deposits.revision} />
-						<button class="ux-btn-secondary">Sí, deshacer el registro</button>
+						<button class="ux-btn-secondary" disabled={rowBusy}>{pendingDepositKey === `${appointment.id}:pending` ? 'Deshaciendo…' : 'Sí, deshacer el registro'}</button>
 					</form>
 				</details>
 			{/if}
@@ -676,7 +696,7 @@
 	</div>
 
 	{#if form?.message}
-		<p class="ux-alert">{form.message}</p>
+		<p class="ux-alert" role="status">{form.message}</p>
 	{/if}
 
 	{#if statCount('reschedule_requested') > 0}
@@ -688,7 +708,7 @@
 	{#if data.reminderCount === null}
 		<div class="ux-alert ux-alert-warning">
 			No pudimos comprobar los recordatorios de mañana.
-			<a href="/odonto/recordatorios" class="font-bold underline">Ver turnos para recordar</a>
+			<a href="/odonto/recordatorios" class="inline-flex min-h-7 items-center py-0.5 font-bold underline">Ver turnos para recordar</a>
 		</div>
 	{:else if (data.reminderCount ?? 0) > 0}
 		<div class="ux-alert ux-alert-warning">
@@ -696,19 +716,19 @@
 			{data.reminderCount === 1
 				? 'turno de mañana sin recordatorio automático'
 				: 'turnos de mañana sin recordatorio automático'}.
-			<a href="/odonto/recordatorios" class="font-bold underline">Ver turnos para recordar</a>
+			<a href="/odonto/recordatorios" class="inline-flex min-h-7 items-center py-0.5 font-bold underline">Ver turnos para recordar</a>
 		</div>
 	{/if}
 
 	{#if data.depositAlerts === null}
 		<div class="ux-alert ux-alert-warning" data-deposit-alert>
 			No pudimos comprobar las señas.
-			<a href="/odonto/senas" class="font-bold underline">Ver señas</a>
+			<a href="/odonto/senas" class="inline-flex min-h-7 items-center py-0.5 font-bold underline">Ver señas</a>
 		</div>
 	{:else if depositAlertParts.length > 0}
 		<div class="ux-alert ux-alert-warning" data-deposit-alert>
 			{depositAlertParts.join(', ')}.
-			<a href="/odonto/senas" class="font-bold underline">Ver señas</a>
+			<a href="/odonto/senas" class="inline-flex min-h-7 items-center py-0.5 font-bold underline">Ver señas</a>
 		</div>
 	{/if}
 

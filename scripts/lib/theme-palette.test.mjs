@@ -62,7 +62,7 @@ const PAIRS = [
 	['--text-muted', '--bg', 4.5], ['--text-muted', '--surface', 4.5], ['--text-muted', '--surface-2', 4.5], ['--text-muted', '--surface-raised', 4.5],
 	['--text-subtle', '--bg', 4.5], ['--text-subtle', '--surface', 4.5], ['--text-subtle', '--surface-2', 4.5], ['--text-subtle', '--surface-raised', 4.5],
 	['--accent-text', '--surface', 4.5], ['--accent-text', '--accent-soft', 4.5],
-	['--on-accent', '--accent-strong', 4.5], ['--on-accent', '--accent-press', 4.5], ['--on-accent', '--danger-strong', 4.5], ['--on-accent', '--danger-press', 4.5],
+	['--on-accent', '--accent-strong', 4.5], ['--on-accent', '--accent-press', 4.5], ['--on-danger', '--danger-strong', 4.5], ['--on-danger', '--danger-press', 4.5],
 	['--success-text', '--success-soft', 4.5], ['--warning-text', '--warning-soft', 4.5], ['--danger-text', '--danger-soft', 4.5],
 	['--danger-text', '--surface', 4.5], ['--info-text', '--info-soft', 4.5],
 	['--ring', '--bg', 3], ['--ring', '--surface', 3], ['--ring', '--surface-raised', 3],
