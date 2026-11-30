@@ -314,10 +314,10 @@
   @media (max-width: 480px) {
     .question-controls {
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.25rem 0.75rem;
     }
-    .question-controls > label:first-child {
-      flex-basis: 55%;
+    .question-controls > :first-child {
+      flex: 1 1 13rem;
     }
     .question-details {
       padding-left: 0;
