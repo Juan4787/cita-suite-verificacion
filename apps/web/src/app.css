@@ -494,10 +494,14 @@ a {
 		background: var(--accent-soft);
 		padding: 0.4rem 0.8rem;
 		color: var(--accent-text);
-		font-size: 0.875rem;
+		font-size: 0.78rem;
 		font-weight: 700;
 		white-space: normal;
 		overflow-wrap: anywhere;
+	}
+
+	.booking-surface .ux-badge {
+		font-size: 0.875rem;
 	}
 
 	.ux-badge-success {
