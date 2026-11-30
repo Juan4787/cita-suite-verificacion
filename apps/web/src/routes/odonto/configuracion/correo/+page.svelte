@@ -57,7 +57,7 @@
   return async ({ update }) => { try { await update({ reset: false }); } finally { saving = false; } };
  }}>
   <input type="hidden" name="expected_revision" value={expectedRevision} />
-  <fieldset class="grid gap-4" disabled={saving || data.demo}>
+  <fieldset class="space-y-4" disabled={saving || data.demo}>
    <legend class="ux-section-title mb-3">Correo del paciente</legend>
    <label class="ux-choice flex items-start gap-3 px-4 py-3">
     <input class="accent-check-accent-600 mt-1" type="checkbox" name="email_enabled" value="true" checked={values.email_enabled} />
@@ -68,13 +68,13 @@
     <span><strong>Pedir email obligatorio al reservar online</strong><span class="mt-1 block text-sm text-copy-subtle">{data.policy.sender_verified ? 'Esta opción funciona aunque apagues los envíos. Recepción puede continuar sin email después de confirmar el aviso.' : 'Esta opción empieza a exigir email al reservar recién cuando el remitente del consultorio está listo. Recepción puede continuar sin email después de confirmar el aviso.'}</span></span>
    </label>
   </fieldset>
-  <fieldset class="grid gap-4" disabled={saving || data.demo}>
+  <fieldset class="space-y-4" disabled={saving || data.demo}>
    <legend class="ux-section-title mb-3">Botones en los correos</legend>
    <p class="text-sm text-copy-subtle">Se muestran cuando el turno permite esa acción y todavía está fuera del límite de autogestión. El comprobante de cancelación no incluye ninguno de estos botones.</p>
    <label class="ux-choice flex items-center gap-3 px-4 py-3"><input class="accent-check-accent-600" type="checkbox" name="show_cancel" value="true" checked={values.show_cancel} /><span>Mostrar Cancelar</span></label>
    <label class="ux-choice flex items-center gap-3 px-4 py-3"><input class="accent-check-accent-600" type="checkbox" name="show_reschedule" value="true" checked={values.show_reschedule} /><span>Mostrar Reprogramar</span></label>
   </fieldset>
-  <fieldset class="grid gap-4" disabled={saving || data.demo}>
+  <fieldset class="space-y-4" disabled={saving || data.demo}>
    <legend class="ux-section-title mb-3">Límite para cancelar o reprogramar</legend>
    <p class="text-sm text-copy-subtle">Definí hasta cuántas horas antes del turno el paciente puede cancelar o reprogramar por su cuenta. Confirmar asistencia y los cambios que hace el consultorio siguen disponibles siempre.</p>
    <label class="grid gap-2">
@@ -90,7 +90,7 @@
     <span class="text-xs text-copy-subtle">Entre 1 y 720&nbsp;horas. Si lo dejás vacío, el paciente puede cancelar o reprogramar hasta que empiece el turno.</span>
    </label>
   </fieldset>
-  <fieldset class="grid gap-4" disabled={saving || data.demo}>
+  <fieldset class="space-y-4" disabled={saving || data.demo}>
    <legend class="ux-section-title mb-3">Seña al reprogramar</legend>
    {#if data.depositCreditCutoffHours}
     {#if values.require_deposit_on_reschedule}<input type="hidden" name="require_deposit_on_reschedule" value="true" />{/if}
@@ -112,7 +112,7 @@
      <input class="accent-check-accent-600 mt-1" type="checkbox" name="require_deposit_on_reschedule" value="true" checked={values.require_deposit_on_reschedule} />
      <span>Pedir una nueva seña si el paciente cambia el horario de un turno que exige seña</span>
     </label>
-    <fieldset class="grid gap-3">
+    <fieldset class="space-y-3">
      <legend class="ux-label mb-2">¿Qué pasa con la seña anterior?</legend>
      <label class="ux-choice flex items-start gap-3 px-4 py-3">
       <input class="accent-check-accent-600 mt-1" type="radio" name="previous_deposit_disposition" value="forfeit" checked={values.previous_deposit_disposition === 'forfeit'} required />

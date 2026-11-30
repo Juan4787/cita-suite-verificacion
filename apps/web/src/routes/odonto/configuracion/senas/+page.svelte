@@ -162,8 +162,8 @@
 			</p>
 		{/if}
 
-		<fieldset class="grid gap-4">
-			<legend class="ux-section-title">Monto</legend>
+		<fieldset class="space-y-4">
+			<legend class="ux-section-title mb-3">Monto</legend>
 			<label class="ux-choice flex items-center gap-3 px-4 py-3">
 				<input type="radio" name="amount_mode" value="fixed" bind:group={amountMode} disabled={!canSave} class="accent-check-accent-600" />
 				<span class="text-fg">Un monto fijo, el mismo para todas las prestaciones</span>
@@ -172,13 +172,13 @@
 				<input type="radio" name="amount_mode" value="percentage" bind:group={amountMode} disabled={!canSave} class="accent-check-accent-600" />
 				<span class="text-fg">Un porcentaje del arancel del mes del turno</span>
 			</label>
-			<label>
+			<label class="block">
 				<span class="ux-label">Monto fijo, en pesos{amountMode === 'percentage' ? ' (se usa cuando la prestación no tiene arancel)' : ''}</span>
 				<input name="fixed_amount" inputmode="numeric" bind:value={fixedAmount} disabled={!canSave} class="ux-input" placeholder="40.000" />
 				{#if errors.fixed_amount}<span class="mt-1 block text-sm text-warning-300">{errors.fixed_amount}</span>{/if}
 			</label>
 			{#if amountMode === 'percentage'}
-				<label>
+				<label class="block">
 					<span class="ux-label">Porcentaje del arancel</span>
 					<input name="percentage" inputmode="decimal" bind:value={percentage} disabled={!canSave} class="ux-input" placeholder="35" />
 					<span class="mt-1 block text-xs text-copy-subtle">Si la prestación tiene arancel con obra social y particular, el porcentaje se calcula sobre el arancel particular. Se redondea con la misma unidad que el arancel.</span>
@@ -203,8 +203,9 @@
 			{/if}
 		</fieldset>
 
-		<fieldset class="grid gap-4 sm:grid-cols-2">
-			<legend class="ux-section-title sm:col-span-2">Plazos</legend>
+		<fieldset>
+			<legend class="ux-section-title mb-4">Plazos</legend>
+			<div class="grid gap-4 sm:grid-cols-2">
 			<label>
 				<span class="ux-label">Días antes del turno para pedirla</span>
 				<input name="request_days" inputmode="numeric" value={initial.requestDays} disabled={!canSave} class="ux-input" />
@@ -235,6 +236,7 @@
 				</span>
 				{#if errors.late_booking_payment_hours}<span class="mt-1 block text-sm text-warning-300">{errors.late_booking_payment_hours}</span>{/if}
 			</label>
+			</div>
 		</fieldset>
 
 		<div class="grid gap-2">
@@ -287,8 +289,8 @@
 			</div>
 		</details>
 
-		<fieldset class="grid gap-3" data-expiring-reminder-fieldset>
-			<legend class="ux-section-title">Aviso automático antes del vencimiento</legend>
+		<fieldset class="space-y-3" data-expiring-reminder-fieldset>
+			<legend class="ux-section-title mb-3">Aviso automático antes del vencimiento</legend>
 			<p class="text-sm text-fg-55">
 				Envía un correo automático al paciente antes de que venza la seña, con los datos para transferir y el botón para avisar que ya pagó. Sólo se envía si los correos del consultorio están activos.
 			</p>
@@ -307,8 +309,8 @@
 			{#if errors.expiring_reminder_hours}<span class="text-sm text-warning-300">{errors.expiring_reminder_hours}</span>{/if}
 		</fieldset>
 
-		<fieldset class="grid gap-3" data-deposit-credit-cutoff-fieldset>
-			<legend class="ux-section-title">Seña a cuenta al cancelar o reprogramar</legend>
+		<fieldset class="space-y-3" data-deposit-credit-cutoff-fieldset>
+			<legend class="ux-section-title mb-3">Seña a cuenta al cancelar o reprogramar</legend>
 			<label class="grid gap-2">
 				<span class="ux-label">Horas de anticipación para conservar la seña a cuenta (opcional)</span>
 				<input
@@ -339,8 +341,8 @@
 		</label>
 
 		{#if data.services.length > 0}
-			<fieldset class="grid gap-2">
-				<legend class="ux-section-title">Prestaciones que no piden seña</legend>
+			<fieldset class="space-y-2">
+				<legend class="ux-section-title mb-2">Prestaciones que no piden seña</legend>
 				{#each data.services as service (service.id)}
 					<label class="ux-choice flex items-center gap-3 px-4 py-3">
 						<input

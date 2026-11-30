@@ -74,6 +74,8 @@ M	apps/web/src/lib/server/scheduling/public/receipt-pdf-handler.ts
 M	apps/web/src/lib/theme/palette.js
 M	apps/web/src/routes/odonto/+layout.svelte
 M	apps/web/src/routes/odonto/agenda/+page.svelte
+M	apps/web/src/routes/odonto/configuracion/correo/+page.svelte
+M	apps/web/src/routes/odonto/configuracion/senas/+page.svelte
 M	apps/web/src/routes/odonto/recordatorios/+page.svelte
 M	apps/web/src/routes/odonto/turnos/[appointmentId]/+page.svelte
 M	scripts/lib/browser-report.mjs
