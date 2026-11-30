@@ -15,14 +15,14 @@ Es el único lugar con el estado exacto. Se actualiza antes y después de cada p
 
 | Dato | Valor |
 |---|---|
-| Estado | **En ejecución — Fase 0 aprobada y publicada; Fase A en curso: medición parcial, teléfonos reales y correos hechos, 19 hallazgos anotados** |
+| Estado | **En ejecución — Fase 0 aprobada y publicada; Fase A corriendo medición informativa ampliada (cobertura total 59 pantallas, 26 anchos, teclado, movimiento reducido, estados, PDF/ICS y Señas completas)** |
 | Orden de Juan para ejecutar | **Recibida el 29 de noviembre de 2026, 17:19 AR:** «ejecuta el plan de auditoria de UX recien escrito, de forma autonoma hasta terminarlo». Rige la autonomía de la sección 1.5 |
-| Ejecutor | Antigravity (29 de noviembre de 2026); desde el 30 de noviembre, Claude Code, por orden de Juan de continuar donde quedó |
+| Ejecutor | Antigravity (29-nov); Claude Code (30-nov, commit `e7138d80`); Antigravity retomando desde `e7138d80` (30-nov, 03:00 AR) |
 | Fase en curso | **Fase A — Auditoría: se mira y se anota** |
-| Siguiente paso exacto | 1) Ampliar `apps/web/e2e/ux-audit-fase-a.spec.ts` a las filas «pendiente» de la tabla de cobertura del registro (§2.2), con los 26 anchos en todas, y agregar teclado y foco, estados de carga, vacío y error, y `/odonto/senas` con sus tres secciones; 2) correrla en GitHub de a un motor, con `browser_grep=@ux-audit-fase-a`; 3) revisar a ojo las capturas nuevas; 4) pedirle a Juan que mire dos correos en la aplicación de Gmail de Android en oscuro; 5) informe preliminar de la fase A a Juan y arranque de la fase B (bitácora, 30-nov) |
+| Siguiente paso exacto | 1) Correr la medición ampliada (`ux-audit-fase-a.spec.ts`, 4 bloques `@ux-audit-fase-a`) en GitHub de a un motor por vez (Chromium → Firefox → WebKit); 2) descargar evidencia, revisar capturas nuevas a ojo, cerrar las comprobaciones abiertas (supresión de Lote 2A y `auto_cancel`), actualizar tabla de cobertura y hallazgos en el registro; 3) entregar informe preliminar de Fase A (con pedido de verificación de Gmail Android oscuro a Juan) y arrancar Fase B |
 | Candidata y corridas de GitHub | Fase 0 publicada (`418ead0e`): `sql` `46309156705`, `artifact` `46310955337`, `full` `46311102684` (`17/17`), Chromium `46313122807` (`89/89`), Firefox `46314444467` (`89/89`), WebKit `46318060013` (`87/89 + 2 declaradas`), Worker `app` `17347993-3b0d-4c00-9432-dfc395fd4a41` |
-| Archivos tocados sin commit | Ninguno después del commit de avance de la fase A del 30-nov |
-| Última actualización | 30 de noviembre de 2026, 03:00 AR |
+| Archivos tocados sin commit | Ninguno (commit de ampliación de `ux-audit-fase-a.spec.ts` en `main`) |
+| Última actualización | 30 de noviembre de 2026, 03:08 AR |
 
 ### Escrituras vivas en producción
 
