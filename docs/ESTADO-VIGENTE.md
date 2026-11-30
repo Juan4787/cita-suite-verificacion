@@ -59,6 +59,7 @@ M	apps/web/DESIGN.md
 A	apps/web/e2e/ux-audit-fase-a.spec.ts
 A	apps/web/e2e/ux-fase-b-gates.spec.ts
 M	apps/web/src/app.css
+M	apps/web/src/lib/booking/BookingAppearance.svelte
 M	apps/web/src/lib/booking/PublicBookingFlow.svelte
 M	apps/web/src/lib/booking/PublicBookingProfessionals.svelte
 M	apps/web/src/lib/booking/patient-booking.css
