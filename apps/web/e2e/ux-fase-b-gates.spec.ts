@@ -125,10 +125,16 @@ test('@candidate-behavior Fase B: legibilidad, tactilidad, contraste Natalia y p
 				service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking
 			) values
 				('${aptPendingId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '10 days', now() + interval '10 days 1 hour', now() + interval '10 days', now() + interval '10 days 1 hour',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 10) + time '03:00') at time zone 'America/Argentina/Buenos_Aires',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 10) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 10) + time '03:00') at time zone 'America/Argentina/Buenos_Aires',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 10) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
 				 'reserved', 'manual', '${aptPendingToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Lucía Fernández'),
 				('${aptVideoId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '11 days', now() + interval '11 days 1 hour', now() + interval '11 days', now() + interval '11 days 1 hour',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 11) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 11) + time '05:00') at time zone 'America/Argentina/Buenos_Aires',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 11) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				 (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 11) + time '05:00') at time zone 'America/Argentina/Buenos_Aires',
 				 'reserved', 'manual', '${aptVideoToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Lucía Fernández');
 			insert into public.appointment_booking_contexts(
 				appointment_id, business_id, integration_id, integration_revision, contract_version,
@@ -270,7 +276,10 @@ test('@candidate-behavior Fase B: barra inferior con 6 ítems, 0 axe en panel, c
 				status, source, service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking
 			) values (
 				'${aptExpiringId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				now() + interval '6 days', now() + interval '6 days 1 hour', now() + interval '6 days', now() + interval '6 days 1 hour',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 6) + time '03:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 6) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 6) + time '03:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 6) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
 				'reserved', 'manual', '${service.name.replaceAll("'", "''")}', '${professional.name.replaceAll("'", "''")}', ${service.duration_minutes}, 'Martín Álvarez'
 			);
 			update public.appointment_deposits

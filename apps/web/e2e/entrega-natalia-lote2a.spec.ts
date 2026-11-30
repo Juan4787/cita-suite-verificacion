@@ -314,6 +314,8 @@ test('@candidate-behavior Lote 2A (P5, P2, P3): límite de autogestión, reserva
 		await expect(page.locator('[data-self-management-notice]')).toContainText(/no se podrá cancelar ni reprogramar online/i);
 
 		// 4. P3 en ficha del paciente + P5 en /turno/[token] + P2 en /odonto/senas (sin correo)
+		const insideStartSql = `(((now() at time zone 'America/Argentina/Buenos_Aires')::date + case when extract(hour from now() at time zone 'America/Argentina/Buenos_Aires') >= 22 then 2 else 1 end) + time '02:00') at time zone 'America/Argentina/Buenos_Aires'`;
+		const future4dStartSql = `(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 4) + time '03:00') at time zone 'America/Argentina/Buenos_Aires'`;
 		f.sql(`begin;
 			insert into public.appointments(
 				id, business_id, patient_id, service_id, professional_id,
@@ -322,10 +324,10 @@ test('@candidate-behavior Lote 2A (P5, P2, P3): límite de autogestión, reserva
 				service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot
 			) values
 				('${aptInsideId}', '${f.businessId}', '${patientExemptId}', '${assignment.service_id}', '${assignment.professional_id}',
-				 now() + interval '24 hours', now() + interval '25 hours', now() + interval '24 hours', now() + interval '25 hours',
+				 ${insideStartSql}, (${insideStartSql}) + interval '1 hour', ${insideStartSql}, (${insideStartSql}) + interval '1 hour',
 				 'reserved', 'manual', '${aptInsideToken}', 'Primera consulta', 'Prof Prueba', 60),
 				('${aptCancelledNoEmailId}', '${f.businessId}', '${patientNoEmailId}', '${assignment.service_id}', '${assignment.professional_id}',
-				 now() + interval '96 hours', now() + interval '97 hours', now() + interval '96 hours', now() + interval '97 hours',
+				 ${future4dStartSql}, (${future4dStartSql}) + interval '1 hour', ${future4dStartSql}, (${future4dStartSql}) + interval '1 hour',
 				 'reserved', 'manual', '${aptCancelledToken}', 'Primera consulta', 'Prof Prueba', 60);
 			-- Forzar vencimiento de aptCancelledNoEmailId para probar aviso «Sin correo» en /odonto/senas
 			update public.appointment_deposits set due_at = now() - interval '10 minutes', auto_cancel = true where appointment_id = '${aptCancelledNoEmailId}';

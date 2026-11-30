@@ -56,6 +56,8 @@ El chequeo compara esta lista con `git diff --name-status <produccion_revision> 
 
 ```codigo-distinto-de-produccion
 M	apps/web/DESIGN.md
+M	apps/web/e2e/entrega-natalia-lote2a.spec.ts
+M	apps/web/e2e/entrega-natalia-lote2b.spec.ts
 A	apps/web/e2e/ux-audit-fase-a.spec.ts
 A	apps/web/e2e/ux-fase-b-gates.spec.ts
 M	apps/web/src/app.css
