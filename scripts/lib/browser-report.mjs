@@ -5,9 +5,19 @@
 // out, and records which tests it left out; every candidate profile still requires it.
 export const CANDIDATE_BEHAVIOR_TAG = '@candidate-behavior';
 
-/** Titles excluded from a full browser run: demo and real Google need their own profiles. */
-export const browserGrepInvert = (rollback) =>
-	['Reserva pública - modo demo', 'Google Auth', ...(rollback ? [CANDIDATE_BEHAVIOR_TAG] : [])].join('|');
+/**
+ * Informative measurements (UX audit, phase A): they report and never approve, so a full run leaves them out.
+ * They run only through a filtered diagnostic run that names them.
+ */
+export const INFORMATIVE_MEASUREMENT_TAG = '@ux-audit-fase-a';
+
+/**
+ * Titles excluded from a browser run: demo and real Google need their own profiles, and the informative
+ * measurements run only when a diagnostic filter asks for them.
+ */
+export const browserGrepInvert = (rollback, diagnostic = null) =>
+	['Reserva pública - modo demo', 'Google Auth', ...(rollback ? [CANDIDATE_BEHAVIOR_TAG] : []),
+		...(diagnostic ? [] : [INFORMATIVE_MEASUREMENT_TAG])].join('|');
 
 /**
  * The only tests an engine may skip, each a limit of the local fixture rather than of the product, and each

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CANDIDATE_BEHAVIOR_TAG, assertBrowserReport, browserGrepInvert } from './browser-report.mjs';
+import { CANDIDATE_BEHAVIOR_TAG, INFORMATIVE_MEASUREMENT_TAG, assertBrowserReport, browserGrepInvert } from './browser-report.mjs';
 
 const valid = () => ({
 	stats: { expected: 1, unexpected: 0, skipped: 0, flaky: 0 }, errors: [],
@@ -29,8 +29,10 @@ test('failure, interruption, skipped execution and retry cannot be reported as s
 });
 
 test('only the rollback-compatibility profile leaves out tests of new behavior', () => {
-	assert.equal(browserGrepInvert(false), 'Reserva pública - modo demo|Google Auth');
-	assert.equal(browserGrepInvert(true), `Reserva pública - modo demo|Google Auth|${CANDIDATE_BEHAVIOR_TAG}`);
+	assert.equal(browserGrepInvert(false), `Reserva pública - modo demo|Google Auth|${INFORMATIVE_MEASUREMENT_TAG}`);
+	assert.equal(browserGrepInvert(true), `Reserva pública - modo demo|Google Auth|${CANDIDATE_BEHAVIOR_TAG}|${INFORMATIVE_MEASUREMENT_TAG}`);
+	// A diagnostic filter that names an informative measurement must be able to select it.
+	assert.equal(browserGrepInvert(false, INFORMATIVE_MEASUREMENT_TAG), 'Reserva pública - modo demo|Google Auth');
 });
 
 const withSkip = (file, title, reason = 'A limit of the local fixture in this engine.') => {

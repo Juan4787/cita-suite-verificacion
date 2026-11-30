@@ -94,4 +94,87 @@ Contrastado contra `docs/plans/entrega-natalia-implementacion.md` (secciones 1 y
 
 ## 2. Fase A — Auditoría de experiencia de uso
 
-*(Se completará al aprobarse la Fase 0.)*
+En curso desde el 29 de noviembre de 2026 (20:07 AR). La fase A sólo mira y anota: no cambió la aplicación.
+
+### 2.1 Qué se hizo y con qué evidencia
+
+| Paso del plan (§6, fase A) | Hecho | Evidencia privada (`.verification/auditoria-experiencia-de-uso/fase-a/`) |
+|---|---|---|
+| 3 y 6. Medición automática | **Parcial.** Medición informativa `apps/web/e2e/ux-audit-fase-a.spec.ts` sobre 32 pantallas, en claro y oscuro, con axe (WCAG 2.2 A y AA), contraste del peor caso, `layoutIssues`, tamaño de controles, tamaño de letra del paciente, lo visible sin desplazarse y reflujo al 200 %. Los 26 anchos de `resolutions.spec.ts` sólo en 13 de las 32; el resto, en 320, 390, 768 y 1366. Corrió en GitHub con datos inventados en la base descartable de la verificación: Chromium `46322258809`, Firefox `46322690835`, WebKit `46323934031` (la `46323204561` falló por una navegación interrumpida del arnés, sin relación con la app, y se repitió). Desde el 30-nov queda fuera de la verificación completa (`INFORMATIVE_MEASUREMENT_TAG` en `scripts/lib/browser-report.mjs`): sólo corre con un filtro que la nombra, así nunca hace fallar una publicación | `ci-chromium/`, `ci-firefox/`, `ci-webkit/` (`ux-audit-summary.json` y 74 capturas de Chromium) |
+| 3. Revisión a ojo | **Parcial.** Capturas de teléfonos reales y de Chromium de los recorridos P-1 a P-4 y S-1 a S-3 | `real-devices/`, `ci-chromium/.verification/runs/…/browser-artifacts/` |
+| 4. Teléfonos reales | **Hecho para P-1 a P-4 y S-1 a S-3** (29-nov, 20:17–20:21 AR, BrowserStack): Samsung Galaxy S23 con Chrome, el mismo con Samsung Internet, e iPhone 15 con Safari; 24 capturas y medición de controles, letras y desplazamiento horizontal en cada pantalla | `real-devices/real-devices-report.json` y 24 PNG |
+| 5. Correos reales | **Hecho para los 7 tipos del catálogo** desde el consultorio de prueba a `citasuite@gmail.com`: comprobante de reserva, de cambio y de cancelación, recordatorios de 72 y 24 h (29-nov, 23:43 UTC, entregados según Zoho), pedido de seña, seña por vencer y cancelación automática por seña impaga (30-nov, 05:03 UTC). Se leyeron 15 en Gmail (10 de la primera tanda y 5 de la segunda): todos en la bandeja de entrada, 2 de ellos en «Promociones», con SPF, DKIM y DMARC aprobados en la primera tanda. **No comprobado:** la aplicación de Gmail de Android en modo oscuro (hace falta el teléfono de Juan) y Outlook (no hay cuenta) | `emails/` |
+| 7. Observación de uso real | **Preparada:** guía de tareas y planilla en [guia-observacion-conocidos.md](guia-observacion-conocidos.md). Se hace durante la prueba con conocidos | — |
+| Limpieza | Las dos tandas de correos dejaron el consultorio de prueba en `0` turnos y `0` pacientes, con su seña apagada, el interruptor general apagado y el consultorio real de Natalia con `0` turnos y la seña apagada | `emails/*-report.json` (`cleanupCheck`) |
+
+### 2.2 Tabla de cobertura
+
+Sale del árbol real de `apps/web/src/routes` al 30-nov (59 pantallas, más las respuestas directas que ve una persona). Quedan afuera `api/`, `internal/` y `administrativo/` (§6, fase A, paso 1). **Medido** = en la medición informativa de los tres navegadores. **Teléfono** = capturado en los tres teléfonos reales. Lo que dice «pendiente» se revisa antes de cerrar la fase.
+
+| Ruta | Recorrido | Prioridad | Estado |
+|---|---|---|---|
+| `/embed/v1/[integrationKey]` (inicio y paso 5, tema de Natalia) | P-1 | 1 | Medido (inicio) y teléfono (paso 5). Pendiente: pasos 1 a 4, «¿No tenés correo?», online, sin seña, errores del formulario |
+| `/reservar/[businessSlug]` | P-2 | 1 | Medido (inicio) y teléfono (paso 5). Pendiente: pasos 1 a 4 y errores |
+| `/turno/[token]` (seña pendiente y «Ya transferí») | P-3 | 1 | Medido y teléfono |
+| `/embed/v1/[integrationKey]/turno/[token]` | P-3 | 1 | Medido |
+| `/gestion/[token]` | P-3 | 1 | Medido |
+| `/turno/[token]/informacion` y `/gestion/[token]/informacion` | P-3 | 1 | Medido el primero; el segundo pendiente |
+| `/turno/[token]?accion=reprogramar` y `?accion=cancelar` | P-4 | 1 | Medido y teléfono. Pendiente: con seña pagada, dentro de las 48 h y turno pasado |
+| `/turno/[token]/reprogramado` y `/gestion/[token]/reprogramado` | P-4 | 1 | Pendiente |
+| `/confirmar/[token]`, `/cancelar/[token]`, `/reprogramar/[token]` | P-3, P-4 | 1 | Pendiente (redirigen a la página del turno; falta el enlace vencido o inválido) |
+| Comprobante en PDF y archivo de calendario (`comprobante.pdf`, `calendario.ics`) | P-3 | 1 | Pendiente |
+| Adjuntar documentos (`documentos`) | P-3 | 1 | Pendiente |
+| Los 7 correos del catálogo | P-5 | 1 | Revisados en Gmail web por el conector (contenido, tamaños, clasificación). Pendiente: Gmail de Android en oscuro; Outlook no comprobable |
+| `/correo/baja/[token]` | P-6 | 1 | Medido el inválido. Pendiente: vigente y vencido |
+| `/r/[token]` | P-7 | 1 | Pendiente |
+| `+error.svelte` y rutas inexistentes | P-8 | 1 | Medido (público y del panel) |
+| `/odonto/agenda` y `/odonto/agenda/semana` | S-1 | 1 | Medido y teléfono (día) |
+| `/odonto/turnos/[appointmentId]` | S-2 | 1 | Medido y teléfono. Pendiente: diálogo «¿Quién pidió el cambio?» |
+| `/odonto/senas` | S-3 | 1 | Medido y teléfono (sólo con la sección «Más adelante»). Pendiente: las secciones «Avisó que pagó», «Vencen en menos de 24 horas» y «Vencidas sin cancelar», «Aplicar» y «Deshacer» |
+| `/odonto/recordatorios` | S-4 | 1 | Medido |
+| `/odonto/pacientes`, `/odonto/pacientes/[id]` (ficha y datos) | S-5 | 1 | Medido |
+| `/odonto/pacientes/[id]/informacion-previa`, `/odonto/pacientes/papelera` | S-5 | 1 | Pendiente |
+| `/odonto/seguimientos`, `/odonto/seguimientos/importantes` | S-6 | 1 | Medido el primero; el segundo pendiente |
+| `/odonto/configuracion/senas`, `correo`, `reserva-online`, `comunicacion`, `consultorio-publico`, `whatsapp` | N-2 | 2 | Medido |
+| `/odonto/disponibilidad`, `/odonto/profesionales`, `/odonto/servicios`, `/odonto/mensajes` | N-2 | 2 | Medido |
+| `/odonto/profesionales/[professionalId]` y sus `aranceles`, `historial`, `preguntas` | N-1, N-2 | 2 | Pendiente |
+| `/odonto/configuracion`, `ayuda`, `documentos`, `negocio`, `negocio/contacto`, `resena-google`, `reserva-online/webs`, `usuarios` | N-2 | 2 | Pendiente |
+| `/login` | N-3 | 2 | Medido |
+| `/reset`, `/reset/callback`, `/confirmar-correo` | N-3 | 2 | Pendiente |
+| `/odonto/mis-turnos`, `/odonto/mis-preguntas` | N-1 | 2 | Pendiente |
+| `/odonto/configuracion/suscripcion`, `/odonto/pago/procesando`, `/odonto/pendiente`, `/odonto/exportar-datos` | — | 3 | Pendiente |
+| `/odonto/maestro`, `/odonto/maestro/almacenamiento`, `/odonto/maestro/correo` | Operador | 3 | Pendiente |
+| `/privacidad`, `/terminos` | — | 3 | Pendiente |
+
+**Criterios todavía sin medir en ninguna pantalla:** recorrido completo con teclado y foco visible (§5.6), anuncios del lector de pantalla (§5.6), preferencia de menos movimiento (§5.6), y los estados de carga, vacío y error de cada pantalla (§5.4).
+
+### 2.3 Hallazgos
+
+Gravedad según §6. Ninguno toca una regla de negocio salvo donde se dice. «Ancho» es el de la ventana; los teléfonos reales miden 360 × 609–649 (Samsung) y 393 × 695 (iPhone).
+
+| Código | Gravedad | Recorrido y lugar | Qué se ve | Criterio | Qué tiene que quedar | ¿Regla de negocio? |
+|---|---|---|---|---|---|---|
+| `UX-001` | **Alta** | P-1, P-2: paso 5 de la reserva (`/embed/v1/…`, `/reservar/…`), los tres teléfonos y los tres navegadores | Los rótulos «Servicio», «Profesional», «Día» y «Horario» miden 11,7 px; la fecha, la hora y la duración del resumen, 14,5 px; el texto de la seña y de los plazos para cancelar y reprogramar, 14,5 px; «Opcional», 13,6 px; «Empezar de nuevo», 12,8 px | §5.7 (umbral) | Ningún texto que el paciente necesita leer debajo de 14 px; fecha, hora, montos y plazos en el tamaño del texto corrido o mayor, también con el tema de Natalia | No |
+| `UX-002` | **Alta** | P-1, P-2: paso 5, los tres teléfonos | «Empezar de nuevo» mide 107 × 17 px y los cuatro «Cambiar», 58 × 21 px | §5.7 (umbral: ningún control debajo de 24 × 24) | Esos controles miden al menos 24 px de alto, y las acciones del paciente, 44 px | No |
+| `UX-003` | **Alta** | P-3, P-4: `/turno/[token]` con seña pendiente o avisada, reprogramar y cancelar; los tres navegadores y los tres teléfonos | La insignia «Reservado» mide 13,3 px; los párrafos de la seña, entre ellos «Si no se registra para esa fecha, el turno se cancela automáticamente», y «Aviso registrado el …», 14,9 px | §5.7 (umbral) | El plazo y su consecuencia, y el estado del turno, en el tamaño del texto corrido o mayor | No |
+| `UX-004` | **Alta** | P-5: los 7 correos | El texto corrido, la fecha y la hora y el bloque de la seña miden 15 px; el pie («Este correo es automático…», dirección, teléfono, baja), 13 px (`appointment-email-content.ts`, líneas 88, 98, 105 y 417) | §5.7 (umbral) | Texto corrido de 16 px o más, y nada que el paciente necesite leer debajo de 14 px | No |
+| `UX-005` | **Media** | P-3: `/turno/[token]`, los tres teléfonos | La primera pantalla muestra sólo la fecha y la seña. La dirección o la modalidad y el botón «Ya transferí» quedan abajo: el bloque de la seña termina entre 809 y 852 px con pantallas de 609 a 695 px | §5.1 | Fecha, hora, dónde o cómo es, y qué falta hacer, visibles sin desplazarse en un teléfono | No |
+| `UX-006` | **Media** | P-1, P-2: paso 5, los tres teléfonos | El formulario de datos, que es la tarea del paso, no aparece en la primera pantalla: la ocupan la cabecera del consultorio, el progreso y cuatro tarjetas de resumen; la seña aparece entre 1013 y 1145 px | §5.1 | Lo que hay que hacer en el paso se ve primero; el resumen no lo empuja fuera de la pantalla | No |
+| `UX-007` | **Media** | S-1 a S-6: barra inferior del panel en el teléfono (`routes/odonto/+layout.svelte`, `navIcon`) | «Señas» no tiene ícono propio: usa los tres puntos de «Más», así que hay dos ítems iguales. Viene desde el 30 de octubre | §5.1 y §5.9 | Cada ítem de la barra con un ícono que lo distinga | No |
+| `UX-008` | **Media** | S-1 a S-6: barra inferior a 360 px (Samsung) | «Pacientes» se corta como «Pacient…». `layoutIssues` no lo detecta porque la barra está fuera de `main` | §5.8 | Ningún rótulo de la navegación cortado en los anchos del conjunto | No |
+| `UX-009` | **Media** | S-1 a S-6 y N-2: 19 pantallas del panel, los tres navegadores, claro y oscuro | axe `label-content-name-mismatch` (grave): el enlace «Seguir» se anuncia «Seguimientos», y el botón del menú dice «Abrir menú» con otro texto visible | §5.6 | El nombre accesible contiene el texto visible | No |
+| `UX-010` | **Media** | N-2, S-5, S-2, S-1: configuración de seña, correo y reserva, datos de la ficha, detalle del turno, agenda | Casillas de 20 × 20 px (entre ellas «No cancelar sus turnos por seña impaga»), «Ver señas» 75 × 19, «Ver ficha del paciente» 159 × 21, «Abrir agenda» 79 × 17, «Ver detalles» 320 × 20. Falta confirmar si alcanza la excepción por espacio de WCAG 2.5.8 | §5.7 | Cada control mide 24 px o cumple la excepción por espacio, comprobado con una medición | No |
+| `UX-011` | **Media** | N-2: `/odonto/configuracion/correo` a 320 × 568, sólo WebKit | Desplazamiento horizontal del documento (`layoutIssues`, `document-overflow`) | §5.8 (umbral) | Sin desplazamiento horizontal en ningún motor | No |
+| `UX-012` | **Media** | P-5: Gmail | Gmail puso en «Promociones» 2 de los 15: un comprobante de reserva y la cancelación automática por seña impaga. El paciente puede no ver que perdió el turno | §5.11 | Los avisos de cancelación y de plata llegan a la pestaña principal o a «Notificaciones»; si no se puede asegurar, la página y el WhatsApp lo cubren | No |
+| `UX-013` | **Baja** | P-3, P-4, P-5 | Días con cero inicial: «jueves, 03 de diciembre», «sábado, 05 de diciembre» | §5.2 | «jueves 3 de diciembre» | No |
+| `UX-014` | **Baja** | P-4: cancelar | El encabezado dice «jueves, 10 de diciembre a las 14:00» y la tarjeta «10 de diciembre de 2026 a las 14:00», sin el día de la semana | §5.2 | La misma forma de fecha, con el día de la semana | No |
+| `UX-015` | **Baja** | P-5: asuntos | El recordatorio, el cambio, la cancelación y el pedido de seña no nombran el consultorio en el asunto; sólo el remitente lo dice | §5.10 | El asunto dice qué es, la fecha y el consultorio | No |
+| `UX-016` | **Baja** | P-1, P-2: cabecera de la reserva | El teléfono aparece sin formato («+5493425048209») y la marca muestra «DR», las iniciales de «Dra.» | §5.2 y §5.11 | Teléfono legible; iniciales del nombre, no del título | No |
+| `UX-017` | **Baja** | P-3: tarjeta de la seña | Dice dos veces lo mismo: «Tu turno se confirma cuando el consultorio registra la seña» y «Para confirmar tu turno, transferí…» | §5.1 | Una sola frase con el monto y el plazo | No |
+| `UX-018` | **Baja** | S-3: `/odonto/senas` | El encabezado explica el uso con un párrafo («Las señas para pedir y las que vencen, con el mensaje de WhatsApp ya escrito…») | §5.1 | La estructura explica el uso | No |
+| `UX-019` | **Baja** | S-1 a S-6: «Ver opciones» 290 × 41 px; pestañas de la ficha 34 px de alto | Acciones principales del personal debajo de 44 px | §5.7 | 44 px en las acciones principales | No |
+
+**Comprobaciones abiertas, sin hallazgo todavía:**
+- los correos de seña de la segunda tanda no traen la frase de cancelación automática; la plantilla la agrega sólo si la seña tiene `auto_cancel = true` (`appointment-email-content.ts:315`), y falta confirmar que esos turnos la tenían apagada;
+- el informe de la primera tanda anota `suppressionsAfterGetBaja: 1` sin explicar de dónde salió. La página de baja no da de baja al abrirla (`correo/baja/[token]/+page.server.ts:61`, con su prueba), y la segunda tanda llegó a la misma dirección, así que no quedó ninguna baja activa; falta reproducir el caso para descartarlo;
+- los correos no tienen estilos propios para el modo oscuro (`prefers-color-scheme`): dependen de la inversión de Gmail, y falta mirarlos en la aplicación de Android en oscuro.
