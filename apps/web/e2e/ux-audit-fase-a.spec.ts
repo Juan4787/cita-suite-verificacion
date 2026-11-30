@@ -493,7 +493,7 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 				 'reserved', 'manual', '${aptCutoffToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptPastId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
 				 now() - interval '2 days', now() - interval '2 days' + interval '1 hour', now() - interval '2 days', now() - interval '2 days' + interval '1 hour',
-				 'completed', 'manual', '${aptPastToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez');
+				 'confirmed', 'manual', '${aptPastToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez');
 			insert into public.appointment_booking_contexts(
 				appointment_id, business_id, integration_id, integration_revision, contract_version,
 				theme_snapshot, entry_point, modality, video_instructions_snapshot, context_fingerprint
@@ -508,7 +508,7 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 				auto_cancel_suppressed_by_payment_notice = true
 			where appointment_id = '${aptReportedId}';
 			update public.appointment_deposits
-			set status = 'paid', paid_at = now() - interval '2 hours', paid_amount = amount, auto_cancel = false
+			set status = 'paid', recorded_at = now() - interval '2 hours', auto_cancel = false
 			where appointment_id = '${aptPaidId}';
 			insert into private.email_unsubscribe_tokens(token_hash, business_id, email_normalized, expires_at)
 			values
@@ -849,7 +849,7 @@ test('@ux-audit-fase-a (2/4) secretaria S-1 a S-6, señas completas (4 secciones
 				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptCreditSrcId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
 				 now() + interval '15 days', now() + interval '15 days 1 hour', now() + interval '15 days', now() + interval '15 days 1 hour',
-				 'cancelled', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
+				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptCutoffPaidId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
 				 now() + interval '18 hours', now() + interval '19 hours', now() + interval '18 hours', now() + interval '19 hours',
 				 'confirmed', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez');
@@ -881,8 +881,9 @@ test('@ux-audit-fase-a (2/4) secretaria S-1 a S-6, señas completas (4 secciones
 			where appointment_id = '${aptLaterId}';
 			-- 5. Crédito disponible desde aptCreditSrcId
 			update public.appointment_deposits
-			set status = 'paid', paid_at = now() - interval '3 hours', paid_amount = 40000, auto_cancel = false
+			set status = 'paid', recorded_at = now() - interval '3 hours', auto_cancel = false
 			where appointment_id = '${aptCreditSrcId}';
+			update public.appointments set status = 'cancelled' where id = '${aptCreditSrcId}';
 			insert into public.patient_deposit_credits(business_id, patient_id, source_appointment_id, source_requirement_id, amount, status, reason)
 			select '${f.businessId}', '${patientId}', '${aptCreditSrcId}', r.id, 40000, 'available', 'cancelled_in_time'
 			from public.appointment_deposit_requirements r
@@ -890,7 +891,7 @@ test('@ux-audit-fase-a (2/4) secretaria S-1 a S-6, señas completas (4 secciones
 			limit 1;
 			-- 6. Turno dentro de 48h con seña pagada (para abrir diálogo «¿Quién pidió el cambio?»)
 			update public.appointment_deposits
-			set status = 'paid', paid_at = now() - interval '2 hours', paid_amount = 40000, auto_cancel = false
+			set status = 'paid', recorded_at = now() - interval '2 hours', auto_cancel = false
 			where appointment_id = '${aptCutoffPaidId}';
 			commit;`);
 
