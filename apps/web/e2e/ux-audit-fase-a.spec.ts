@@ -95,7 +95,19 @@ type ArtifactCheck = {
 };
 
 async function safeGoto(page: Page, url: string) {
-	await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+			break;
+		} catch (err) {
+			if (attempt === 0 && String(err).includes('interrupted by another navigation')) {
+				await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+				await page.waitForTimeout(300);
+				continue;
+			}
+			throw err;
+		}
+	}
 	await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
 }
 
