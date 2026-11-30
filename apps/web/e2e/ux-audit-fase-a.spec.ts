@@ -516,7 +516,9 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 				(encode(extensions.digest('${unsubExpiredToken}', 'sha256'), 'hex'), '${f.businessId}', 'marta.benitez@example.test', now() - interval '1 day');
 			commit;`);
 
-		const capToken = f.sql(`select public.issue_appointment_management_capability('${f.businessId}', '${aptPendingId}', 2);`);
+		const capToken = f.sql(
+			`select public.issue_appointment_management_capability('${f.businessId}', '${aptPendingId}', private.appointment_semantic_revision('${f.businessId}', '${aptPendingId}'));`
+		);
 
 		// 1A. Pasos interactivos de reserva P-1 (embed Natalia) y P-2 (directo) + «¿No tenés correo?» + error vacío + online
 		const auditCurrentBookingState = async (name: string, run26 = false, capture = false) => {
@@ -888,7 +890,8 @@ test('@ux-audit-fase-a (2/4) secretaria S-1 a S-6, señas completas (4 secciones
 			select '${f.businessId}', '${patientId}', '${aptCreditSrcId}', r.id, 40000, 'available', 'cancelled_in_time'
 			from public.appointment_deposit_requirements r
 			where r.appointment_id = '${aptCreditSrcId}' and r.is_current = true
-			limit 1;
+			limit 1
+			on conflict (source_requirement_id) do nothing;
 			-- 6. Turno dentro de 48h con seña pagada (para abrir diálogo «¿Quién pidió el cambio?»)
 			update public.appointment_deposits
 			set status = 'paid', recorded_at = now() - interval '2 hours', auto_cancel = false
