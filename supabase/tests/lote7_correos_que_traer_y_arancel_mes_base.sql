@@ -96,9 +96,9 @@ begin
   update public.appointment_email_policies set email_enabled = true where business_id = v_biz;
 
   insert into public.patients(id, business_id, owner_id, full_name, phone, phone_e164, email, insurance) values
-    (pg_temp.l7_id('pat_sancor'), v_biz, v_owner, 'Paciente Sancor', '+5493415557001', '+5493415557001', 'sancor@cita-suite.test', 'Sancor'),
-    (pg_temp.l7_id('pat_part'), v_biz, v_owner, 'Paciente Particular', '+5493415557002', '+5493415557002', 'part@cita-suite.test', 'Particular'),
-    (pg_temp.l7_id('pat_none'), v_biz, v_owner, 'Paciente Sin Obra', '+5493415557003', '+5493415557003', 'none@cita-suite.test', null);
+    (pg_temp.l7_id('pat_sancor'), v_biz, v_owner, 'Paciente Uno', '+5493415557001', '+5493415557001', 'uno@cita-suite.test', 'Sancor'),
+    (pg_temp.l7_id('pat_part'), v_biz, v_owner, 'Paciente Dos', '+5493415557002', '+5493415557002', 'dos@cita-suite.test', 'Particular'),
+    (pg_temp.l7_id('pat_none'), v_biz, v_owner, 'Paciente Tres', '+5493415557003', '+5493415557003', 'tres@cita-suite.test', null);
 
   insert into public.appointments(
     id, business_id, patient_id, service_id, professional_id,
