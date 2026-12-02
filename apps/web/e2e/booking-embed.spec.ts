@@ -134,6 +134,11 @@ test.describe('isolated booking integration', () => {
 		expect(intake.error).toBeNull();
 		expect(intake.data?.answers).toMatchObject({ labs: false });
 		expect(intake.data!.free_comment).toBe('Comentario clínico sintético privado');
+		// Dentro de la web del consultorio, el botón principal es el del recordatorio y abre la página
+		// completa del turno (diseño del 1 de diciembre de 2026, sección 6).
+		const reminder = booking.getByRole('link', { name: 'Activar el recordatorio' });
+		await expect(reminder).toHaveAttribute('href', '/turno/' + saved.data![0].confirmation_token + '?creado=1');
+		await expect(reminder).toHaveAttribute('target', '_blank');
 		const popupPromise = page.waitForEvent('popup');
 		await booking.getByRole('link', { name: 'Ver y gestionar mi turno' }).click();
 		const popup = await popupPromise;

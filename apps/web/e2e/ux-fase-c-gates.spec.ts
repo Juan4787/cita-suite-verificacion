@@ -283,3 +283,44 @@ test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta
 			commit;`);
 	}
 });
+
+test('@candidate-behavior Fase C lote 5: la página de error del paciente dice qué hacer y no lleva al ingreso del personal', async ({ page }) => {
+	test.setTimeout(120_000);
+	const f = ownedAppointmentFixture();
+	const origin = new URL(process.env.E2E_BASE_URL!).origin;
+	const business = await must(f.admin.from('businesses').select('name').eq('id', f.businessId).single());
+	const missingToken = 'f'.repeat(64);
+	const expectPatientError = async (title: string, detail: string) => {
+		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect(page.getByText(detail)).toBeVisible();
+		await expect(page.locator('main a[href="/"], body a[href="/"]')).toHaveCount(0);
+		await expect(page.getByRole('img', { name: 'Cita Suite' })).toHaveCount(0);
+		await expect(page.getByText(/soporte/i)).toHaveCount(0);
+		for (const [width, height] of [[320, 568], [390, 844], [1280, 900]] as const) {
+			await page.setViewportSize({ width, height });
+			expect(await layoutIssues(page, 'a:visible, button:visible', 'body')).toEqual([]);
+		}
+	};
+
+	const turn = await page.goto(`${origin}/turno/${missingToken}`);
+	expect(turn?.status()).toBe(404);
+	await expectPatientError('No encontramos este turno', 'Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.');
+
+	const booking = await page.goto(`${origin}/reservar/no-existe-${randomUUID().slice(0, 8)}`);
+	expect(booking?.status()).toBe(404);
+	await expectPatientError('No encontramos esta página de reservas', 'Revisá el enlace que te pasaron o pedíselo de nuevo al consultorio.');
+
+	// La reserva incrustada conoce al consultorio: lo nombra y ofrece volver a reservar.
+	const embedded = await page.goto(`${origin}/embed/v1/${f.integrationKey}/turno/${missingToken}`);
+	expect(embedded?.status()).toBe(404);
+	await expect(page.getByRole('heading', { level: 1, name: 'No encontramos este turno' })).toBeVisible();
+	await expect(page.getByText(business.name, { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Reservar un turno' })).toHaveAttribute('href', `/embed/v1/${f.integrationKey}`);
+	await expect(page.locator('a[href="/"]')).toHaveCount(0);
+
+	// El personal conserva su página de error con la marca y el regreso al inicio.
+	await loginWithSharedSession(page, { email: f.email, password: f.password });
+	const staff = await page.goto(`${origin}/odonto/no-existe-${randomUUID().slice(0, 8)}`);
+	expect(staff?.status()).toBe(404);
+	await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+});

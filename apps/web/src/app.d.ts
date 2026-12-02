@@ -2,6 +2,11 @@
 // for information about these interfaces
 declare global {
 	namespace App {
+		interface Error {
+			message: string;
+			/** Datos públicos del consultorio, cuando se conocen, para la página de error del paciente (UX-024). */
+			practice?: { name: string; bookingUrl: string | null; whatsappUrl: string | null };
+		}
 		interface Locals {
 			verifiedUser?: { id: string; email: string | null } | null;
 			/** How this request's loads read memberships; set by hooks from the method. */

@@ -9,6 +9,7 @@
     import BookingFrameBridge from '$lib/booking/BookingFrameBridge.svelte';
     import { formatInTimeZone } from '$lib/utils/format';
     import { BOOKING_MODALITY_LABELS } from '@cita-suite/shared/booking-integration';
+    import { isActiveAppointmentStatus } from '$lib/utils/appointment-visibility';
     let { data }: PageProps = $props();
     const appointment = $derived(data.appointment);
 </script>
@@ -34,8 +35,16 @@
                         <p class="mt-2">{appointment.business.address_instructions}</p>
                     {/if}
                 {/if}
-                <a class="ux-btn-primary mt-5 inline-flex w-full justify-center" href={'/turno/' + appointment.token} target="_blank" rel="noopener noreferrer">Ver y gestionar mi turno</a>
-                <p class="mt-3 text-sm text-fg-55 bk-muted">Abrí tu turno para consultar su estado y las opciones disponibles.</p>
+                {#if !appointment.is_past && isActiveAppointmentStatus(appointment.status)}
+                    <!-- Dentro de la web de un consultorio no se pueden pedir permisos ni abrir el calendario: el
+                         recordatorio se activa en la página completa del turno (diseño del 1 de diciembre de 2026, sección 6). -->
+                    <a class="ux-btn-primary mt-5 inline-flex w-full justify-center" href={'/turno/' + appointment.token + '?creado=1'} target="_blank" rel="noopener noreferrer" data-embed-reminder>Activar el recordatorio</a>
+                    <p class="mt-3 text-sm text-fg-55 bk-muted">Se abre tu turno en otra pestaña: ahí activás el aviso y lo gestionás.</p>
+                    <a class="ux-btn-secondary mt-3 inline-flex w-full justify-center" href={'/turno/' + appointment.token} target="_blank" rel="noopener noreferrer">Ver y gestionar mi turno</a>
+                {:else}
+                    <a class="ux-btn-primary mt-5 inline-flex w-full justify-center" href={'/turno/' + appointment.token} target="_blank" rel="noopener noreferrer">Ver y gestionar mi turno</a>
+                    <p class="mt-3 text-sm text-fg-55 bk-muted">Abrí tu turno para consultar su estado y las opciones disponibles.</p>
+                {/if}
             {#if data.newBookingAllowed}<a class="ux-btn-secondary mt-4 inline-flex" href={data.bookingStartUrl}>Reservar otra consulta</a>{/if}
             </section>
             {#if appointment.status !== 'cancelled' && !appointment.is_past && appointment.deposit?.status === 'pending'}
