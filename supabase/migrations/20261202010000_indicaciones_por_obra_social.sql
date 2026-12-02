@@ -101,8 +101,10 @@ begin
  return result;
 end $$;
 
+-- Como toda función con privilegios del proyecto, busca las tablas temporales al final
+-- (prueba security_definer_resolution.sql).
 create or replace function public.appointment_insurance_instructions(p_appointment_id uuid)
-returns jsonb language plpgsql stable security definer set search_path = pg_catalog as $$
+returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
 declare
   v_insurance text;
   v_label text;

@@ -358,6 +358,8 @@ Los selectores permiten teclado, búsqueda por texto y opciones deshabilitadas. 
 
 **The Volver Rule.** Al avanzar de paso, la página puede acompañar con animación. Al volver atrás el paso aparece en su lugar, sin animar: quien vuelve ya va a tocar algo, y una página en movimiento le corre el destino bajo el dedo.
 
+**The Pulso Rule** (decisión de Juan del 1 de diciembre de 2026, [diseño de la sección de recordatorios](../../docs/plans/diseno-seccion-recordatorios.md), sección 7). El único movimiento para llamar la atención es `ux-attention-pulse` (`app.css`), que maneja `$lib/ui/attention-pulse`: el botón principal crece al 103 % y vuelve en 0,6 s, con el anillo de foco (`--ring`) como halo. Pulsa una vez 0,8 s después de que su tarjeta queda visible (al menos el 60 %) y, como mucho, otra vez a los 6 s; nunca después de un toque o una tecla dentro de la tarjeta, nunca con `prefers-reduced-motion`, y nunca cuando la condición no lo habilita (por ejemplo, con una seña pendiente sin avisar, que va primero). Un movimiento continuo no se usa: se lee como publicidad, cansa y WCAG 2.2.2 pide poder detener lo que se mueve más de 5 s.
+
 ### Final patient form
 
 Etiquetas visibles y campos amplios, con alto mínimo de `patient-input`; respuestas binarias con alto mínimo de `patient-answer`. El botón de `patient-confirm` ocupa todo el ancho y su medida de altura también es mínima. El texto multilínea conserva (6.5rem) de alto mínimo. El foco dibuja un contorno de (2px) con el acento existente. Selección y bloqueo tienen estados propios; el envío muestra “Confirmando reserva…”.
