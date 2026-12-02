@@ -49,7 +49,8 @@
 	<title>{patient ? (practice ? `${title} · ${practice.name}` : title) : `${title} — Cita Suite`}</title>
 </svelte:head>
 
-<div class="flex min-h-screen items-center justify-center px-4">
+<!-- `main`: el contenido principal, para lectores de pantalla y para las mediciones de diseño. -->
+<main class="flex min-h-screen items-center justify-center px-4">
 	<section class="ux-hero w-full max-w-lg text-center">
 		{#if patient}
 			{#if practice}
@@ -96,4 +97,4 @@
 			</div>
 		{/if}
 	</section>
-</div>
+</main>

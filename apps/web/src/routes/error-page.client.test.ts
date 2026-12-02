@@ -41,6 +41,7 @@ describe('página de error del paciente', () => {
 		expect(screen.queryByRole('link', { name: 'Ir al inicio' })).toBeNull();
 		expect(document.querySelector('a[href="/"]')).toBeNull();
 		expect(screen.queryByText(/soporte/i)).toBeNull();
+		expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { level: 1 }));
 	});
 
 	it.each(['/gestion/abc', '/confirmar/abc', '/cancelar/abc', '/reprogramar/abc', '/embed/v1/0123456789abcdef0123456789abcdef/turno/abc'])(
