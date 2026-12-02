@@ -25,7 +25,7 @@
   if (busy) { cancel(); return; }
   busy = true;
   transportFeedback = null;
-  const submittedAction = (['cancel', 'confirm', 'reschedule'] as const).find(candidate => action.searchParams.has(`/${candidate}`));
+  const submittedAction = (['cancel', 'reschedule'] as const).find(candidate => action.searchParams.has(`/${candidate}`));
   const submitted = Object.fromEntries([...formData].flatMap(([key, value]) => typeof value === 'string' ? [[key, value]] : []));
   const preserveRequest = (message: string) => {
    transportFeedback = { message, action: submittedAction, submitted, retrySameOperation: !!submittedAction };
@@ -235,7 +235,6 @@
  {:else}
   <h2 class="ux-section-title">Gestionar mi turno</h2>
   <div class="mt-4 flex flex-wrap gap-3">
-   {#if context.canConfirm}<form method="POST" action="?/confirm" use:enhance={progressive}>{@render hiddenFields(fields)}<button class="ux-btn-primary" disabled={busy}>{busy ? 'Confirmando…' : 'Confirmo que voy'}</button></form>{/if}
    {#if context.canReschedule}<a class="ux-btn-secondary" href={rescheduleUrl}>Reprogramar turno</a>{/if}
    {#if context.canCancel}<a class="ux-btn-secondary" href={cancelUrl}>Cancelar turno</a>{/if}
   </div>
@@ -248,7 +247,7 @@
    {:else if context.practicePhone && practiceTelHref}
     <p class="mt-2 text-sm text-fg-65 bk-muted">Teléfono del consultorio: <a class="ux-link whitespace-nowrap bk-accent-text" href={practiceTelHref}>{formatPhoneForDisplay(context.practicePhone)}</a></p>
    {/if}
-  {:else if !context.canConfirm && !context.canCancel && !context.canReschedule}<p class="mt-3 text-fg-65 bk-muted">Este turno no admite cambios online. Si necesitás ayuda, contactá al consultorio.</p>
+  {:else if !context.canCancel && !context.canReschedule}<p class="mt-3 text-fg-65 bk-muted">Este turno no admite cambios online. Si necesitás ayuda, contactá al consultorio.</p>
   {:else if context.unavailableMessage}<p class="mt-3 text-fg-65 bk-muted">{context.unavailableMessage}</p>{/if}
  {/if}
  {#if positive(context.financialSummary.unresolvedAmount)}<p class="mt-5 text-fg-65 bk-muted">Hay {formatDepositMoney(context.financialSummary.unresolvedAmount)} de dinero registrado por resolver con el consultorio. Esto no confirma una devolución ni reactiva el turno.</p>{/if}

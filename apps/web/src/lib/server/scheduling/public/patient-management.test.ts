@@ -85,6 +85,14 @@ describe('patient management command adapter', () => {
   expect(rpc).toHaveBeenCalledExactlyOnceWith('apply_patient_appointment_management', expect.objectContaining({ p_action: 'cancel', p_starts_at: null, p_financial_terms: null }));
   expect(getAvailabilitySelection).not.toHaveBeenCalled();
  });
+ // Decisión de Juan del 1 de diciembre de 2026: «Confirmo que voy» se quita; la base sólo
+ // admite la acción desde el servidor, así que el adaptador es la última puerta y la rechaza.
+ it('rechaza «confirm» sin tocar la base: el paciente ya no confirma asistencia', async () => {
+  const rpc = vi.fn();
+  await expect(applyPatientManagementCommand({ rpc } as never, access,
+   { operationId: id(8), expectedRevision: 'a'.repeat(64), action: 'confirm' as never })).rejects.toThrow();
+  expect(rpc).not.toHaveBeenCalled();
+ });
  it('preserves an uncertain request for exact retry rather than telling the patient no change was saved', () => {
   const message = patientManagementErrorMessage(new Error('network timeout'));
   expect(message).toMatch(/comprobar|revisá/i); expect(message).not.toMatch(/no se guardó|network|timeout|RPC|SQL/);

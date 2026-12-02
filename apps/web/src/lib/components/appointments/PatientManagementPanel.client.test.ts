@@ -16,7 +16,7 @@ afterEach(cleanup);
 const context = (overrides: Partial<PatientManagementPanelData> = {}): PatientManagementPanelData => ({
  url: '/gestion/personal-token', revision: 'observed-revision', operationId: 'original-operation', mode: 'overview',
  startsAt: '2026-12-01T12:00:00Z', timezone: 'America/Argentina/Cordoba', now: '2026-11-03T14:00:00Z',
- canCancel: true, canReschedule: true, canConfirm: true, date: '2026-12-02', slots: [], selectedStart: null,
+ canCancel: true, canReschedule: true, date: '2026-12-02', slots: [], selectedStart: null,
  availabilityRevision: 9, integrationRevision: null, durationMinutes: 45, financialTerms: null, unavailableMessage: null,
  financialSummary: { appliedAmount: '0', forfeitedAmount: '0', unresolvedAmount: '0' }, ...overrides
 });
@@ -35,7 +35,7 @@ describe('contextual patient management panel', () => {
   expect(container.querySelector('input[name="operation_id"]')).toHaveValue('original-operation');
  });
  it('shows no cancel/reschedule action for a cancelled/past appointment even with a stale query mode', () => {
-  renderPanel({ context: context({ mode: 'cancel', canCancel: false, canReschedule: false, canConfirm: false,
+  renderPanel({ context: context({ mode: 'cancel', canCancel: false, canReschedule: false,
    financialSummary: { appliedAmount: '0', forfeitedAmount: '0', unresolvedAmount: '40000' } }) });
   expect(screen.queryByRole('button', { name: /cancelar|reprogramar/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /cancelar|reprogramar/i })).not.toBeInTheDocument();
@@ -94,12 +94,11 @@ describe('contextual patient management panel', () => {
   expect(screen.getByRole('alert')).not.toHaveTextContent(/network unavailable|no se guardó/i);
   expect(screen.getByRole('alert')).toHaveFocus();
  });
- it('P5: dentro de la ventana de autogestión oculta Cancelar y Reprogramar, mantiene Confirmar y muestra el aviso con WhatsApp', () => {
+ it('P5: dentro de la ventana de autogestión oculta Cancelar y Reprogramar, nunca ofrece confirmar asistencia y muestra el aviso con WhatsApp', () => {
   renderPanel({
    context: context({
     canCancel: false,
     canReschedule: false,
-    canConfirm: true,
     selfManagementCutoffHours: 48,
     selfManagementCutoffAt: '2026-11-29T12:00:00Z',
     selfManagementWindowClosed: true,
@@ -109,7 +108,8 @@ describe('contextual patient management panel', () => {
     }
    })
   });
-  expect(screen.getByRole('button', { name: 'Confirmo que voy' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Confirmo que voy' })).not.toBeInTheDocument();
+  expect(document.querySelector('form[action="?/confirm"]')).toBeNull();
   expect(screen.queryByRole('link', { name: 'Cancelar turno' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Reprogramar turno' })).not.toBeInTheDocument();
   expect(screen.getByText(/48\s*horas antes/i)).toBeVisible();

@@ -228,8 +228,8 @@
 					Ya tienen aviso automático ({automatic.length})
 				</summary>
 				<p class="mt-2 text-sm text-fg-55">
-					Reciben recordatorio por correo, iniciaron un calendario o confirmaron una notificación. El
-					recordatorio por WhatsApp es opcional.
+					Activaron las notificaciones o agregaron el turno a su calendario. El recordatorio por WhatsApp
+					es opcional.
 				</p>
 				<div class="mt-5 grid gap-3">
 					{#each automatic as candidate (candidate.appointment_id)}

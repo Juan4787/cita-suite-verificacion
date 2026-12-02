@@ -430,15 +430,17 @@ test.describe('Dental Suite - flujo operativo completo', () => {
 		await expect(page.getByText(professionalName)).toBeVisible();
 		await expect(page.getByText('Online', { exact: true }).first()).toBeVisible();
 
+		// La confirmación de asistencia se quitó (decisión de Juan del 1 de diciembre de 2026): el
+		// paciente no la ve y el turno sigue «Reservado» en la agenda.
 		await page.goto(publicTokenUrl);
-		await page.getByRole('button', { name: 'Confirmo que voy' }).click();
-		await expect(page.getByText('La confirmación quedó registrada.')).toBeVisible();
-		await page.goto(`/odonto/agenda?date=${selectedDate}&status=confirmed`);
+		await expect(page.getByRole('link', { name: 'Cancelar turno', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Confirmo que voy' })).toHaveCount(0);
+		await page.goto(`/odonto/agenda?date=${selectedDate}`);
 		await page.waitForLoadState('networkidle');
 		await openDayAppointmentsPanel(page);
-		const confirmedAppointment = page.locator('a.ux-choice').filter({ hasText: patientName }).first();
-		await expect(confirmedAppointment).toBeVisible();
-		await expect(confirmedAppointment.getByText('Confirmado')).toBeVisible();
+		const reservedAppointment = page.locator('a.ux-choice').filter({ hasText: patientName }).first();
+		await expect(reservedAppointment).toBeVisible();
+		await expect(reservedAppointment.getByText('Reservado')).toBeVisible();
 
 		await page.goto('/odonto/maestro');
 		if (page.url().includes('/odonto/maestro')) {

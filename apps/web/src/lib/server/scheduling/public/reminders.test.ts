@@ -147,9 +147,12 @@ describe('classifyReminderCoverage', () => {
 		).toBe('sin_calendario');
 	});
 
-	it('recordatorio por correo cubierto (D3): cuenta como cobertura automática', () => {
-		expect(classifyReminderCoverage({ ...base, has_email_reminder: true } as never)).toBeNull();
-		expect(classifyReminderCoverage({ ...base, has_email_reminder: false } as never)).toBe('sin_calendario');
+	// Decisión de Juan del 1 de diciembre de 2026 (reemplaza D3): «Emails es refuerzo no puede ser
+	// notificaciones principal porque muchos no abren el correo». Sólo excluyen las notificaciones
+	// o el calendario; un dato de correo no cambia nada.
+	it('el correo no cuenta como aviso: sin notificaciones ni calendario el turno queda para recordar', () => {
+		expect(classifyReminderCoverage({ ...base, has_email_reminder: true } as never)).toBe('sin_calendario');
+		expect(classifyReminderCoverage(base)).toBe('sin_calendario');
 	});
 });
 
@@ -799,88 +802,36 @@ describe('loadReminderCandidates · exclusión por avisos activados', () => {
 		).rejects.toThrow('push inaccesible');
 	});
 
-	it('D3: a la mañana, un turno de mañana a la tarde con correo cubierto aparece en aviso_automatico y el contador de Agenda coincide', async () => {
-		const rows = [appointmentRow('cubierto-por-correo'), appointmentRow('sin-correo')];
+	it('un turno que sólo recibe correo queda para recordar, cuenta en la Agenda y no se consulta la cobertura por correo', async () => {
+		const rows = [appointmentRow('con-correo'), appointmentRow('sin-correo')];
 		const makeUser = () =>
-			makeSupabase(
-				{
-					appointments: [{ data: rows, error: null }],
-					message_dispatches: [{ data: [], error: null }]
-				},
-				{
-					list_appointment_email_reminder_coverage: [
-						{
-							data: [
-								{ appointment_id: 'cubierto-por-correo', covered: true },
-								{ appointment_id: 'sin-correo', covered: false }
-							],
-							error: null
-						}
-					]
-				}
-			);
+			makeSupabase({
+				appointments: [{ data: rows, error: null }],
+				message_dispatches: [{ data: [], error: null }]
+			});
 		const makeAdmin = () => makeSupabase({ push_subscriptions: [{ data: [], error: null }] });
 
 		const listUser = makeUser();
-		const listAdmin = makeAdmin();
 		const list = await loadReminderList(listUser, business, {
 			day: 'manana',
 			now,
-			pushSubscriptionsSupabase: listAdmin
+			pushSubscriptionsSupabase: makeAdmin()
 		});
 		expect(list.map((item) => [item.appointment_id, item.coverage])).toEqual([
-			['cubierto-por-correo', 'aviso_automatico'],
+			['con-correo', 'sin_calendario'],
 			['sin-correo', 'sin_calendario']
 		]);
-		// La regla de correo se consulta con el cliente del usuario, nunca con el privilegiado.
-		expect(listUser.rpcCalls).toEqual([
-			{
-				fn: 'list_appointment_email_reminder_coverage',
-				args: {
-					p_business_id: business.id,
-					p_appointment_ids: ['cubierto-por-correo', 'sin-correo'],
-					p_now: now.toISOString()
-				}
-			}
-		]);
-		expect(listAdmin.rpcCalls).toEqual([]);
+		expect(listUser.rpcCalls).toEqual([]);
 
 		const candidates = await loadReminderCandidates(makeUser(), business, {
 			day: 'manana',
 			now,
 			pushSubscriptionsSupabase: makeAdmin()
 		});
-		expect(candidates.map((item) => item.appointment_id)).toEqual(['sin-correo']);
-
+		expect(candidates.map((item) => item.appointment_id)).toEqual(['con-correo', 'sin-correo']);
 		await expect(
-			countTomorrowUncovered(makeUser(), business, {
-				now,
-				pushSubscriptionsSupabase: makeAdmin()
-			})
-		).resolves.toBe(1);
-	});
-
-	it('D3: falla de forma segura si no se puede consultar la cobertura por correo', async () => {
-		const userSupabase = makeSupabase(
-			{
-				appointments: [{ data: [appointmentRow('a')], error: null }],
-				message_dispatches: [{ data: [], error: null }]
-			},
-			{
-				list_appointment_email_reminder_coverage: [
-					{ data: null, error: new Error('email coverage unavailable') }
-				]
-			}
-		);
-		const adminSupabase = makeSupabase({ push_subscriptions: [{ data: [], error: null }] });
-
-		await expect(
-			loadReminderList(userSupabase, business, {
-				day: 'manana',
-				now,
-				pushSubscriptionsSupabase: adminSupabase
-			})
-		).rejects.toThrow('email coverage unavailable');
+			countTomorrowUncovered(makeUser(), business, { now, pushSubscriptionsSupabase: makeAdmin() })
+		).resolves.toBe(2);
 	});
 
 });

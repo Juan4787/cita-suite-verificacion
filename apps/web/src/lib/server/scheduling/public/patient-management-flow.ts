@@ -28,7 +28,7 @@ export const loadPatientManagementScreen = async (client: CitaSupabaseClient, ac
  const panel: PatientManagementPanelData = {
   url: `/${access.legacy ? 'turno' : 'gestion'}/${access.token}`, revision: view.revision, operationId: randomUUID(), mode,
   startsAt: appointment.starts_at, timezone: appointment.business.timezone, now: view.now,
-  canCancel: appointment.can_cancel, canConfirm: appointment.can_confirm, canReschedule: appointment.can_request_reschedule,
+  canCancel: appointment.can_cancel, canReschedule: appointment.can_request_reschedule,
   selfManagementCutoffHours: view.selfManagementCutoffHours ?? null,
   selfManagementCutoffAt: view.selfManagementCutoffAt ?? null,
   selfManagementWindowClosed: view.selfManagementWindowClosed === true,
@@ -98,7 +98,7 @@ export const submitPatientManagementAction = async (client: CitaSupabaseClient, 
   const result = await applyPatientManagementCommand(client, access, input);
   const message = result.idempotentReplay ? 'Esta acción ya estaba guardada. Revisá el estado actual del turno.' :
    !result.changed ? 'Esta acción no necesitó cambios. Revisá el estado actual del turno.' :
-   action === 'cancel' ? 'La cancelación quedó registrada.' : action === 'confirm' ? 'La confirmación quedó registrada.' : 'La reprogramación quedó registrada.';
+   action === 'cancel' ? 'La cancelación quedó registrada.' : 'La reprogramación quedó registrada.';
   return { success: true, message, result };
  } catch (error) {
   logServerFailure('Error en una acción de autogestión', error);

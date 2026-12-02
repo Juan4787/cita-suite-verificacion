@@ -62,7 +62,7 @@ const pageData = {
  appointment,
  management: {
   url: '/turno/public-token', revision: 'a'.repeat(64), operationId: 'a1000000-0000-4000-8000-000000000001', mode: 'overview',
-  startsAt: appointment.starts_at, timezone: appointment.business.timezone, now: '2026-08-01T12:00:00Z', canCancel: true, canConfirm: true, canReschedule: true,
+  startsAt: appointment.starts_at, timezone: appointment.business.timezone, now: '2026-08-01T12:00:00Z', canCancel: true, canReschedule: true,
   date: '2026-08-02', slots: [], selectedStart: null, availabilityRevision: null, integrationRevision: null, durationMinutes: 30,
   financialTerms: null, financialSummary: {appliedAmount:'0',forfeitedAmount:'0',unresolvedAmount:'0'}, unavailableMessage: null
  } satisfies PatientManagementPanelData,
@@ -1328,7 +1328,8 @@ describe('seña del turno', () => {
 		expect(screen.queryByRole('button', { name: 'Confirmo que voy' })).toBeNull();
 		cleanup();
 		render(Page, { data: { ...pageData, appointment: withDeposit({ ...pendingDeposit, status: 'waived', waived_reason: 'policy_disabled' }, { can_confirm: true }) } });
-		expect(screen.getByRole('button', { name: 'Confirmo que voy' })).toBeEnabled();
+		// Decisión de Juan del 1 de diciembre de 2026: la confirmación de asistencia se quitó.
+		expect(screen.queryByRole('button', { name: 'Confirmo que voy' })).toBeNull();
 	});
 
 	it('cancelado por la seña vencida explica por qué, ofrece escribir al consultorio y reservar otro turno', () => {

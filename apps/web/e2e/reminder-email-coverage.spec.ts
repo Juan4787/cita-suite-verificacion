@@ -8,7 +8,10 @@ import { loginWithSharedSession } from './helpers/shared-auth';
 import { alignTaskForCapture } from './helpers/task-capture';
 import { chooseTheme, contrastViolations, expectRenderedTheme } from './helpers/theme';
 
-test('@candidate-behavior D3: recordatorios por correo cubren en la lista y en el aviso de la agenda', async ({ page }, info) => {
+// Decisión de Juan del 1 de diciembre de 2026, que reemplaza a D3 (27 de noviembre): «Emails es refuerzo
+// no puede ser notificaciones principal porque muchos no abren el correo». Con el correo activo y el
+// remitente verificado, un turno que sólo recibe correo sigue en la lista de turnos para recordar.
+test('@candidate-behavior Recordatorios: el correo no cuenta como aviso, ni en la lista ni en el aviso de la agenda', async ({ page }, info) => {
 	test.setTimeout(120_000);
 	const f = ownedAppointmentFixture();
 	const origin = new URL(process.env.E2E_BASE_URL!).origin;
@@ -49,26 +52,20 @@ test('@candidate-behavior D3: recordatorios por correo cubren en la lista y en e
 
 		await loginWithSharedSession(page, { email: f.email, password: f.password });
 
-		// 1. La lista Recordatorios muestra el turno con correo en «Ya tienen aviso automático» y el otro en «Sin recordatorio confirmado»
+		// 1. Los dos turnos, con y sin correo, quedan en «Sin recordatorio confirmado»; ninguno pasa al
+		//    grupo de los que ya tienen aviso, porque ninguno activó notificaciones ni guardó el calendario.
 		await page.goto(origin + '/odonto/recordatorios?dia=manana');
 		const pendingSection = page.locator('div.ux-card', { has: page.getByRole('heading', { name: 'Calendario pendiente de actualizar' }) });
 		const uncoveredSection = page.locator('div.ux-card', { has: page.getByRole('heading', { name: 'Sin recordatorio confirmado' }) });
 		await expect(uncoveredSection).toContainText('Paciente Sin Correo D3');
-		await expect(uncoveredSection).not.toContainText('Paciente Cubierto Correo D3');
-
-		const automaticDetails = page.locator('details.ux-card');
-		const automaticSummary = automaticDetails.locator('summary');
-		await expect(automaticSummary).toContainText('Ya tienen aviso automático');
-		await automaticSummary.focus();
-		await expect(automaticSummary).toBeFocused();
-		await page.keyboard.press('Enter');
-		await expect(automaticDetails).toContainText('Paciente Cubierto Correo D3');
-		await expect(automaticDetails).not.toContainText('Paciente Sin Correo D3');
+		await expect(uncoveredSection).toContainText('Paciente Cubierto Correo D3');
+		await expect(page.locator('details.ux-card', { hasText: 'Ya tienen aviso automático' })).toHaveCount(0);
+		await expect(page.getByText(/Reciben recordatorio por correo/)).toHaveCount(0);
 
 		// 2. El aviso de la agenda cuenta exactamente los mismos turnos sin cobertura que la lista
 		const pendingCount = (await pendingSection.count()) > 0 ? await pendingSection.locator('.ux-soft-card').count() : 0;
 		const uncoveredCount = pendingCount + (await uncoveredSection.locator('.ux-soft-card').count());
-		expect(uncoveredCount).toBeGreaterThanOrEqual(1);
+		expect(uncoveredCount).toBeGreaterThanOrEqual(2);
 		await page.goto(origin + '/odonto/agenda');
 		const expectedBanner = uncoveredCount === 1
 			? '1 turno de mañana sin recordatorio automático'
@@ -91,7 +88,7 @@ test('@candidate-behavior D3: recordatorios por correo cubren en la lista y en e
 			}
 		}
 		expect(issues).toEqual([]);
-		await health.assertAndAttach(info, 'd3-reminder-email-coverage-health');
+		await health.assertAndAttach(info, 'reminder-email-not-coverage-health');
 	} finally {
 		const policy = JSON.parse(prevPolicy) as { email_enabled: boolean; sender_verified: boolean };
 		const sender = JSON.parse(prevSender) as { sending_domain: string | null; domain_state: string; provider_domain_key: string | null; reply_to_email: string | null } | null;

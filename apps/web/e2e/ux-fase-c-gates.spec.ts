@@ -108,7 +108,8 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 		await page.setViewportSize({ width: 390, height: 844 });
 		await loginWithSharedSession(page, { email: f.email, password: f.password });
 		await open(page, `${origin}/odonto/senas`);
-		const title = page.getByRole('heading', { level: 1, name: 'Señas' });
+		// La barra superior del teléfono repite el nombre de la pantalla: se mide el título de la página.
+		const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Señas' });
 		await expect(title).toBeVisible();
 		expect(await title.evaluate((element) => element.parentElement?.querySelector('p') === null)).toBe(true);
 		await expect(page.getByRole('link', { name: 'Ver opciones', exact: true }).first()).toBeVisible();

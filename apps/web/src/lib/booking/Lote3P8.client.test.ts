@@ -223,7 +223,6 @@ describe('P8: pantallas de precios con obra social y particular', () => {
 					now: '2026-12-01T12:00:00Z',
 					canCancel: true,
 					canReschedule: true,
-					canConfirm: true,
 					date: '2027-01-15',
 					slots: [{ starts_at: '2027-01-15T12:00:00Z', ends_at: '2027-01-15T13:00:00Z' }],
 					selectedStart: '2027-01-15T12:00:00Z',

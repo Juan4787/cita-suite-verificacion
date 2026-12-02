@@ -95,7 +95,7 @@ describe('public appointment route delegation', () => {
     timezone: appointment.business.timezone,
     revision: 'rev-1',
     operationId: 'op-1',
-    canConfirm: true,
+   
     canCancel: false,
     canReschedule: false,
     selfManagementCutoffHours: 48,
@@ -119,5 +119,12 @@ describe('public appointment route delegation', () => {
   expect(loaded.practiceWhatsApp).toBeNull();
   expect(loaded.management?.practiceWhatsApp?.whatsappUrl).toContain('https://wa.me/5493415550199');
   expect(loaded.management?.practiceWhatsApp?.whatsappWebUrl).toContain('https://web.whatsapp.com/send?phone=5493415550199');
+ });
+});
+
+describe('sin confirmación de asistencia (decisión de Juan del 1 de diciembre de 2026)', () => {
+ it('la página del turno no tiene la acción «confirm», ni con el enlace actual ni con el anterior', () => {
+  expect(Object.keys(createPatientManagementPage(false).actions)).not.toContain('confirm');
+  expect(Object.keys(createPatientManagementPage(true).actions)).not.toContain('confirm');
  });
 });

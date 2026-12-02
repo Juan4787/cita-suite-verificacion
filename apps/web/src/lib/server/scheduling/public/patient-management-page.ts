@@ -135,7 +135,7 @@ const load = async (event: RequestEvent) => {
   const management: PatientManagementPanelData = {
    url: `/${legacy ? 'turno' : 'gestion'}/${token}`, revision: '0'.repeat(64), operationId: crypto.randomUUID(),
    mode: url.searchParams.get('accion') === 'cancelar' ? 'cancel' : url.searchParams.get('accion') === 'reprogramar' ? 'reschedule' : 'overview',
-   startsAt: appointment.starts_at, timezone: appointment.business.timezone, now, canCancel: true, canConfirm: true, canReschedule: true,
+   startsAt: appointment.starts_at, timezone: appointment.business.timezone, now, canCancel: true, canReschedule: true,
    date: zonedDate(new Date(now),appointment.business.timezone), slots: [], selectedStart: null, availabilityRevision: null, integrationRevision: null,
    durationMinutes: 30, financialTerms: null, financialSummary: {appliedAmount:'0',forfeitedAmount:'0',unresolvedAmount:'0'}, unavailableMessage: 'La demostración no guarda cambios ni ofrece horarios reales.'
   };
@@ -277,7 +277,8 @@ const load = async (event: RequestEvent) => {
 	}
 };
 
-const submit = (action: 'confirm' | 'cancel' | 'reschedule') => async (event: RequestEvent) => {
+// Sin «confirm»: la confirmación de asistencia se quitó por decisión de Juan del 1 de diciembre de 2026.
+const submit = (action: 'cancel' | 'reschedule') => async (event: RequestEvent) => {
  if (env.DEMO_MODE === 'true') return { success: false, message: 'La demostración no guarda cambios.' };
  const supabase = await createSupabaseAdminClient('odonto', event.fetch);
  try { await managementReadLimit(supabase,event); }
@@ -291,7 +292,7 @@ const submit = (action: 'confirm' | 'cancel' | 'reschedule') => async (event: Re
  return feedback;
 };
 const actions: Actions = {
- confirm: submit('confirm'), cancel: submit('cancel'), reschedule: submit('reschedule'),
+ cancel: submit('cancel'), reschedule: submit('reschedule'),
  report_deposit_payment: async (event) => {
   if (env.DEMO_MODE === 'true') {
    return {

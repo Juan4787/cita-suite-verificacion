@@ -4,7 +4,7 @@ import type { RescheduleFinancialTerms } from './reschedule-terms';
 
 export type PatientManagementPanelData = {
  url: string; revision: string; operationId: string; mode: 'overview' | 'cancel' | 'reschedule';
- startsAt: string; timezone: string; now: string; canCancel: boolean; canReschedule: boolean; canConfirm: boolean;
+ startsAt: string; timezone: string; now: string; canCancel: boolean; canReschedule: boolean;
  selfManagementCutoffHours?: number | null;
  selfManagementCutoffAt?: string | null;
  selfManagementWindowClosed?: boolean;
@@ -20,7 +20,7 @@ export type PatientManagementPanelData = {
  unavailableMessage: string | null; financialSummary: { appliedAmount: string; forfeitedAmount: string; unresolvedAmount: string };
 };
 export type PatientManagementFeedback = {
- success?: boolean; message?: string; action?: 'confirm' | 'cancel' | 'reschedule' | 'report_deposit_payment';
+ success?: boolean; message?: string; action?: 'cancel' | 'reschedule' | 'report_deposit_payment';
  retrySameOperation?: boolean; submitted?: Record<string, string>;
  paymentNoticeAt?: string | null; alreadyRecorded?: boolean;
 };

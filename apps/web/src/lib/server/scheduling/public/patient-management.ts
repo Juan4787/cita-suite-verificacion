@@ -160,7 +160,7 @@ export const listPatientManagementSlots = async (client: CitaSupabaseClient, vie
 };
 
 export type PatientManagementCommand = {
- operationId: string; expectedRevision: string; action: 'cancel' | 'confirm' | 'reschedule';
+ operationId: string; expectedRevision: string; action: 'cancel' | 'reschedule';
  startsAt?: string | null; availabilityRevision?: number | null; integrationRevision?: number | null; financialTerms?: unknown;
  reschedulePriceQuoteHash?: string | null;
 };
@@ -171,7 +171,8 @@ export type PatientManagementCommand = {
  */
 export const applyPatientManagementCommand = async (client: CitaSupabaseClient, access: PatientManagementAccess, input: PatientManagementCommand) => {
  token(access.token); uuid(input.operationId); token(input.expectedRevision);
- if (typeof access.legacy !== 'boolean' || !['cancel', 'confirm', 'reschedule'].includes(input.action)) return invalid();
+ // «confirm» ya no es una acción del paciente (decisión de Juan del 1 de diciembre de 2026).
+ if (typeof access.legacy !== 'boolean' || !['cancel', 'reschedule'].includes(input.action)) return invalid();
  const moving = input.action === 'reschedule';
  if (!moving && [input.startsAt, input.availabilityRevision, input.integrationRevision, input.financialTerms, input.reschedulePriceQuoteHash].some(value => value != null)) return invalid();
  const startsAt = moving ? instant(input.startsAt) : null;

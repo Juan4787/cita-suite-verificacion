@@ -1612,8 +1612,6 @@
      practicePhone: appointment.business.phone ?? data.management.practicePhone ?? null,
      canCancel: isActive && appointment.can_cancel && data.management.canCancel,
      canReschedule: isActive && appointment.can_request_reschedule && data.management.canReschedule,
-     canConfirm: isActive && appointment.status === 'reserved' && appointment.can_confirm && data.management.canConfirm &&
-      (!appointment.deposit || appointment.deposit.waived_reason === 'policy_disabled')
     }} feedback={form} />
    {/if}
 {/snippet}

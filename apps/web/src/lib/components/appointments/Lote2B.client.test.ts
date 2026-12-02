@@ -329,7 +329,6 @@ describe('Lote 2B — pantallas P1 y P4', () => {
 				timezone: pendingAppointment.business.timezone,
 				now: '2026-11-20T12:00:00.000Z',
 				canCancel: true,
-				canConfirm: false,
 				canReschedule: true,
 				date: '2026-11-25',
 				slots: [],
