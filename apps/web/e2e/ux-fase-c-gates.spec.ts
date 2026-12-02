@@ -41,8 +41,10 @@ async function open(page: Page, url: string) {
 /**
  * Lo que se ve mal en el renglón de contacto de la cabecera de la reserva, medido como lo ve la persona:
  * `elementFromPoint` respeta el recorte, así que dice si un «·» se ve o no. Un dato que abre renglón no
- * muestra su «·»; los demás sí. Ningún dato se parte en dos renglones salvo la dirección, o uno más ancho
- * que la columna.
+ * muestra su «·»; los demás sí. Ningún dato sale de la columna, y ninguno se parte en dos renglones salvo la
+ * dirección o uno cuyo ancho natural (sin partir) supera la columna: un texto partido no informa ese ancho,
+ * así que se mide con una copia oculta. Los renglones se cuentan con los rectángulos del texto, que también
+ * sirven para el correo en el teléfono, que es un bloque propio.
  */
 const contactLineIssues = (page: Page) =>
 	page.locator('main header [data-booking-contact]').first().evaluate((line) => {
@@ -50,22 +52,32 @@ const contactLineIssues = (page: Page) =>
 		const column = (line.parentElement as HTMLElement).getBoundingClientRect();
 		const items = Array.from(line.querySelectorAll<HTMLElement>(':scope > [data-contact-item]'));
 		if (items.length !== 4) issues.push(`se esperaban 4 datos y hay ${items.length}`);
-		let previousTop = Number.NEGATIVE_INFINITY;
+		// Un dato abre renglón si empieza por debajo del anterior: en el mismo renglón los datos van centrados y se
+		// superponen en altura (el correo del teléfono mide 44 px y los demás menos).
+		let previousBottom = Number.NEGATIVE_INFINITY;
 		for (const item of items) {
 			const name = item.dataset.contactItem ?? '?';
 			const value = item.querySelector<HTMLElement>('[data-contact-value]');
 			const separator = item.querySelector<HTMLElement>('[data-contact-separator]');
 			if (!value || !separator) { issues.push(`${name}: sin valor o sin separador`); continue; }
-			const top = item.getBoundingClientRect().top;
-			const opensLine = top > previousTop + 2;
-			previousTop = top;
+			const itemBox = item.getBoundingClientRect();
+			const opensLine = itemBox.top >= previousBottom - 1;
+			previousBottom = itemBox.bottom;
 			const mark = separator.getBoundingClientRect();
 			const hit = document.elementFromPoint(mark.left + mark.width / 2, mark.top + mark.height / 2);
 			const markVisible = hit !== null && (hit === separator || separator.contains(hit));
 			if (opensLine && markVisible) issues.push(`${name}: abre renglón con «·» visible`);
 			if (!opensLine && !markVisible) issues.push(`${name}: le falta el «·» que lo separa del anterior`);
-			const fits = value.scrollWidth <= column.width + 1;
-			if (name !== 'direccion' && fits && value.getClientRects().length > 1) issues.push(`${name}: partido en dos renglones`);
+			const probe = value.cloneNode(true) as HTMLElement;
+			probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;display:inline;min-height:0';
+			line.appendChild(probe);
+			const naturalWidth = probe.getBoundingClientRect().width;
+			probe.remove();
+			const text = document.createRange();
+			text.selectNodeContents(value);
+			const rows = new Set(Array.from(text.getClientRects()).filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top / 4)));
+			// Sólo cuenta como partido sin necesidad si cabía con al menos 1 px de margen: con menos, partirlo es lo correcto.
+			if (name !== 'direccion' && naturalWidth < column.width - 1 && rows.size > 1) issues.push(`${name}: partido en dos renglones`);
 			const box = value.getBoundingClientRect();
 			if (box.left < column.left - 1 || box.right > column.right + 1) issues.push(`${name}: fuera de la columna`);
 		}

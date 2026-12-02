@@ -277,14 +277,16 @@
 					<h1 class="text-2xl font-bold text-fg sm:text-3xl bk-text">{business?.name ?? 'Reserva online'}</h1>
 					{#if (modality !== 'video' && business?.address) || business?.phone || business?.email}
 						<!-- Cada dato en su bloque, entero (salvo la dirección): el «·» va en el espacio a su izquierda y se oculta
-						     cuando el dato abre un renglón (`.ux-inline-list`, app.css). Cada parte en su propio bloque evita
-						     además que el servidor y el navegador armen distinto el renglón en un turno virtual, sin dirección. -->
+						     cuando el dato abre un renglón (`.ux-inline-list`, app.css). Si un dato no cabe en la columna (320 px,
+						     o una letra de reserva más ancha), el teléfono se parte sólo entre sus grupos, nunca después del guion;
+						     la dirección, también dentro de una palabra muy larga. Cada parte en su propio bloque evita además que
+						     el servidor y el navegador armen distinto el renglón en un turno virtual, sin dirección. -->
 						<p class="ux-inline-list mt-2 text-supporting text-fg-55 bk-muted" data-booking-contact>
 							{#if modality !== 'video' && business.address}
-								<span class="ux-inline-item" data-contact-item="direccion"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><span data-contact-value>{business.address}</span></span>
+								<span class="ux-inline-item" data-contact-item="direccion"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><span class="[overflow-wrap:anywhere]" data-contact-value>{business.address}</span></span>
 							{/if}
 							{#if business.phone}
-								<span class="ux-inline-item" data-contact-item="telefono"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><span class="whitespace-nowrap" data-contact-value>{formatPhoneForDisplay(business.phone)}</span></span>
+								<span class="ux-inline-item" data-contact-item="telefono"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><span data-contact-value>{#each formatPhoneForDisplay(business.phone).split(/\s+/) as group}<span class="whitespace-nowrap">{group}</span>{' '}{/each}</span></span>
 							{/if}
 							{#if modality !== 'video' && data.mapsLink && business.address}
 								<span class="ux-inline-item" data-contact-item="mapa"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><a href={data.mapsLink} target="_blank" rel="noreferrer" class="whitespace-nowrap font-bold text-fg-80 underline bk-muted" data-contact-value>Cómo llegar</a></span>
