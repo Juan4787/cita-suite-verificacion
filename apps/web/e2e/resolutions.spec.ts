@@ -35,6 +35,16 @@ test('@candidate-behavior every screen holds at the real resolutions of phones, 
 	const measured: string[] = [];
 	const cutLabels: string[] = [];
 	const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+	// El turno pasado cae siempre en el mes actual del consultorio: el arancel de la preparación de pruebas
+	// empieza en el mes actual y la base rechaza turnos de meses anteriores (PRICE_DATE_INVALID), así que
+	// «hace dos días» fallaba los días 1 y 2 de cada mes (2 de diciembre de 2026).
+	const monthOf = (ms: number) =>
+		new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit' }).format(new Date(ms));
+	const pastInThisMonth = () => {
+		const now = Date.now();
+		const back = [2 * 86_400_000, 3 * 3_600_000, 10 * 60_000, 60_000].find((ms) => monthOf(now - ms) === monthOf(now)) ?? 60_000;
+		return new Date(now - back).toISOString();
+	};
 	try {
 		const patient = await must(f.admin.from('patients').insert({ business_id: f.businessId, owner_id: owner.user_id, full_name: patientName,
 			phone: '3415559988', phone_e164: '+5493415559988', email: 'maria.eugenia.fernandez.delossantos@example.test' }).select('id').single());
@@ -44,7 +54,7 @@ test('@candidate-behavior every screen holds at the real resolutions of phones, 
 			blocking_starts_at: starts, blocking_ends_at: new Date(Date.parse(starts) + service.duration_minutes * 60_000).toISOString(), status: 'reserved', source: 'manual',
 			service_name_snapshot: service.name, professional_name_snapshot: professional.name, duration_minutes_snapshot: service.duration_minutes, patient_name_at_booking: patientName });
 		const future = await must(f.admin.from('appointments').insert(appointment(at(9))).select('id, confirmation_token').single());
-		const past = await must(f.admin.from('appointments').insert(appointment(at(-2))).select('id').single());
+		const past = await must(f.admin.from('appointments').insert(appointment(pastInThisMonth())).select('id').single());
 		await loginWithSharedSession(page, { email: f.email, password: f.password });
 		const p = `/odonto/pacientes/${patient.id}`, pro = `/odonto/profesionales/${link.professional_id}`;
 		const open = async (name: string) => { await page.getByRole('button', { name, exact: true }).first().click(); };

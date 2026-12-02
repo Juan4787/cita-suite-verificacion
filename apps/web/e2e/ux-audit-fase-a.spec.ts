@@ -445,6 +445,7 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 	const svcEsc = service.name.replaceAll("'", "''");
 	const profEsc = professional.name.replaceAll("'", "''");
 
+	// El turno pasado cae en el mes actual: el arancel de la preparación de pruebas rechaza meses anteriores.
 	try {
 		f.sql(`begin;
 			update public.businesses
@@ -504,7 +505,7 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 				 now() + interval '20 hours', now() + interval '21 hours', now() + interval '20 hours', now() + interval '21 hours',
 				 'reserved', 'manual', '${aptCutoffToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptPastId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() - interval '2 days', now() - interval '2 days' + interval '1 hour', now() - interval '2 days', now() - interval '2 days' + interval '1 hour',
+				 (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end), (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end) + interval '1 hour', (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end), (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end) + interval '1 hour',
 				 'confirmed', 'manual', '${aptPastToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez');
 			insert into public.appointment_booking_contexts(
 				appointment_id, business_id, integration_id, integration_revision, contract_version,

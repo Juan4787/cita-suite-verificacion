@@ -319,9 +319,19 @@ test('@candidate-behavior Fase C lote 5: la página de error del paciente dice q
 	expect(turn?.status()).toBe(200);
 	await expectPatientError('No encontramos este turno', 'Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.');
 
+	// La reserva de un consultorio que no existe también la resuelve su propia página, con el texto aprobado
+	// y sin «Volver a empezar», que llevaría al mismo enlace roto.
 	const booking = await page.goto(`${origin}/reservar/no-existe-${randomUUID().slice(0, 8)}`);
-	expect(booking?.status()).toBe(404);
-	await expectPatientError('No encontramos esta página de reservas', 'Revisá el enlace que te pasaron o pedíselo de nuevo al consultorio.');
+	expect(booking?.status()).toBe(200);
+	await expect(page.getByText('No encontramos esta página de reservas. Revisá el enlace que te pasaron o pedíselo de nuevo al consultorio.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Volver a empezar' })).toHaveCount(0);
+	await expect(page.locator('a[href="/"]')).toHaveCount(0);
+	await expect(page.getByText(/soporte/i)).toHaveCount(0);
+
+	// Una reserva incrustada que no existe llega a la página de error del paciente, sin consultorio conocido.
+	const unknownEmbed = await page.goto(`${origin}/embed/v1/${'0'.repeat(32)}/turno/${missingToken}`);
+	expect(unknownEmbed?.status()).toBe(404);
+	await expectPatientError('No encontramos este turno', 'Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.');
 
 	// La reserva incrustada conoce al consultorio: lo nombra y ofrece volver a reservar.
 	const embedded = await page.goto(`${origin}/embed/v1/${f.integrationKey}/turno/${missingToken}`);

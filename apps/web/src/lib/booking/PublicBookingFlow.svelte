@@ -165,7 +165,8 @@
 
 	const issueMessages: Record<string, string> = {
 		integration_unavailable: 'La reserva desde este sitio todavía no está habilitada. Contactá al consultorio para pedir tu turno.',
-		business_not_found: 'El enlace de reserva no está disponible.',
+		// UX-024 (decisión de Juan del 1 de diciembre de 2026): el enlace roto dice qué hacer.
+		business_not_found: 'No encontramos esta página de reservas. Revisá el enlace que te pasaron o pedíselo de nuevo al consultorio.',
 		booking_disabled: 'La reserva online no está disponible en este momento.',
 		commercial_unavailable: 'La reserva online no está disponible en este momento. Contactá al consultorio.',
 		missing_service_role:
@@ -297,7 +298,10 @@
 				{#if business?.phone}
 					<p class="mt-2 text-sm text-fg-55 bk-muted">Contactá al consultorio: {formatPhoneForDisplay(business.phone)}</p>
 				{/if}
-				<a href={data.integration ? queryFor({ service_id: '', professional_id: '', professional_ids: '', booking_mode: 'individual', date: '', slot: '' }) : bookingPath} class="ux-btn-secondary mt-5 inline-flex">Volver a empezar</a>
+				{#if fatalIssue !== 'business_not_found'}
+					<!-- Sin consultorio, «Volver a empezar» llevaría al mismo enlace roto. -->
+					<a href={data.integration ? queryFor({ service_id: '', professional_id: '', professional_ids: '', booking_mode: 'individual', date: '', slot: '' }) : bookingPath} class="ux-btn-secondary mt-5 inline-flex">Volver a empezar</a>
+				{/if}
 			</section>
 		{:else}
 			{#if requiresRecovery}
