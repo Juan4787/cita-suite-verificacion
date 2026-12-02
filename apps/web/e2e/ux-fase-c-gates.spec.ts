@@ -15,7 +15,8 @@ import { chooseTheme, contrastViolations } from './helpers/theme';
  *
  * Lote 1:
  * - UX-013 y UX-014: fechas del paciente sin coma ni cero inicial («jueves 3 de diciembre»);
- * - UX-016: iniciales sin el título y teléfono con formato en la cabecera de la reserva;
+ * - UX-016: iniciales sin el título y teléfono con formato en la cabecera de la reserva, y su renglón de contacto
+ *   sin un «·» al comienzo de un renglón ni datos partidos, en diez anchos (hallado en el Samsung real el 2-dic);
  * - UX-017: la seña con el monto en el título y una sola frase;
  * - UX-018: «Señas» sin el párrafo del encabezado;
  * - UX-019: pestañas de la ficha y «Ver opciones» de 44 px en el teléfono.
@@ -37,6 +38,40 @@ async function open(page: Page, url: string) {
 	await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
 }
 
+/**
+ * Lo que se ve mal en el renglón de contacto de la cabecera de la reserva, medido como lo ve la persona:
+ * `elementFromPoint` respeta el recorte, así que dice si un «·» se ve o no. Un dato que abre renglón no
+ * muestra su «·»; los demás sí. Ningún dato se parte en dos renglones salvo la dirección, o uno más ancho
+ * que la columna.
+ */
+const contactLineIssues = (page: Page) =>
+	page.locator('main header [data-booking-contact]').first().evaluate((line) => {
+		const issues: string[] = [];
+		const column = (line.parentElement as HTMLElement).getBoundingClientRect();
+		const items = Array.from(line.querySelectorAll<HTMLElement>(':scope > [data-contact-item]'));
+		if (items.length !== 4) issues.push(`se esperaban 4 datos y hay ${items.length}`);
+		let previousTop = Number.NEGATIVE_INFINITY;
+		for (const item of items) {
+			const name = item.dataset.contactItem ?? '?';
+			const value = item.querySelector<HTMLElement>('[data-contact-value]');
+			const separator = item.querySelector<HTMLElement>('[data-contact-separator]');
+			if (!value || !separator) { issues.push(`${name}: sin valor o sin separador`); continue; }
+			const top = item.getBoundingClientRect().top;
+			const opensLine = top > previousTop + 2;
+			previousTop = top;
+			const mark = separator.getBoundingClientRect();
+			const hit = document.elementFromPoint(mark.left + mark.width / 2, mark.top + mark.height / 2);
+			const markVisible = hit !== null && (hit === separator || separator.contains(hit));
+			if (opensLine && markVisible) issues.push(`${name}: abre renglón con «·» visible`);
+			if (!opensLine && !markVisible) issues.push(`${name}: le falta el «·» que lo separa del anterior`);
+			const fits = value.scrollWidth <= column.width + 1;
+			if (name !== 'direccion' && fits && value.getClientRects().length > 1) issues.push(`${name}: partido en dos renglones`);
+			const box = value.getBoundingClientRect();
+			if (box.left < column.left - 1 || box.right > column.right + 1) issues.push(`${name}: fuera de la columna`);
+		}
+		return issues;
+	});
+
 const heightOf = (page: Page, name: string, role: 'button' | 'link') =>
 	page.getByRole(role, { name, exact: true }).first().evaluate((element) => Math.round(element.getBoundingClientRect().height));
 
@@ -50,7 +85,7 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 	const professional = await must(f.admin.from('professionals').select('name').eq('business_id', f.businessId).eq('id', link.professional_id).single());
 	const service = await must(f.admin.from('services').select('name, duration_minutes').eq('id', link.service_id).eq('business_id', f.businessId).single());
 	const owner = await must(f.admin.from('business_users').select('user_id').eq('business_id', f.businessId).eq('role', 'owner').single());
-	const before = await must(f.admin.from('businesses').select('slug, name, phone, address, public_contact_enabled').eq('id', f.businessId).single());
+	const before = await must(f.admin.from('businesses').select('slug, name, phone, address, email, public_contact_enabled').eq('id', f.businessId).single());
 	const prevDepositPolicy = f.sql(`select coalesce((select row_to_json(dp)::text from public.deposit_policies dp where dp.business_id='${f.businessId}'), 'null');`);
 	const prevAutomation = f.sql('select enabled::text from private.deposit_automation where singleton;');
 
@@ -64,7 +99,7 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 	try {
 		f.sql(`begin;
 			update public.businesses set name = 'Dra. Ana Gómez — Fase C', phone = '+5493425048209',
-				address = 'Calle Fase C 100, Santa Fe', public_contact_enabled = true
+				address = 'Calle Fase C 100, Santa Fe', email = 'consultorio.fasec@example.com', public_contact_enabled = true
 			where id = '${f.businessId}';
 			update private.deposit_automation set enabled = true where singleton;
 			insert into public.deposit_policies(
@@ -113,6 +148,12 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 			await page.setViewportSize({ width, height });
 			expect(await layoutIssues(page, CONTROLS, 'main')).toEqual([]);
 		}
+		// El renglón de contacto (dirección, teléfono, «Cómo llegar» y correo) en diez anchos: el 2 de diciembre, en
+		// el Samsung real, a 412 px «Cómo llegar» se partía en dos y otros anchos abrían renglones con «·».
+		for (const width of [320, 360, 375, 390, 412, 430, 600, 768, 1024, 1280]) {
+			await page.setViewportSize({ width, height: 900 });
+			expect(await contactLineIssues(page), `renglón de contacto a ${width} px`).toEqual([]);
+		}
 
 		// UX-018 y UX-019: el personal, en un teléfono.
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -154,7 +195,7 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 			delete from public.appointments where id = '${appointmentId}';
 			delete from public.patients where id = '${patientId}';
 			update public.businesses set name = ${esc(before.name)}, phone = ${esc(before.phone)}, address = ${esc(before.address)},
-				public_contact_enabled = ${Boolean(before.public_contact_enabled)}
+				email = ${esc(before.email)}, public_contact_enabled = ${Boolean(before.public_contact_enabled)}
 			where id = '${f.businessId}';
 			${restoreDpSql}
 			update private.deposit_automation set enabled = ${prevAutomation} where singleton;

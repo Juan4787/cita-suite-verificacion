@@ -276,15 +276,21 @@
 				<div class="min-w-0">
 					<h1 class="text-2xl font-bold text-fg sm:text-3xl bk-text">{business?.name ?? 'Reserva online'}</h1>
 					{#if (modality !== 'video' && business?.address) || business?.phone || business?.email}
-						<p class="mt-2 text-supporting text-fg-55 bk-muted">
-							<!-- Cada parte en su propio bloque: un texto vacío pegado al bloque del teléfono (turno virtual,
-							     sin dirección) hacía que el servidor y el navegador armaran distinto este renglón. -->
-							{#if modality !== 'video' && business.address}{business.address}{#if business.phone}{' ·\u00a0'}{/if}{/if}{#if business.phone}<span class="whitespace-nowrap">{formatPhoneForDisplay(business.phone)}</span>{/if}
+						<!-- Cada dato en su bloque, entero (salvo la dirección): el «·» va en el espacio a su izquierda y se oculta
+						     cuando el dato abre un renglón (`.ux-inline-list`, app.css). Cada parte en su propio bloque evita
+						     además que el servidor y el navegador armen distinto el renglón en un turno virtual, sin dirección. -->
+						<p class="ux-inline-list mt-2 text-supporting text-fg-55 bk-muted" data-booking-contact>
+							{#if modality !== 'video' && business.address}
+								<span class="ux-inline-item" data-contact-item="direccion"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><span data-contact-value>{business.address}</span></span>
+							{/if}
+							{#if business.phone}
+								<span class="ux-inline-item" data-contact-item="telefono"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><span class="whitespace-nowrap" data-contact-value>{formatPhoneForDisplay(business.phone)}</span></span>
+							{/if}
 							{#if modality !== 'video' && data.mapsLink && business.address}
-								·&nbsp;<a href={data.mapsLink} target="_blank" rel="noreferrer" class="font-bold text-fg-80 underline bk-muted">Cómo llegar</a>
+								<span class="ux-inline-item" data-contact-item="mapa"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><a href={data.mapsLink} target="_blank" rel="noreferrer" class="whitespace-nowrap font-bold text-fg-80 underline bk-muted" data-contact-value>Cómo llegar</a></span>
 							{/if}
 							{#if business.email}
-								{#if (modality !== 'video' && business.address) || business.phone}<span class="hidden sm:inline" aria-hidden="true"> ·&nbsp;</span>{/if}<a href={`mailto:${business.email}`} class="mt-1 inline-flex min-h-11 items-center break-all font-semibold text-fg-80 underline bk-muted sm:mt-0 sm:min-h-0 sm:inline">{business.email}</a>
+								<span class="ux-inline-item" data-contact-item="correo"><span class="ux-inline-separator" aria-hidden="true" data-contact-separator>·</span><a href={`mailto:${business.email}`} class="inline-flex min-h-11 items-center break-all font-semibold text-fg-80 underline bk-muted sm:min-h-0 sm:inline" data-contact-value>{business.email}</a></span>
 							{/if}
 						</p>
 					{/if}

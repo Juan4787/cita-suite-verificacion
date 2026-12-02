@@ -187,6 +187,34 @@ a {
 		padding: 1.25rem;
 	}
 
+	/*
+	 * Datos en un renglón separados por «·», que puede ocupar varios renglones (el contacto de la cabecera de la
+	 * reserva). Cada dato es un bloque entero y su «·» va centrado en el espacio de 1,2 em a su izquierda. El
+	 * recorte oculta el «·» del dato que abre un renglón, que queda fuera de la columna, y deja libres 5 px
+	 * alrededor para el contorno de foco de los enlaces (2 px de línea y 2 de separación). Con la letra de apoyo
+	 * (0,95 rem) ese «·» queda entre 11 y 7 px a la izquierda de la columna: oculto, con 2 px de margen.
+	 * Antes, un «·» suelto en el texto podía abrir un renglón y «Cómo llegar» se partía (Samsung real, 2-dic).
+	 */
+	.ux-inline-list {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-left: -1.2em;
+		clip-path: inset(-5px -5px -5px calc(1.2em - 5px));
+	}
+
+	.ux-inline-item {
+		position: relative;
+		padding-left: 1.2em;
+	}
+
+	.ux-inline-separator {
+		position: absolute;
+		left: 0.6em;
+		top: 50%;
+		transform: translate(-50%, -50%);
+	}
+
 	@media (min-width: 640px) {
 		.ux-hero {
 			padding: 1.85rem;
