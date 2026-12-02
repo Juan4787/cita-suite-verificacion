@@ -38,11 +38,12 @@ test('la búsqueda de franja libre esquiva un turno que ocupa la hora de la siem
 		${seed('(select earlier from chosen)')}
 		${seed('(select later from chosen)')}
 		select concat_ws(' ', extract(epoch from (select starts from taken) - (select earlier from chosen))::integer,
-			extract(epoch from (select later from chosen) - (select starts from taken))::integer, (select nothing is null from chosen));
+			extract(epoch from (select later from chosen) - (select starts from taken))::integer,
+			(select case when nothing is null then 'ninguna' else 'alguna' end from chosen));
 		rollback;`);
 	const [earlier, later, nothing] = found.split(' ');
 	// Una hora de turno más los márgenes del servicio, como mínimo, en cada sentido.
 	expect(Number(earlier)).toBeGreaterThanOrEqual(3600);
 	expect(Number(later)).toBeGreaterThanOrEqual(3600);
-	expect(nothing).toBe('true');
+	expect(nothing).toBe('ninguna');
 });
