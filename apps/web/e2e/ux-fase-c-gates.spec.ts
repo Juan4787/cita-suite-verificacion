@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { must } from './helpers/fixture-db';
 import { layoutIssues } from './helpers/layout-usability';
 import { ownedAppointmentFixture } from './helpers/owned-appointment-fixture';
+import { observeRenderHealth } from './helpers/render-health';
 import { loginWithSharedSession } from './helpers/shared-auth';
 import { chooseTheme, contrastViolations } from './helpers/theme';
 
@@ -38,9 +39,11 @@ async function open(page: Page, url: string) {
 const heightOf = (page: Page, name: string, role: 'button' | 'link') =>
 	page.getByRole(role, { name, exact: true }).first().evaluate((element) => Math.round(element.getBoundingClientRect().height));
 
-test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y controles del personal', async ({ page }) => {
+test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y controles del personal', async ({ page }, info) => {
 	test.setTimeout(240_000);
 	const f = ownedAppointmentFixture();
+	// Sin avisos de la consola ni discrepancias de hidratación en ninguna pantalla que se abre.
+	const health = await observeRenderHealth(page);
 	const origin = new URL(process.env.E2E_BASE_URL!).origin;
 	const link = await must(f.admin.from('professional_services').select('professional_id, service_id').eq('business_id', f.businessId).limit(1).single());
 	const professional = await must(f.admin.from('professionals').select('name').eq('business_id', f.businessId).eq('id', link.professional_id).single());
@@ -127,6 +130,7 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 			expect(await heightOf(page, name, 'button')).toBeGreaterThanOrEqual(44);
 		}
 		expect(await layoutIssues(page, CONTROLS, 'main')).toEqual([]);
+		await health.assertAndAttach(info, 'fase-c-lote1-health');
 	} finally {
 		// La misma restauración que la prueba de la fase B, que aprobó en los tres motores.
 		const prevDp = prevDepositPolicy === 'null' ? null : JSON.parse(prevDepositPolicy);
@@ -159,9 +163,10 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 
 const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 13; SM-A715F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 
-test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta de recordatorios', async ({ page, browser }) => {
+test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta de recordatorios', async ({ page, browser }, info) => {
 	test.setTimeout(240_000);
 	const f = ownedAppointmentFixture();
+	const health = await observeRenderHealth(page);
 	const origin = new URL(process.env.E2E_BASE_URL!).origin;
 	const link = await must(f.admin.from('professional_services').select('professional_id, service_id').eq('business_id', f.businessId).limit(1).single());
 	const professional = await must(f.admin.from('professionals').select('name').eq('business_id', f.businessId).eq('id', link.professional_id).single());
@@ -241,6 +246,7 @@ test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta
 		const android = await browser.newContext({ userAgent: ANDROID_CHROME, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
 		try {
 			const phone = await android.newPage();
+			const phoneHealth = await observeRenderHealth(phone);
 			await open(phone, `${origin}/turno/${plainToken}?creado=1`);
 			await expect(card(phone)).toHaveAttribute('data-reminder-state', 'problem');
 			await expect(card(phone)).toContainText('Con el calendario, el aviso te llega igual.');
@@ -255,9 +261,11 @@ test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta
 			await expect(card(phone)).not.toContainText('Último paso');
 			await expect(phone.locator('[data-reminder-card] [data-attention="on"]')).toHaveCount(0);
 			expect(await layoutIssues(phone, CONTROLS, 'main')).toEqual([]);
+			await phoneHealth.assertAndAttach(info, 'fase-c-lote2-android-health');
 		} finally {
 			await android.close();
 		}
+		await health.assertAndAttach(info, 'fase-c-lote2-health');
 	} finally {
 		const prevDp = prevDepositPolicy === 'null' ? null : JSON.parse(prevDepositPolicy);
 		const restoreDpSql = prevDp
@@ -284,9 +292,12 @@ test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta
 	}
 });
 
-test('@candidate-behavior Fase C lote 5: la página de error del paciente dice qué hacer y no lleva al ingreso del personal', async ({ page }) => {
+test('@candidate-behavior Fase C lote 5: la página de error del paciente dice qué hacer y no lleva al ingreso del personal', async ({ page }, info) => {
 	test.setTimeout(120_000);
 	const f = ownedAppointmentFixture();
+	const expected404 = (failure: { status: number; method: string; path: string }) =>
+		failure.status === 404 && failure.method === 'GET' && /^\/(turno|reservar|embed|odonto)\//.test(failure.path);
+	const health = await observeRenderHealth(page, expected404, 4);
 	const origin = new URL(process.env.E2E_BASE_URL!).origin;
 	const business = await must(f.admin.from('businesses').select('name').eq('id', f.businessId).single());
 	const missingToken = 'f'.repeat(64);
@@ -323,4 +334,5 @@ test('@candidate-behavior Fase C lote 5: la página de error del paciente dice q
 	const staff = await page.goto(`${origin}/odonto/no-existe-${randomUUID().slice(0, 8)}`);
 	expect(staff?.status()).toBe(404);
 	await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+	await health.assertAndAttach(info, 'fase-c-lote5-health');
 });

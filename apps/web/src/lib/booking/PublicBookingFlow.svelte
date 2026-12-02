@@ -276,7 +276,9 @@
 					<h1 class="text-2xl font-bold text-fg sm:text-3xl bk-text">{business?.name ?? 'Reserva online'}</h1>
 					{#if (modality !== 'video' && business?.address) || business?.phone || business?.email}
 						<p class="mt-2 text-supporting text-fg-55 bk-muted">
-							{modality !== 'video' ? business.address ?? '' : ''}{modality !== 'video' && business.address && business.phone ? ' ·\u00a0' : ''}{#if business.phone}<span class="whitespace-nowrap">{formatPhoneForDisplay(business.phone)}</span>{/if}
+							<!-- Cada parte en su propio bloque: un texto vacío pegado al bloque del teléfono (turno virtual,
+							     sin dirección) hacía que el servidor y el navegador armaran distinto este renglón. -->
+							{#if modality !== 'video' && business.address}{business.address}{#if business.phone}{' ·\u00a0'}{/if}{/if}{#if business.phone}<span class="whitespace-nowrap">{formatPhoneForDisplay(business.phone)}</span>{/if}
 							{#if modality !== 'video' && data.mapsLink && business.address}
 								·&nbsp;<a href={data.mapsLink} target="_blank" rel="noreferrer" class="font-bold text-fg-80 underline bk-muted">Cómo llegar</a>
 							{/if}
