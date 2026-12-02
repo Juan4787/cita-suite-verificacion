@@ -83,7 +83,8 @@ test('@candidate-behavior staff delivery: explicit preparation, contact revocati
     Object.fromEntries([...new FormData(form as HTMLFormElement)].map(([key,value]) => [key,String(value)])));
    f.sql(`update public.patients set email='delivery-corrected@example.test' where business_id='${f.businessId}' and id='${patientId}';`);
    await viewer.reload();
-   await expect(viewer.getByText('No encontramos un turno asociado a este enlace.')).toBeVisible();
+   // UX-024 (decisión de Juan del 1 de diciembre de 2026): el enlace que ya no lleva a un turno dice qué hacer.
+   await expect(viewer.getByRole('heading', { level: 1, name: 'No encontramos este turno' })).toBeVisible();
    await expect(viewer.locator('form[action="?/cancel"]')).toHaveCount(0);
    expect(await viewer.content()).not.toContain('Paciente sintético de entrega');
    const beforeRejected = counts();

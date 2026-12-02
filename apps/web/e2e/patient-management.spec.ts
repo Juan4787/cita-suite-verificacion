@@ -170,7 +170,8 @@ for (const brand of ['cita-suite', 'natalia'] as const) {
     perform public.revoke_appointment_management_access('${businessId}','${appointmentId}','${randomUUID()}',private.appointment_semantic_revision('${businessId}','${appointmentId}'));
    end $$;`);
    for (const revoked of [path, `/turno/${original.confirmation_token}`]) {
-    await page.goto(revoked); await expect(page.getByText('No encontramos un turno asociado a este enlace.')).toBeVisible();
+    // UX-024 (decisión de Juan del 1 de diciembre de 2026): el enlace que ya no lleva a un turno dice qué hacer.
+    await page.goto(revoked); await expect(page.getByRole('heading', { level: 1, name: 'No encontramos este turno' })).toBeVisible();
    }
    const icsAfter = await request.get(`/turno/${original.confirmation_token}/calendario.ics`);
    expect(/^UID:(.+)$/m.exec(await icsAfter.text())?.[1]?.trim()).toBe(uid);
