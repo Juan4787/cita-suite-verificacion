@@ -45,11 +45,17 @@ export function ownedAppointmentFixture() {
 
 /**
  * SQL that creates, for the psql session of a seed, pg_temp.free_appointment_start(target, step, steps, not_before):
- * the first start, from the target and in steps, whose one-hour appointment, widened by the service margins as the
- * blocking trigger does, overlaps no active appointment of that professional (appointments_no_overlapping_active).
- * The seeded professional is shared with the other tests of the run, which may have left an appointment at the
- * target hour: on 2-dic-2026 at 12:20 a seed at now() + 20 hours hit the next morning's first bookings (Chromium
- * 46911180457). It returns null when nothing fits, and the insert then fails loudly instead of moving further.
+ * the first start, from the target and in steps, where a one-hour appointment of that professional fits both
+ * constraints the base applies, computed as its triggers compute them:
+ * - appointments_no_overlapping_active: the appointment's blocking range (the hour plus the service margins) overlaps
+ *   no active appointment of that professional;
+ * - appointment_professionals_no_break_overlap: the participant range (that range plus the professional's break
+ *   minutes at that time, public.professional_break_minutes_at) overlaps no active participation of that professional
+ *   that does not ignore breaks, including joint appointments where another professional is the main one.
+ * The seeded professional is shared with the other tests of the run, which may have left an appointment there: on
+ * 2-dic-2026 a seed at a fixed hour hit one (Chromium 46911180457), and a first version of this search that ignored
+ * the breaks failed in the full level (46921118649). It returns null when nothing fits, and the insert then fails
+ * loudly instead of moving further.
  */
 export const freeAppointmentStartSql = (businessId: string, serviceId: string, professionalId: string) => {
 	if (![businessId, serviceId, professionalId].every((id) => /^[0-9a-f-]{36}$/.test(id)))
@@ -60,15 +66,25 @@ returns timestamptz language sql stable as $free$
  select candidate.starts
  from generate_series(0, p_steps) n
  cross join lateral (select p_target + n * p_step as starts) candidate
- cross join (select coalesce(buffer_before_minutes, 0) as buffer_before_minutes, coalesce(buffer_after_minutes, 0) as buffer_after_minutes
+ cross join (select coalesce(buffer_before_minutes, 0) as before_minutes, coalesce(buffer_after_minutes, 0) as after_minutes
   from public.services where id = '${serviceId}') margins
- where candidate.starts >= p_not_before and not exists (
-  select 1 from public.appointments other
-  where other.business_id = '${businessId}' and other.professional_id = '${professionalId}'
-   and other.status in ('reserved', 'confirmed', 'reschedule_requested')
-   and tstzrange(other.blocking_starts_at, other.blocking_ends_at, '[)') && tstzrange(
-    candidate.starts - make_interval(mins => margins.buffer_before_minutes),
-    candidate.starts + interval '1 hour' + make_interval(mins => margins.buffer_after_minutes), '[)'))
+ cross join lateral (select
+  tstzrange(candidate.starts - make_interval(mins => margins.before_minutes),
+   candidate.starts + interval '1 hour' + make_interval(mins => margins.after_minutes), '[)') as own,
+  tstzrange(candidate.starts - make_interval(mins => margins.before_minutes),
+   candidate.starts + interval '1 hour' + make_interval(mins => margins.after_minutes
+    + public.professional_break_minutes_at('${businessId}', '${professionalId}', candidate.starts)), '[)') as with_break) ranges
+ where candidate.starts >= p_not_before
+  and not exists (
+   select 1 from public.appointments other
+   where other.business_id = '${businessId}' and other.professional_id = '${professionalId}'
+    and other.status in ('reserved', 'confirmed', 'reschedule_requested')
+    and tstzrange(other.blocking_starts_at, other.blocking_ends_at, '[)') && ranges.own)
+  and not exists (
+   select 1 from public.appointment_professionals other
+   where other.business_id = '${businessId}' and other.professional_id = '${professionalId}'
+    and other.status in ('reserved', 'confirmed', 'reschedule_requested') and other.ignore_break = false
+    and tstzrange(other.blocking_starts_at, other.blocking_ends_at, '[)') && ranges.with_break)
  order by n
  limit 1
 $free$;
