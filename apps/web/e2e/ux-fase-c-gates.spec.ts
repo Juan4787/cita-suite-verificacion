@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { mobileOptions } from './helpers/engine';
 import { must } from './helpers/fixture-db';
 import { layoutIssues } from './helpers/layout-usability';
 import { ownedAppointmentFixture } from './helpers/owned-appointment-fixture';
@@ -163,7 +164,7 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 
 const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 13; SM-A715F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 
-test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta de recordatorios', async ({ page, browser }, info) => {
+test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta de recordatorios', async ({ page, browser, browserName }, info) => {
 	test.setTimeout(240_000);
 	const f = ownedAppointmentFixture();
 	const health = await observeRenderHealth(page);
@@ -243,7 +244,8 @@ test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta
 
 		// Android sin avisos del navegador (el entorno de prueba no tiene clave de notificaciones): el
 		// calendario pasa a ser la acción principal y lo dice sin culpar a nadie.
-		const android = await browser.newContext({ userAgent: ANDROID_CHROME, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+		// Firefox no tiene `isMobile`: ahí el ancho, el toque y el agente de Android hacen de teléfono.
+		const android = await browser.newContext({ userAgent: ANDROID_CHROME, viewport: { width: 412, height: 915 }, ...mobileOptions(browserName), hasTouch: true });
 		try {
 			const phone = await android.newPage();
 			const phoneHealth = await observeRenderHealth(phone);
