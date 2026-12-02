@@ -264,7 +264,7 @@
 		<div class="mt-4 flex flex-wrap gap-2 text-xs sm:text-sm md:items-center md:gap-3">
 			{#if permissions.canReadClinicalHistory}
 			<button disabled={!client.ready}
-				class={`flex-auto whitespace-nowrap rounded-full px-3 py-2 text-center text-xs font-semibold transition sm:px-4 sm:text-sm md:flex-none ${
+				class={`min-h-11 flex-auto whitespace-nowrap rounded-full px-3 py-2 text-center text-xs font-semibold transition sm:px-4 sm:text-sm md:flex-none ${
 					tab === 'historial'
 						? 'bg-accent-strong text-on-accent shadow-sm'
 						: 'text-fg-n200 hover:bg-surface'
@@ -275,7 +275,7 @@
 			</button>
 			{/if}
 			<button disabled={!client.ready}
-				class={`flex-auto whitespace-nowrap rounded-full px-3 py-2 text-center text-xs font-semibold transition sm:px-4 sm:text-sm md:flex-none ${
+				class={`min-h-11 flex-auto whitespace-nowrap rounded-full px-3 py-2 text-center text-xs font-semibold transition sm:px-4 sm:text-sm md:flex-none ${
 					tab === 'datos'
 						? 'bg-accent-strong text-on-accent shadow-sm'
 						: 'text-fg-n200 hover:bg-surface'
@@ -285,7 +285,7 @@
 				Datos
 			</button>
 			<button disabled={!client.ready}
-				class={`flex-auto whitespace-nowrap rounded-full px-3 py-2 text-center text-xs font-semibold transition sm:px-4 sm:text-sm md:flex-none ${
+				class={`min-h-11 flex-auto whitespace-nowrap rounded-full px-3 py-2 text-center text-xs font-semibold transition sm:px-4 sm:text-sm md:flex-none ${
 					tab === 'radiografias'
 						? 'bg-accent-strong text-on-accent shadow-sm'
 						: 'text-fg-n200 hover:bg-surface'

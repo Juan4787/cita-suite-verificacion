@@ -57,13 +57,32 @@ export type ZonedDateTimeLabels = {
 	full: string;
 };
 
-export const formatInTimeZone = (value: string | Date, timeZone: string): ZonedDateTimeLabels => {
-	const date = typeof value === 'string' ? new Date(value) : value;
-	const dateLabel = formatterFor(
+const zonedDayParts = (date: Date, timeZone: string) => {
+	const parts = formatterFor(
 		dayFormatters,
-		{ weekday: 'long', day: '2-digit', month: 'long' },
+		{ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
 		timeZone
-	).format(date);
+	).formatToParts(date);
+	const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? '';
+	return { weekday: part('weekday'), day: part('day'), month: part('month'), year: part('year') };
+};
+
+/**
+ * La única forma de fecha y hora que ve el paciente (app, correos, PDF, calendario, avisos y
+ * mensajes): «jueves 3 de diciembre a las 14:00», sin cero inicial ni coma, con el año sólo si
+ * no es el actual en la zona del consultorio (decisión de Juan del 1 de diciembre de 2026,
+ * `UX-013` y `UX-014`). Se arma por partes para no depender de la puntuación de cada versión
+ * de ICU. `now` existe para las pruebas; en uso real es el momento de formatear.
+ */
+export const formatInTimeZone = (
+	value: string | Date,
+	timeZone: string,
+	now: Date = new Date()
+): ZonedDateTimeLabels => {
+	const date = typeof value === 'string' ? new Date(value) : value;
+	const day = zonedDayParts(date, timeZone);
+	const currentYear = zonedDayParts(now, timeZone).year;
+	const dateLabel = `${day.weekday} ${day.day} de ${day.month}${day.year === currentYear ? '' : ` de ${day.year}`}`;
 	const timeLabel = formatterFor(
 		timeFormatters,
 		// h23 representa medianoche como 00:00. `hour12: false` elige h24 en

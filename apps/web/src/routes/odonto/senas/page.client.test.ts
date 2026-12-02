@@ -19,9 +19,9 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 	appointmentId: '00000000-0000-4000-8000-0000000000a1',
 	patientId: 'patient-1',
 	patientName: 'Ana Pérez',
-	turnLabel: 'viernes, 20 de noviembre a las 10:00',
+	turnLabel: 'viernes 20 de noviembre a las 10:00',
 	amountLabel: '$ 40.000',
-	dueLabel: 'miércoles, 18 de noviembre a las 10:00',
+	dueLabel: 'miércoles 18 de noviembre a las 10:00',
 	section: 'to_request',
 	revision: 3,
  managementRevision: 'a'.repeat(64),
@@ -86,6 +86,15 @@ describe('página de señas', () => {
 		expect(screen.queryByRole('heading', { name: /Vencen en menos/ })).toBeNull();
 	});
 
+	// UX-018 (decisión de Juan del 1 de diciembre de 2026): las secciones y los botones explican
+	// la pantalla; el encabezado ya no lleva el párrafo que la describía.
+	it('el encabezado es sólo el título, sin el párrafo explicativo', () => {
+		render(Page, { data: data([row()]) });
+		const title = screen.getByRole('heading', { level: 1, name: 'Señas' });
+		expect(title.parentElement?.querySelector('p')).toBeNull();
+		expect(screen.queryByText(/con el mensaje de WhatsApp ya escrito/)).toBeNull();
+	});
+
 	it('cada seña pendiente ofrece pedirla, confirmarla, exceptuarla y ver el turno, con la revisión que se vio', () => {
 		render(Page, { data: data([row()]) });
 		const card = document.querySelector('[data-deposit-row]') as HTMLElement;
@@ -105,7 +114,7 @@ describe('página de señas', () => {
 		const waive = within(card).getByRole('button', { name: 'Sí, exceptuar la seña' }).closest('form')!;
 		expect(new FormData(waive).get('deposit_action')).toBe('waived');
 		expect(within(card).getByRole('link', { name: 'Ver turno' })).toHaveAttribute('href', '/odonto/turnos/00000000-0000-4000-8000-0000000000a1');
-		expect(card).toHaveTextContent('Seña de $ 40.000, vence el miércoles, 18 de noviembre a las 10:00');
+		expect(card).toHaveTextContent('Seña de $ 40.000, vence el miércoles 18 de noviembre a las 10:00');
 	});
 
 	it('si ya se pidió por WhatsApp dice quién y cuándo, y abrirlo otra vez requiere confirmarlo', () => {

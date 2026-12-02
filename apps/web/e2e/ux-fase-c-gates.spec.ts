@@ -1,0 +1,151 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { must } from './helpers/fixture-db';
+import { layoutIssues } from './helpers/layout-usability';
+import { ownedAppointmentFixture } from './helpers/owned-appointment-fixture';
+import { loginWithSharedSession } from './helpers/shared-auth';
+
+/**
+ * Fase C — implementación de las decisiones de Juan del 1 de diciembre de 2026
+ * (docs/plans/implementacion-decisiones-20261201.md). Cada comprobación es estricta: si el
+ * elemento que se mide no aparece, la prueba falla; nunca se da por buena una ausencia.
+ *
+ * Lote 1:
+ * - UX-013 y UX-014: fechas del paciente sin coma ni cero inicial («jueves 3 de diciembre»);
+ * - UX-016: iniciales sin el título y teléfono con formato en la cabecera de la reserva;
+ * - UX-017: la seña con el monto en el título y una sola frase;
+ * - UX-018: «Señas» sin el párrafo del encabezado;
+ * - UX-019: pestañas de la ficha y «Ver opciones» de 44 px en el teléfono.
+ */
+
+const CONTROLS = ['a', 'button', 'input:not(.ux-native-source):not(.sr-only):not([type="hidden"])', 'textarea', '.ux-control-trigger']
+	.map((control) => `main ${control}:visible`)
+	.join(', ');
+const WEEKDAY_WITH_COMMA = /(lunes|martes|miércoles|jueves|viernes|sábado|domingo),/i;
+const LEADING_ZERO_DAY = /\b0\d de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i;
+
+async function open(page: Page, url: string) {
+	await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+	await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+}
+
+const heightOf = (page: Page, name: string, role: 'button' | 'link') =>
+	page.getByRole(role, { name, exact: true }).first().evaluate((element) => Math.round(element.getBoundingClientRect().height));
+
+test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y controles del personal', async ({ page }) => {
+	test.setTimeout(240_000);
+	const f = ownedAppointmentFixture();
+	const origin = new URL(process.env.E2E_BASE_URL!).origin;
+	const link = await must(f.admin.from('professional_services').select('professional_id, service_id').eq('business_id', f.businessId).limit(1).single());
+	const professional = await must(f.admin.from('professionals').select('name').eq('business_id', f.businessId).eq('id', link.professional_id).single());
+	const service = await must(f.admin.from('services').select('name, duration_minutes').eq('id', link.service_id).eq('business_id', f.businessId).single());
+	const owner = await must(f.admin.from('business_users').select('user_id').eq('business_id', f.businessId).eq('role', 'owner').single());
+	const before = await must(f.admin.from('businesses').select('slug, name, phone, address, public_contact_enabled').eq('id', f.businessId).single());
+	const prevDepositPolicy = f.sql(`select coalesce((select row_to_json(dp)::text from public.deposit_policies dp where dp.business_id='${f.businessId}'), 'null');`);
+	const prevAutomation = f.sql('select enabled::text from private.deposit_automation where singleton;');
+
+	const patientId = randomUUID();
+	const appointmentId = randomUUID();
+	const token = (randomUUID() + randomUUID()).replaceAll('-', '');
+	const esc = (value: string | null) => (value === null ? 'null' : `'${value.replaceAll("'", "''")}'`);
+	const day = (offset: number, time: string) =>
+		`(((now() at time zone 'America/Argentina/Buenos_Aires')::date + ${offset}) + time '${time}') at time zone 'America/Argentina/Buenos_Aires'`;
+
+	try {
+		f.sql(`begin;
+			update public.businesses set name = 'Dra. Ana Gómez — Fase C', phone = '+5493425048209',
+				address = 'Calle Fase C 100, Santa Fe', public_contact_enabled = true
+			where id = '${f.businessId}';
+			update private.deposit_automation set enabled = true where singleton;
+			insert into public.deposit_policies(
+				business_id, enabled, auto_cancel_enabled, amount_mode, fixed_amount,
+				request_days, deadline_hours, min_payment_hours, late_booking_payment_hours,
+				expiring_reminder_hours, deposit_credit_cutoff_hours, transfer_details, applies_to_manual
+			) values ('${f.businessId}', true, true, 'fixed', 40000, 7, 168, 24, 48, 24, 48, 'Alias fasec.ux.prueba', true)
+			on conflict (business_id) do update set
+				enabled = excluded.enabled, auto_cancel_enabled = excluded.auto_cancel_enabled, amount_mode = excluded.amount_mode,
+				fixed_amount = excluded.fixed_amount, request_days = excluded.request_days, deadline_hours = excluded.deadline_hours,
+				min_payment_hours = excluded.min_payment_hours, late_booking_payment_hours = excluded.late_booking_payment_hours,
+				expiring_reminder_hours = excluded.expiring_reminder_hours, deposit_credit_cutoff_hours = excluded.deposit_credit_cutoff_hours,
+				transfer_details = excluded.transfer_details, applies_to_manual = excluded.applies_to_manual;
+			insert into public.patients(id, business_id, owner_id, full_name, phone, phone_e164, email)
+			values ('${patientId}', '${f.businessId}', '${owner.user_id}', 'Carla Ruiz', '3415557700', '+5493415557700', 'carla.fasec@example.test');
+			insert into public.appointments(
+				id, business_id, patient_id, service_id, professional_id, starts_at, ends_at, blocking_starts_at, blocking_ends_at,
+				status, source, confirmation_token, service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking
+			) values ('${appointmentId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
+				${day(10, '03:00')}, ${day(10, '04:00')}, ${day(10, '03:00')}, ${day(10, '04:00')},
+				'reserved', 'manual', '${token}', ${esc(service.name)}, ${esc(professional.name)}, ${service.duration_minutes}, 'Carla Ruiz');
+			commit;`);
+		const deposit = f.sql(`select status || '|' || amount from public.appointment_deposits where appointment_id = '${appointmentId}';`);
+		expect(deposit).toBe('pending|40000');
+
+		// UX-017 y fechas: la tarjeta de la seña dice el monto en el título y una sola frase.
+		await page.setViewportSize({ width: 412, height: 915 });
+		await open(page, `${origin}/turno/${token}`);
+		const depositCard = page.locator('#sena-del-turno');
+		await expect(depositCard.getByRole('heading', { level: 2 })).toHaveText(/^Seña: \$\s*40\.000$/);
+		await expect(depositCard).toContainText(/Transferila antes del (lunes|martes|miércoles|jueves|viernes|sábado|domingo) [1-9]\d? de [a-z]+ a las \d{2}:\d{2} para confirmar tu turno\./);
+		await expect(depositCard).not.toContainText('Tu turno se confirma cuando el consultorio registra la seña');
+		await expect(depositCard).not.toContainText('Para confirmar tu turno, transferí');
+		const turnText = (await page.locator('main').innerText()).replaceAll(' ', ' ');
+		expect(turnText).not.toMatch(WEEKDAY_WITH_COMMA);
+		expect(turnText).not.toMatch(LEADING_ZERO_DAY);
+
+		// UX-016: la cabecera de la reserva, con las iniciales del nombre y el teléfono legible.
+		await open(page, `${origin}/reservar/${before.slug}`);
+		const header = page.locator('main header').first();
+		await expect(header.getByRole('heading', { level: 1 })).toHaveText('Dra. Ana Gómez — Fase C');
+		await expect(header.locator('div.place-items-center').first()).toHaveText('AG');
+		await expect(header).toContainText('+54 9 342 504-8209');
+		await expect(header).not.toContainText('+5493425048209');
+		for (const [width, height] of [[320, 568], [360, 740], [412, 915]] as const) {
+			await page.setViewportSize({ width, height });
+			expect(await layoutIssues(page, CONTROLS, 'main')).toEqual([]);
+		}
+
+		// UX-018 y UX-019: el personal, en un teléfono.
+		await page.setViewportSize({ width: 390, height: 844 });
+		await loginWithSharedSession(page, { email: f.email, password: f.password });
+		await open(page, `${origin}/odonto/senas`);
+		const title = page.getByRole('heading', { level: 1, name: 'Señas' });
+		await expect(title).toBeVisible();
+		expect(await title.evaluate((element) => element.parentElement?.querySelector('p') === null)).toBe(true);
+		await expect(page.getByRole('link', { name: 'Ver opciones', exact: true }).first()).toBeVisible();
+		expect(await heightOf(page, 'Ver opciones', 'link')).toBeGreaterThanOrEqual(44);
+
+		await open(page, `${origin}/odonto/pacientes/${patientId}`);
+		for (const name of ['Historial', 'Datos', 'Estudios y documentos']) {
+			await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+			expect(await heightOf(page, name, 'button')).toBeGreaterThanOrEqual(44);
+		}
+		expect(await layoutIssues(page, CONTROLS, 'main')).toEqual([]);
+	} finally {
+		// La misma restauración que la prueba de la fase B, que aprobó en los tres motores.
+		const prevDp = prevDepositPolicy === 'null' ? null : JSON.parse(prevDepositPolicy);
+		const restoreDpSql = prevDp
+			? `insert into public.deposit_policies(business_id, enabled, auto_cancel_enabled, amount_mode, fixed_amount, percentage, request_days, deadline_hours, min_payment_hours, late_booking_payment_hours, expiring_reminder_hours, deposit_credit_cutoff_hours, transfer_details, applies_to_manual)
+			   values ('${f.businessId}', ${prevDp.enabled}, ${prevDp.auto_cancel_enabled}, ${esc(prevDp.amount_mode)}, ${prevDp.fixed_amount ?? 'null'}, ${prevDp.percentage ?? 'null'}, ${prevDp.request_days}, ${prevDp.deadline_hours}, ${prevDp.min_payment_hours}, ${prevDp.late_booking_payment_hours ?? 'null'}, ${prevDp.expiring_reminder_hours ?? 'null'}, ${prevDp.deposit_credit_cutoff_hours ?? 'null'}, ${esc(prevDp.transfer_details)}, ${prevDp.applies_to_manual})
+			   on conflict (business_id) do update set
+			     enabled = excluded.enabled, auto_cancel_enabled = excluded.auto_cancel_enabled, amount_mode = excluded.amount_mode,
+			     fixed_amount = excluded.fixed_amount, percentage = excluded.percentage, request_days = excluded.request_days,
+			     deadline_hours = excluded.deadline_hours, min_payment_hours = excluded.min_payment_hours,
+			     late_booking_payment_hours = excluded.late_booking_payment_hours, expiring_reminder_hours = excluded.expiring_reminder_hours,
+			     deposit_credit_cutoff_hours = excluded.deposit_credit_cutoff_hours, transfer_details = excluded.transfer_details,
+			     applies_to_manual = excluded.applies_to_manual;`
+			: `delete from public.deposit_policies where business_id = '${f.businessId}';`;
+		f.sql(`begin;
+			delete from public.audit_logs where business_id='${f.businessId}' and (entity_id='${patientId}' or entity_id='${appointmentId}');
+			delete from public.appointment_deposit_events where appointment_id = '${appointmentId}';
+			delete from public.appointment_deposit_requirements where appointment_id = '${appointmentId}';
+			delete from public.appointment_deposits where appointment_id = '${appointmentId}';
+			delete from public.appointments where id = '${appointmentId}';
+			delete from public.patients where id = '${patientId}';
+			update public.businesses set name = ${esc(before.name)}, phone = ${esc(before.phone)}, address = ${esc(before.address)},
+				public_contact_enabled = ${Boolean(before.public_contact_enabled)}
+			where id = '${f.businessId}';
+			${restoreDpSql}
+			update private.deposit_automation set enabled = ${prevAutomation} where singleton;
+			commit;`);
+	}
+});

@@ -172,7 +172,7 @@ try {
 		{ input: 'update private.appointment_management_runtime set reschedule_enabled=true,email_producer_enabled=true;', encoding: 'utf8' });
 	if (switches.status !== 0) throw new Error('Could not set the production switches for the browser profile.');
 	await run('pnpm', ['exec', 'playwright', 'test', '--workers=1', ...(diagnostic ? [] : ['--max-failures=1']), '--retries=0', '--forbid-only', '--reporter=line,json',
-		'--grep-invert', browserGrepInvert(rollback), ...(diagnostic ? ['--grep', diagnostic] : [])],
+		'--grep-invert', browserGrepInvert(rollback, diagnostic), ...(diagnostic ? ['--grep', diagnostic] : [])],
 		{ cwd: join(root, 'apps/web'), env });
 	const report = JSON.parse(readFileSync(env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
 	assertBrowserReport(report, { engine: process.env.E2E_ENGINE || 'chromium' });

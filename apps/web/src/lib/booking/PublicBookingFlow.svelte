@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { formatDuration, formatStepCounter } from '$lib/utils/format';
+	import { initialsFor } from '$lib/utils/initials';
+	import { formatPhoneForDisplay } from '$lib/utils/phone';
 	import PublicBookingConfirmation from './PublicBookingConfirmation.svelte';
  import PublicBookingProfessionals from './PublicBookingProfessionals.svelte';
  import PublicBookingDates from './PublicBookingDates.svelte';
@@ -227,10 +229,10 @@
 {#snippet doneStep(label: string, value: string, changeHref: string)}
 	<div class="ux-soft-card flex items-center justify-between gap-3 px-4 py-3">
 		<div class="min-w-0">
-			<p class="text-micro font-bold uppercase tracking-wider text-copy-subtle bk-muted">{label}</p>
+			<p class="text-sm font-bold uppercase tracking-wider text-copy-subtle bk-muted">{label}</p>
 			<p class="break-words text-base font-bold text-fg bk-text">{value}</p>
 		</div>
-		<a data-sveltekit-noscroll href={changeHref} class="shrink-0 text-sm font-bold text-accent-400 hover:underline bk-accent-text">
+		<a data-sveltekit-noscroll href={changeHref} class="inline-flex min-h-11 shrink-0 items-center px-2 text-base font-bold text-accent-400 hover:underline bk-accent-text">
 			Cambiar
 		</a>
 	</div>
@@ -267,19 +269,19 @@
 					<img src={business.logo_url} alt={business.name} class="h-16 w-16 shrink-0 rounded-2xl object-cover" />
 				{:else}
 					<div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent-strong text-lg font-bold text-on-accent bk-text bk-accent-fill">
-						{business?.name?.slice(0, 2).toUpperCase() ?? 'RS'}
+						{initialsFor(business?.name) || 'RS'}
 					</div>
 				{/if}
 				<div class="min-w-0">
 					<h1 class="text-2xl font-bold text-fg sm:text-3xl bk-text">{business?.name ?? 'Reserva online'}</h1>
 					{#if (modality !== 'video' && business?.address) || business?.phone || business?.email}
-						<p class="mt-2 text-sm text-fg-55 bk-muted">
-							{modality !== 'video' ? business.address ?? '' : ''}{modality !== 'video' && business.address && business.phone ? ' ·\u00a0' : ''}{business.phone ?? ''}
+						<p class="mt-2 text-supporting text-fg-55 bk-muted">
+							{modality !== 'video' ? business.address ?? '' : ''}{modality !== 'video' && business.address && business.phone ? ' ·\u00a0' : ''}{#if business.phone}<span class="whitespace-nowrap">{formatPhoneForDisplay(business.phone)}</span>{/if}
 							{#if modality !== 'video' && data.mapsLink && business.address}
 								·&nbsp;<a href={data.mapsLink} target="_blank" rel="noreferrer" class="font-bold text-fg-80 underline bk-muted">Cómo llegar</a>
 							{/if}
 							{#if business.email}
-								{#if (modality !== 'video' && business.address) || business.phone}<span class="hidden sm:inline" aria-hidden="true"> ·&nbsp;</span>{/if}<a href={`mailto:${business.email}`} class="mt-1 block break-all font-semibold text-fg-80 underline bk-muted sm:mt-0 sm:inline">{business.email}</a>
+								{#if (modality !== 'video' && business.address) || business.phone}<span class="hidden sm:inline" aria-hidden="true"> ·&nbsp;</span>{/if}<a href={`mailto:${business.email}`} class="mt-1 inline-flex min-h-11 items-center break-all font-semibold text-fg-80 underline bk-muted sm:mt-0 sm:min-h-0 sm:inline">{business.email}</a>
 							{/if}
 						</p>
 					{/if}
@@ -291,7 +293,7 @@
 			<section class="ux-card">
 				<p class="text-lg font-bold text-fg bk-text">{issueMessages[fatalIssue] ?? 'No se pudo cargar la reserva online.'}</p>
 				{#if business?.phone}
-					<p class="mt-2 text-sm text-fg-55 bk-muted">Contactá al consultorio: {business.phone}</p>
+					<p class="mt-2 text-sm text-fg-55 bk-muted">Contactá al consultorio: {formatPhoneForDisplay(business.phone)}</p>
 				{/if}
 				<a href={data.integration ? queryFor({ service_id: '', professional_id: '', professional_ids: '', booking_mode: 'individual', date: '', slot: '' }) : bookingPath} class="ux-btn-secondary mt-5 inline-flex">Volver a empezar</a>
 			</section>
@@ -304,9 +306,9 @@
 			{/if}
 			<section class="ux-card py-4">
 				<div class="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-					<p class="min-w-0 text-sm font-bold text-fg-70 bk-muted">{formatStepCounter(displayStep, displayStepCount)} ·&nbsp;{compact ? ['Servicio', 'Día y horario', 'Tus datos'][displayStep - 1] : stepNames[step - 1]}</p>
+					<p class="min-w-0 text-supporting font-bold text-fg-70 bk-muted">{formatStepCounter(displayStep, displayStepCount)} ·&nbsp;{compact ? ['Servicio', 'Día y horario', 'Tus datos'][displayStep - 1] : stepNames[step - 1]}</p>
 					{#if step > 1}
-						<a data-sveltekit-noscroll href={data.integration ? queryFor({ service_id: '', professional_id: '', professional_ids: '', booking_mode: 'individual', date: '', slot: '' }) : bookingPath} class="text-xs font-bold text-copy-subtle hover:text-fg-70 bk-muted">
+						<a data-sveltekit-noscroll href={data.integration ? queryFor({ service_id: '', professional_id: '', professional_ids: '', booking_mode: 'individual', date: '', slot: '' }) : bookingPath} class="inline-flex min-h-11 items-center px-1 text-sm font-bold text-copy-subtle hover:text-fg-70 bk-muted">
 							Empezar de nuevo
 						</a>
 					{/if}
@@ -347,9 +349,9 @@
 							>
 								<p class="text-lg font-bold text-fg bk-text">{service.name}</p>
 								{#if service.description}
-									<p class="mt-1 text-sm text-fg-55 bk-muted">{service.description}</p>
+									<p class="mt-1 text-supporting text-fg-55 bk-muted">{service.description}</p>
 								{/if}
-								<p class="mt-2 text-sm font-semibold text-fg-55 bk-muted">
+								<p class="mt-2 text-supporting font-semibold text-fg-55 bk-muted">
 									{formatDuration(service.duration_minutes)}{service.price_label ? ` ·\u00a0${service.price_label}` : ''}
 								</p>
 							</a>
@@ -418,7 +420,7 @@
                     {:else}
                         <p class="mt-3 text-xl font-bold tabular-nums">{priceSummary.inline}</p>
                     {/if}
-                    {#if priceEstimateNotice}<p class="mt-2 text-sm text-fg-75 bk-muted">{priceEstimateNotice} Podés cambiar el día antes de confirmar.</p>{/if}
+                    {#if priceEstimateNotice}<p class="mt-2 text-supporting text-fg-75 bk-muted">{priceEstimateNotice} Podés cambiar el día antes de confirmar.</p>{/if}
                 </section>
             {/if}
 
@@ -430,13 +432,13 @@
 					<section class="ux-card scroll-mt-5" bind:this={activeStepCard}>
 						<h2 class="ux-section-title">Elegí un horario</h2>
 						{#if morningSlots.length > 0}
-							<p class="mt-5 text-micro font-bold uppercase tracking-wider text-copy-subtle bk-muted">Mañana</p>
+							<p class="mt-5 text-sm font-bold uppercase tracking-wider text-copy-subtle bk-muted">Mañana</p>
 							<div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
 								{#each morningSlots as slot (slot.starts_at)}
 									<a
 										data-sveltekit-noscroll
 										href={queryFor({ slot: slot.starts_at })}
-										class="rounded-2xl border border-line bg-fill-04 px-3 py-3 text-center text-sm font-bold text-fg transition hover:border-accent-500-70 hover:bg-fill-10 bk-text bk-line bk-soft"
+										class="inline-flex min-h-11 items-center justify-center rounded-2xl border border-line bg-fill-04 px-3 py-3 text-center text-supporting font-bold text-fg transition hover:border-accent-500-70 hover:bg-fill-10 bk-text bk-line bk-soft"
 									>
 										{slot.time}
 									</a>
@@ -444,13 +446,13 @@
 							</div>
 						{/if}
 						{#if afternoonSlots.length > 0}
-							<p class="mt-5 text-micro font-bold uppercase tracking-wider text-copy-subtle bk-muted">Tarde</p>
+							<p class="mt-5 text-sm font-bold uppercase tracking-wider text-copy-subtle bk-muted">Tarde</p>
 							<div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
 								{#each afternoonSlots as slot (slot.starts_at)}
 									<a
 										data-sveltekit-noscroll
 										href={queryFor({ slot: slot.starts_at })}
-										class="rounded-2xl border border-line bg-fill-04 px-3 py-3 text-center text-sm font-bold text-fg transition hover:border-accent-500-70 hover:bg-fill-10 bk-text bk-line bk-soft"
+										class="inline-flex min-h-11 items-center justify-center rounded-2xl border border-line bg-fill-04 px-3 py-3 text-center text-supporting font-bold text-fg transition hover:border-accent-500-70 hover:bg-fill-10 bk-text bk-line bk-soft"
 									>
 										{slot.time}
 									</a>

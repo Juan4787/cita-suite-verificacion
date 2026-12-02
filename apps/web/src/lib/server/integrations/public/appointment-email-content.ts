@@ -28,7 +28,7 @@ import {
 } from '$lib/scheduling/patient-action-context';
 import { tokens } from '$lib/theme/palette.js';
 import { formatInTimeZone } from '$lib/utils/format';
-import { normalizeArgentineWhatsAppPhone } from '$lib/utils/phone';
+import { formatPhoneForDisplay, normalizeArgentineWhatsAppPhone } from '$lib/utils/phone';
 import { splitTextWithHttpsLinks } from '$lib/utils/safe-links';
 import { buildWaMeUrl } from '$lib/utils/whatsapp';
 
@@ -70,6 +70,12 @@ const color = (name: string) => {
 	return value;
 };
 
+const darkColor = (name: string) => {
+	const value = tokens.find((token) => token[0] === name)?.[2];
+	if (!value) throw new Error(`Unknown dark theme color ${name}`);
+	return value;
+};
+
 const escapeHtml = (value: string) =>
 	value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -78,31 +84,31 @@ export const headerText = (value: string, limit = 150) =>
 	value.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, limit);
 
 const button = (href: string, label: string, primary: boolean) =>
-	`<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;` +
+	`<a href="${escapeHtml(href)}" class="${primary ? 'em-btn-pri' : 'em-btn-sec'}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none;` +
 	(primary
 		? `background:${color('--accent-strong')};color:${color('--on-accent')};`
 		: `background:${color('--surface')};color:${color('--accent-text')};border:1px solid ${color('--border-strong')};`) +
 	`">${escapeHtml(label)}</a>`;
 
 const paragraph = (value: string) =>
-	`<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:${color('--text')};">${escapeHtml(value).replace(/\n/g, '<br>')}</p>`;
+	`<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(value).replace(/\n/g, '<br>')}</p>`;
 
 const paragraphWithHttpsLinks = (prefix: string, value: string) => {
 	const rendered = splitTextWithHttpsLinks(value)
 		.map((part) =>
 			part.type === 'link'
-				? `<a href="${escapeHtml(part.href)}" style="color:${color('--accent-text')};text-decoration:underline;word-break:break-word;">${escapeHtml(part.label)}</a>`
+				? `<a class="em-link" href="${escapeHtml(part.href)}" style="color:${color('--accent-text')};text-decoration:underline;word-break:break-word;">${escapeHtml(part.label)}</a>`
 				: escapeHtml(part.value).replace(/\n/g, '<br>')
 		)
 		.join('');
-	return `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:${color('--text')};">${escapeHtml(prefix)}${rendered}</p>`;
+	return `<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(prefix)}${rendered}</p>`;
 };
 
 const VIRTUAL_LINK_UPDATED_NOTICE =
 	'Si cambia el enlace de conexión, el enlace vigente está siempre en la página de tu turno.';
 
 const small = (value: string) =>
-	`<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:${color('--text-muted')};">${escapeHtml(value)}</p>`;
+	`<p class="em-muted" style="margin:0 0 8px;font-size:14px;line-height:1.5;color:${color('--text-muted')};">${escapeHtml(value)}</p>`;
 
 type EmailLink = { label: string; href: string; primary: boolean };
 
@@ -146,7 +152,8 @@ export const buildAppointmentEmail = (
 	});
 	if (!context.send) return { send: false, reason: context.skipReason ?? 'invalid_context' };
 
-	const when = formatInTimeZone(startsAt, timezone);
+	// El año se decide con el momento del envío, no con el reloj suelto (UX-013).
+	const when = formatInTimeZone(startsAt, timezone, options.now);
 	const modality = typeof snapshot.modality === 'string' ? snapshot.modality : 'in_person';
 	const virtual = modality === 'video';
 	const integration = isRecord(snapshot.integration) ? snapshot.integration : null;
@@ -189,7 +196,7 @@ export const buildAppointmentEmail = (
 			: null;
 
 	const cancelledDepositDueLabel =
-		cancelledByDepositExpiry && deposit ? formatInTimeZone(deposit.due_at, timezone).full : null;
+		cancelledByDepositExpiry && deposit ? formatInTimeZone(deposit.due_at, timezone, options.now).full : null;
 
 	const stateLine = cancelled
 		? cancelledDepositDueLabel
@@ -208,11 +215,11 @@ export const buildAppointmentEmail = (
 					: 'Tu turno está reservado.';
 	const subject = headerText(
 		work.purpose === 'booking_receipt' ? `Tu turno en ${businessName}: ${when.full}`
-		: work.purpose === 'reschedule_receipt' ? `Tu turno cambió: ${when.full}`
-		: work.purpose === 'cancellation_receipt' ? `Turno cancelado: ${when.full}`
-		: work.purpose === 'deposit_request' ? `Seña de tu turno del ${when.full}`
-		: work.purpose === 'deposit_expiring_reminder' ? `Tu seña está por vencer: turno del ${when.full}`
-		: `Recordatorio de tu turno: ${when.full}`
+		: work.purpose === 'reschedule_receipt' ? `Tu turno en ${businessName} cambió: ${when.full}`
+		: work.purpose === 'cancellation_receipt' ? `Turno cancelado en ${businessName}: ${when.full}`
+		: work.purpose === 'deposit_request' ? `Seña de tu turno en ${businessName}: ${when.full}`
+		: work.purpose === 'deposit_expiring_reminder' ? `Tu seña en ${businessName} está por vencer: ${when.full}`
+		: `Recordatorio de tu turno en ${businessName}: ${when.full}`
 	);
 	const preheader = headerText(cancelled ? stateLine : `${when.full}. ${stateLine}`, 120);
 
@@ -371,7 +378,7 @@ export const buildAppointmentEmail = (
 	const footer = [
 		`Recibís este correo porque tenés un turno en ${businessName}.`,
 		address && !virtual ? address : null,
-		phone ? `Teléfono: ${phone}` : null,
+		phone ? `Teléfono: ${formatPhoneForDisplay(phone)}` : null,
 		'Este correo es automático y no recibe respuestas.'
 	].filter((line): line is string => line !== null);
 
@@ -395,26 +402,28 @@ export const buildAppointmentEmail = (
 
 	const header = logoUrl
 		? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(businessName)}" height="56" style="display:block;max-height:56px;border:0;">`
-		: `<p style="margin:0;font-size:18px;font-weight:700;color:${color('--text')};">${escapeHtml(businessName)}</p>`;
+		: `<p class="em-text" style="margin:0;font-size:18px;font-weight:700;color:${color('--text')};">${escapeHtml(businessName)}</p>`;
 
-	const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${escapeHtml(subject)}</title></head>` +
-		`<body style="margin:0;padding:0;background:${color('--bg')};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">` +
+	const darkModeStyle = `<style>@media (prefers-color-scheme:dark){body,.em-bg{background:${darkColor('--bg')}!important;}.em-card{background:${darkColor('--surface')}!important;border-color:${darkColor('--border-strong')}!important;}.em-box{background:${darkColor('--surface-2')}!important;}.em-warn{background:${darkColor('--warning-soft')}!important;}.em-text{color:${darkColor('--text')}!important;}.em-muted{color:${darkColor('--text-muted')}!important;}.em-link{color:${darkColor('--accent-text')}!important;}.em-btn-sec{background:${darkColor('--surface')}!important;color:${darkColor('--accent-text')}!important;border-color:${darkColor('--border-strong')}!important;}}</style>`;
+
+	const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(subject)}</title>${darkModeStyle}</head>` +
+		`<body class="em-bg" style="margin:0;padding:0;background:${color('--bg')};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">` +
 		`<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>` +
-		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${color('--bg')};"><tr><td align="center" style="padding:16px;">` +
-		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${color('--surface')};border:1px solid ${color('--border')};border-radius:14px;"><tr><td style="padding:24px;">` +
+		`<table role="presentation" class="em-bg" width="100%" cellpadding="0" cellspacing="0" style="background:${color('--bg')};"><tr><td align="center" style="padding:16px;">` +
+		`<table role="presentation" class="em-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${color('--surface')};border:1px solid ${color('--border')};border-radius:14px;"><tr><td style="padding:24px;">` +
 		`<div style="margin-bottom:20px;">${header}</div>` +
-		`<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:${color('--text')};">${escapeHtml(headings[work.purpose])}</h1>` +
+		`<h1 class="em-text" style="margin:0 0 12px;font-size:22px;line-height:1.3;color:${color('--text')};">${escapeHtml(headings[work.purpose])}</h1>` +
 		(patientName ? paragraph(`Hola, ${patientName}.`) : '') +
 		paragraph(stateLine) +
-		(detailsHtml.length ? `<div style="margin:16px 0;padding:14px 16px;background:${color('--surface-2')};border-radius:10px;">${detailsHtml.join('')}</div>` : '') +
-		(depositLines.length ? `<div style="margin:16px 0;padding:14px 16px;background:${color('--warning-soft')};border-radius:10px;">${depositLines.map(paragraph).join('')}</div>` : '') +
+		(detailsHtml.length ? `<div class="em-box" style="margin:16px 0;padding:14px 16px;background:${color('--surface-2')};border-radius:10px;">${detailsHtml.join('')}</div>` : '') +
+		(depositLines.length ? `<div class="em-warn" style="margin:16px 0;padding:14px 16px;background:${color('--warning-soft')};border-radius:10px;">${depositLines.map(paragraph).join('')}</div>` : '') +
 		closingHtml.join('') +
 		(links.length ? `<div style="margin:20px 0 8px;">${links.map((link) => button(link.href, link.label, link.primary)).join('')}</div>` : '') +
-		(calendarUrl ? `<p style="margin:8px 0;font-size:14px;"><a href="${escapeHtml(calendarUrl)}" style="color:${color('--accent-text')};">Agregar a mi calendario</a></p>` : '') +
-		(mapsUrl && !virtual && !cancelled ? `<p style="margin:8px 0;font-size:14px;"><a href="${escapeHtml(mapsUrl)}" style="color:${color('--accent-text')};">Cómo llegar</a></p>` : '') +
+		(calendarUrl ? `<p style="margin:8px 0;font-size:16px;"><a class="em-link" href="${escapeHtml(calendarUrl)}" style="color:${color('--accent-text')};">Agregar a mi calendario</a></p>` : '') +
+		(mapsUrl && !virtual && !cancelled ? `<p style="margin:8px 0;font-size:16px;"><a class="em-link" href="${escapeHtml(mapsUrl)}" style="color:${color('--accent-text')};">Cómo llegar</a></p>` : '') +
 		`<hr style="margin:24px 0 16px;border:0;border-top:1px solid ${color('--border')};">` +
 		footer.map(small).join('') +
-		`<p style="margin:8px 0 0;font-size:13px;"><a href="${escapeHtml(unsubscribeUrl)}" style="color:${color('--text-muted')};">Dejar de recibir estos correos</a></p>` +
+		`<p style="margin:8px 0 0;font-size:14px;"><a class="em-muted" href="${escapeHtml(unsubscribeUrl)}" style="color:${color('--text-muted')};">Dejar de recibir estos correos</a></p>` +
 		`</td></tr></table></td></tr></table></body></html>`;
 
 	return {

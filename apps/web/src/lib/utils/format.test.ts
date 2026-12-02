@@ -51,6 +51,37 @@ describe('formatInTimeZone', () => {
 		expect(labels.full).not.toContain('24:00');
 		expect(formatDateTime(midnight, 'America/Argentina/Cordoba')).toContain('00:00');
 	});
+
+	// UX-013 y UX-014 (decisión de Juan del 1 de diciembre de 2026): una sola forma para el
+	// paciente, «jueves 3 de diciembre a las 14:00», sin cero inicial ni coma, y el año sólo
+	// cuando no es el actual en la zona del consultorio.
+	it('escribe el día sin cero inicial ni coma después del día de la semana', () => {
+		const labels = formatInTimeZone('2026-12-03T17:00:00.000Z', 'America/Argentina/Cordoba', new Date('2026-12-01T12:00:00.000Z'));
+		expect(labels.dateLabel).toBe('jueves 3 de diciembre');
+		expect(labels.full).toBe('jueves 3 de diciembre a las 14:00');
+	});
+
+	it('agrega el año sólo cuando el turno es de otro año que el actual', () => {
+		const now = new Date('2026-12-28T12:00:00.000Z');
+		expect(formatInTimeZone('2027-01-07T13:00:00.000Z', 'America/Argentina/Cordoba', now).full).toBe(
+			'jueves 7 de enero de 2027 a las 10:00'
+		);
+		expect(formatInTimeZone('2026-12-31T13:00:00.000Z', 'America/Argentina/Cordoba', now).dateLabel).toBe(
+			'jueves 31 de diciembre'
+		);
+	});
+
+	it('decide el año en la zona del consultorio, no en la del servidor', () => {
+		// 31-dic 23:30 en Argentina ya es 1-ene en UTC: sigue siendo el año actual allá.
+		const now = new Date('2026-12-30T12:00:00.000Z');
+		expect(formatInTimeZone('2027-01-01T02:30:00.000Z', 'America/Argentina/Cordoba', now).full).toBe(
+			'jueves 31 de diciembre a las 23:30'
+		);
+		// El 1-ene a la mañana en Argentina, un turno del 31-dic anterior lleva su año.
+		expect(formatInTimeZone('2026-12-31T13:00:00.000Z', 'America/Argentina/Cordoba', new Date('2027-01-01T12:00:00.000Z')).dateLabel).toBe(
+			'jueves 31 de diciembre de 2026'
+		);
+	});
 });
 
 describe('formatAccessRemaining', () => {

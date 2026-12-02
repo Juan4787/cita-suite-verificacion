@@ -470,7 +470,7 @@ it("shows the deposit of the chosen slot in the summary, before the person confi
   };
   const notice = noticeFor(data);
   expect(notice?.textContent?.replace(/\s+/g, " ")).toBe(
-    "Este turno requiere una seña de $ 40.000. Tenés tiempo hasta el sábado, 31 de octubre a las 09:00 para transferirla. Si no se registra, el turno se cancela automáticamente.",
+    "Este turno requiere una seña de $ 40.000. Tenés tiempo hasta el sábado 31 de octubre a las 09:00 para transferirla. Si no se registra, el turno se cancela automáticamente.",
   );
   const confirm = screen.getByRole("button", { name: "Confirmar reserva" });
   const savedTerms = confirm.closest('form')!.querySelector<HTMLInputElement>('[name="deposit_terms"]');

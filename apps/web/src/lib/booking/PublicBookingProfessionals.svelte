@@ -1,17 +1,11 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
+	import { initialsFor } from '$lib/utils/initials';
  import type { BookingProfessional as Professional, BookingSelection, BookingQuery } from '$lib/scheduling/booking-view';
  let { professionals, selection, queryFor, teamDraftIds = $bindable([]), activeStepCard = $bindable(null) }: {
   professionals: Professional[]; selection: BookingSelection; queryFor: (params: BookingQuery) => string;
   teamDraftIds: string[]; activeStepCard: HTMLElement | null;
  } = $props();
-	const initialsFor = (name: string) =>
-		name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((word) => word[0]?.toUpperCase() ?? '')
-			.join('');
 	const orderedTeamDraftIds = $derived(
 		professionals
 			.filter((professional: Professional) => teamDraftIds.includes(professional.id))
@@ -26,7 +20,7 @@
 
 					<section class="ux-card scroll-mt-5" bind:this={activeStepCard}>
 						<h2 class="ux-section-title">¿Con quién?</h2>
-						<div class="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-fill-04 p-1.5 bk-line bk-soft">
+						<div class="mt-5 grid grid-cols-1 gap-2 rounded-2xl border border-line bg-fill-04 p-1.5 sm:grid-cols-2 bk-line bk-soft">
 							<a
 								data-sveltekit-noscroll
 								href={queryFor({

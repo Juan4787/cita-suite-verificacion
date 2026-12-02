@@ -41,7 +41,7 @@ export const buildSelfManagementCutoffNotice = (input: {
  if (!cutoff) return null;
  const closed = input.now.getTime() > cutoff.getTime();
  const hoursLabel = input.cutoffHours === 1 ? '1\u00a0hora' : `${input.cutoffHours}\u00a0horas`;
- const cutoffLabel = formatInTimeZone(cutoff, input.timezone).full;
+ const cutoffLabel = formatInTimeZone(cutoff, input.timezone, input.now).full;
 
  if (input.context === 'window_closed') {
   const channel = input.hasWhatsApp ? 'por WhatsApp' : 'directamente';

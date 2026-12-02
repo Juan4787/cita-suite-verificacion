@@ -154,7 +154,10 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 				service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot
 			) values (
 				'${apt1Id}', '${f.businessId}', '${patientId}', '${assignment.service_id}', '${assignment.professional_id}',
-				now() + interval '96 hours', now() + interval '97 hours', now() + interval '96 hours', now() + interval '97 hours',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 4) + time '03:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 4) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 4) + time '03:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 4) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
 				'reserved', 'manual', '${apt1Token}', 'Primera consulta', 'Prof Prueba', 60
 			);
 			commit;`);
@@ -264,7 +267,10 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 				service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot
 			) values (
 				'${apt2Id}', '${f.businessId}', '${patientId}', '${assignment.service_id}', '${assignment.professional_id}',
-				now() + interval '120 hours', now() + interval '121 hours', now() + interval '120 hours', now() + interval '121 hours',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 5) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 5) + time '05:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 5) + time '04:00') at time zone 'America/Argentina/Buenos_Aires',
+				(((now() at time zone 'America/Argentina/Buenos_Aires')::date + 5) + time '05:00') at time zone 'America/Argentina/Buenos_Aires',
 				'reserved', 'manual', '${apt2Token}', 'Primera consulta', 'Prof Prueba', 60
 			);
 			commit;`);
@@ -311,8 +317,9 @@ test('@candidate-behavior Lote 2B (P1 y P4): aviso de seña por vencer, «Ya tra
 		await page.waitForLoadState('networkidle');
 		expect(f.sql(`select status from public.patient_deposit_credits where patient_id='${patientId}';`)).toBe('applied');
 
-		// 4. Mover apt2 a < 48h (24h): verificar pregunta obligatoria «¿Quién pidió el cambio?» (Decisión #1) + excepción por fuerza mayor al cancelar (y devuelve $ 40.000 reales, Decisión #3)
-		f.sql(`update public.appointments set starts_at = now() + interval '24 hours', ends_at = now() + interval '25 hours', blocking_starts_at = now() + interval '24 hours', blocking_ends_at = now() + interval '25 hours' where id = '${apt2Id}';`);
+		// 4. Mover apt2 a < 48h (franja nocturna libre): verificar pregunta obligatoria «¿Quién pidió el cambio?» (Decisión #1) + excepción por fuerza mayor al cancelar (y devuelve $ 40.000 reales, Decisión #3)
+		const insideStartSql = `(((now() at time zone 'America/Argentina/Buenos_Aires')::date + case when extract(hour from now() at time zone 'America/Argentina/Buenos_Aires') >= 22 then 2 else 1 end) + time '02:00') at time zone 'America/Argentina/Buenos_Aires'`;
+		f.sql(`update public.appointments set starts_at = ${insideStartSql}, ends_at = (${insideStartSql}) + interval '1 hour', blocking_starts_at = ${insideStartSql}, blocking_ends_at = (${insideStartSql}) + interval '1 hour' where id = '${apt2Id}';`);
 		await page.goto(`${origin}/odonto/turnos/${apt2Id}`, { waitUntil: 'networkidle' });
 		await Promise.all([
 			page.waitForResponse((res) => res.url().includes(`/odonto/turnos/${apt2Id}/slots`)),

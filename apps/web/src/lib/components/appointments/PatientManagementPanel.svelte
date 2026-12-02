@@ -2,7 +2,8 @@
  import { enhance } from '$app/forms';
  import { styledDate } from '$lib/ui/styled-controls';
  import type { SubmitFunction } from '@sveltejs/kit';
- import { formatDateTime, formatDuration } from '$lib/utils/format';
+ import { formatDuration, formatInTimeZone } from '$lib/utils/format';
+ import { formatPhoneForDisplay } from '$lib/utils/phone';
  import { revealNotice } from '$lib/ui/reveal-notice';
  import { describeDepositDeadline } from '$lib/scheduling/deposits';
  import { buildSelfManagementCutoffNotice } from '$lib/scheduling/email-policy';
@@ -124,7 +125,7 @@
   {/if}
  {:else if mode === 'cancel' && context.canCancel}
   <h2 class="ux-section-title">¿Querés cancelar este turno?</h2>
-  <p class="mt-3 font-bold text-fg bk-text">{formatDateTime(context.startsAt, context.timezone)}</p>
+  <p class="mt-3 font-bold text-fg bk-text">{formatInTimeZone(context.startsAt, context.timezone, new Date(context.now)).full}</p>
   <p class="mt-3 text-fg-65 bk-muted">Se liberará ese horario.</p>
   {#if positive(context.financialSummary.appliedAmount) && depositCreditCutoffHours !== null}
    {#if cancelCutoffInTime}
@@ -142,7 +143,7 @@
   {#if context.canReschedule}<p class="mt-4 text-center text-sm"><a class="ux-link" href={rescheduleUrl}>Prefiero reprogramar</a></p>{/if}
  {:else if mode === 'reschedule' && context.canReschedule}
   <h2 class="ux-section-title">¿Querés reprogramar este turno?</h2>
-  <p class="mt-3 text-fg-65 bk-muted">Hasta confirmar, conservás tu turno del {formatDateTime(context.startsAt, context.timezone)}.</p>
+  <p class="mt-3 text-fg-65 bk-muted">Hasta confirmar, conservás tu turno del {formatInTimeZone(context.startsAt, context.timezone, new Date(context.now)).full}.</p>
   <form method="GET" action={context.url} class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
    <input type="hidden" name="accion" value="reprogramar" />
    <label class="min-w-0"><span class="ux-label">Día para el nuevo turno</span><input use:styledDate={draftDate ?? context.date} class="ux-input w-full" type="date" name="fecha" value={draftDate ?? context.date} oninput={event => draftDate = event.currentTarget.value} required /></label>
@@ -156,7 +157,7 @@
    <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Horarios disponibles">
     {#each context.slots as slot (slot.starts_at)}
      <a class={context.selectedStart === slot.starts_at ? 'ux-btn-primary' : 'ux-btn-secondary'} href={slotUrl(slot.starts_at)} aria-current={context.selectedStart === slot.starts_at ? 'true' : undefined}>
-      {formatDateTime(slot.starts_at, context.timezone)}
+      {formatInTimeZone(slot.starts_at, context.timezone, new Date(context.now)).full}
      </a>
     {/each}
    </div>
@@ -164,7 +165,7 @@
   {#if context.selectedStart && terms && context.availabilityRevision !== null}
    <div class="mt-6 border-t border-line pt-5 bk-line">
     <h3 class="ux-section-title">Revisá el cambio antes de confirmar</h3>
-    <p class="mt-3 font-bold text-fg bk-text">Nuevo turno: {formatDateTime(context.selectedStart, context.timezone)}</p>
+    <p class="mt-3 font-bold text-fg bk-text">Nuevo turno: {formatInTimeZone(context.selectedStart, context.timezone, new Date(context.now)).full}</p>
     {#if context.durationMinutes !== null}<p class="mt-2 text-fg-65 bk-muted">Duración vigente: {formatDuration(context.durationMinutes)}.</p>{/if}
     {#if reschedulePriceComparison}
      {@const currentSummary = reschedulePriceComparison.current ? formatQuotedPriceSummary(reschedulePriceComparison.current) : null}
@@ -178,7 +179,7 @@
       </p>
       {#if currentSummary}
        <div class="mt-2">
-        <p class="text-xs font-semibold text-fg-65 bk-muted">Turno actual</p>
+        <p class="text-sm font-semibold text-fg-65 bk-muted">Turno actual</p>
         {#if currentSummary.hasInsurance}
          <p class="mt-0.5 font-semibold text-fg bk-text">{currentSummary.insuranceLine}</p>
          <p class="font-semibold text-fg bk-text">{currentSummary.particularLine}</p>
@@ -189,7 +190,7 @@
       {/if}
       {#if targetSummary}
        <div class="mt-2">
-        <p class="text-xs font-semibold text-fg-65 bk-muted">Nueva fecha</p>
+        <p class="text-sm font-semibold text-fg-65 bk-muted">Nueva fecha</p>
         {#if targetSummary.hasInsurance}
          <p class="mt-0.5 font-semibold text-fg bk-text">{targetSummary.insuranceLine}</p>
          <p class="font-semibold text-fg bk-text">{targetSummary.particularLine}</p>
@@ -199,7 +200,7 @@
        </div>
       {/if}
       {#if targetEstimateNotice}
-       <p class="mt-1.5 text-xs text-fg-65 bk-muted">{targetEstimateNotice}</p>
+       <p class="mt-1.5 text-sm text-fg-65 bk-muted">{targetEstimateNotice}</p>
       {/if}
      </div>
     {/if}
@@ -245,7 +246,7 @@
    {#if whatsappContactHref}
     <a href={whatsappContactHref} target="_blank" rel="noreferrer" class="ux-btn-secondary mt-3 inline-flex">Escribir al consultorio por WhatsApp</a>
    {:else if context.practicePhone && practiceTelHref}
-    <p class="mt-2 text-sm text-fg-65 bk-muted">Teléfono del consultorio: <a class="ux-link whitespace-nowrap bk-accent-text" href={practiceTelHref}>{context.practicePhone}</a></p>
+    <p class="mt-2 text-sm text-fg-65 bk-muted">Teléfono del consultorio: <a class="ux-link whitespace-nowrap bk-accent-text" href={practiceTelHref}>{formatPhoneForDisplay(context.practicePhone)}</a></p>
    {/if}
   {:else if !context.canConfirm && !context.canCancel && !context.canReschedule}<p class="mt-3 text-fg-65 bk-muted">Este turno no admite cambios online. Si necesitás ayuda, contactá al consultorio.</p>
   {:else if context.unavailableMessage}<p class="mt-3 text-fg-65 bk-muted">{context.unavailableMessage}</p>{/if}

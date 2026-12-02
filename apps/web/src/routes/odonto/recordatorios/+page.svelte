@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
+	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { ReminderDay, ReminderListItem } from '$lib/scheduling/contracts';
 	import { classifyUserAgent, refineDeviceClass, type DeviceClass } from '$lib/device';
 	import { onMount } from 'svelte';
@@ -28,6 +30,23 @@
 
 	const dayLabel = $derived(data.day === 'hoy' ? 'hoy' : 'mañana');
 	let whatsappDevice = $state<DeviceClass | null>(null);
+	let markingSentId = $state<string | null>(null);
+	const enhanceMarkSent = (appointmentId: string): SubmitFunction => {
+		return ({ cancel }) => {
+			if (markingSentId) {
+				cancel();
+				return;
+			}
+			markingSentId = appointmentId;
+			return async ({ update }) => {
+				try {
+					await update();
+				} finally {
+					markingSentId = null;
+				}
+			};
+		};
+	};
 
 	onMount(() => {
 		whatsappDevice = refineDeviceClass(classifyUserAgent(navigator.userAgent), navigator);
@@ -82,7 +101,7 @@
 			<div class="flex shrink-0 flex-col gap-2 sm:items-end">
 				{#if !candidate.phone_e164}
 					<span class="ux-badge ux-badge-warning">Revisar teléfono</span>
-					<p class="max-w-60 text-right text-xs leading-relaxed text-fg-50">
+					<p class="max-w-60 text-xs leading-relaxed text-fg-50 sm:text-right">
 						Falta un número argentino completo con código de área.
 					</p>
 					<a href={`/odonto/pacientes/${candidate.patient_id}`} class="ux-btn-secondary">
@@ -91,14 +110,16 @@
 				{:else if candidate.whatsapp_marked_sent_at}
 					{@render openButton(candidate, 'Abrir de nuevo', true)}
 				{:else if candidate.whatsapp_opened_at}
-					<p class="max-w-60 text-right text-xs text-copy-subtle">
+					<p class="max-w-60 text-xs text-copy-subtle sm:text-right">
 						Ya se abrió un recordatorio para este turno. ¿Abrirlo otra vez?
 					</p>
 					{@render openButton(candidate, 'Abrir de todos modos', true)}
-					<form method="POST" action={`?/mark_sent&dia=${data.day}`}>
+					<form method="POST" action={`?/mark_sent&dia=${data.day}`} use:enhance={enhanceMarkSent(candidate.appointment_id)}>
 						<input type="hidden" name="appointment_id" value={candidate.appointment_id} />
 						<input type="hidden" name="expected_revision" value={candidate.management_revision} />
-						<button class="ux-btn-primary w-full" disabled={data.demo}>Marcar como enviado</button>
+						<button class="ux-btn-primary w-full" disabled={data.demo || markingSentId === candidate.appointment_id}>
+							{markingSentId === candidate.appointment_id ? 'Guardando…' : 'Marcar como enviado'}
+						</button>
 					</form>
 				{:else}
 					{@render openButton(candidate, 'Enviar WhatsApp', false, true)}
@@ -143,7 +164,7 @@
 	{/if}
 
 	{#if form?.message}
-		<p class="ux-alert">{form.message}</p>
+		<p class="ux-alert" role="status">{form.message}</p>
 	{/if}
 	{#if data.deliveryNotice}<p class="ux-alert" role="status">{data.deliveryNotice}</p>{/if}
 

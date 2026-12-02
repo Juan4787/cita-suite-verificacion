@@ -2,6 +2,7 @@ import { logServerFailure } from '$lib/server/platform/logging';
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { PUBLIC_SITE_URL_FALLBACK } from '$lib/constants';
+import { formatInTimeZone } from '$lib/utils/format';
 import { publicBookingPath } from '$lib/booking/booking-link';
 import crypto from 'crypto';
 import type { CitaSupabaseClient, CitaUpdate } from '$lib/types/database';
@@ -318,19 +319,9 @@ export const humanMessagingError = (error: unknown) => {
 	return 'No pudimos enviar el mensaje. Revisá la configuración de mensajería y volvé a intentar.';
 };
 
+// La misma forma de fecha que el resto de las superficies del paciente (UX-013 y UX-014).
 export const formatReminderDateTime = (startsAt: string, timeZone: string) => {
-	const date = new Date(startsAt);
-	const dateLabel = new Intl.DateTimeFormat('es-AR', {
-		timeZone,
-		weekday: 'long',
-		day: '2-digit',
-		month: 'long'
-	}).format(date);
-	const timeLabel = new Intl.DateTimeFormat('es-AR', {
-		timeZone,
-		hour: '2-digit',
-		minute: '2-digit'
-	}).format(date);
+	const { dateLabel, timeLabel } = formatInTimeZone(startsAt, timeZone);
 	return { dateLabel, timeLabel };
 };
 

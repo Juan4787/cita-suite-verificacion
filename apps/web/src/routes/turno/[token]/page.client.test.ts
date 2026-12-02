@@ -1138,7 +1138,7 @@ describe('enlace sin turno', () => {
 
 describe('aviso al consultorio por WhatsApp', () => {
 	const practiceWhatsApp = {
-		message: 'Hola, soy Paciente. Reservé un turno para el lunes, 10 de agosto a las 12:00.',
+		message: 'Hola, soy Paciente. Reservé un turno para el lunes 10 de agosto a las 12:00.',
 		whatsappUrl: 'https://wa.me/5493421234567?text=Hola',
 		whatsappWebUrl: 'https://web.whatsapp.com/send?phone=5493421234567&text=Hola'
 	};
@@ -1212,6 +1212,8 @@ describe('seña del turno', () => {
 	// The page and the expected text may separate words with different spaces (the amount uses a
 	// non-breaking one): both are compared with single spaces.
 	const plain = (text: string | null | undefined) => String(text ?? '').replace(/\s+/g, ' ').trim();
+	// UX-017 (decisión de Juan del 1 de diciembre de 2026): el monto va en el título.
+	const DEPOSIT_TITLE = `Seña: ${formatDepositAmount(40000)}`;
 	const cardOf = (title: string) => screen.getByRole('heading', { name: title }).closest('section') as HTMLElement;
 	afterEach(() => {
 		cleanup();
@@ -1223,9 +1225,10 @@ describe('seña del turno', () => {
   render(Page, { data: { ...pageData, appointment: withDeposit(pendingDeposit), depositWhatsApp },
    form: { success: true, message: 'La reprogramación quedó registrada.' } });
   const result = screen.getByText('La reprogramación quedó registrada.', { exact: true });
-  const deposit = screen.getByRole('heading', { name: 'Seña del turno' });
+  const deposit = screen.getByRole('heading', { name: DEPOSIT_TITLE });
   expect(result.compareDocumentPosition(deposit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByText('Tu turno se confirma cuando el consultorio registra la seña.')).toBeVisible();
+  // UX-017: una sola frase, sin repetir que el turno se confirma con la seña.
+  expect(screen.queryByText('Tu turno se confirma cuando el consultorio registra la seña.')).toBeNull();
   expect(screen.getByRole('button', { name: 'Ya transferí: enviar el comprobante' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Confirmo que voy' })).not.toBeInTheDocument();
  });
@@ -1233,9 +1236,10 @@ describe('seña del turno', () => {
 	it('con la seña pendiente muestra monto, vencimiento, datos y los dos caminos por WhatsApp, sin «Confirmo que voy»', () => {
 		installNotificationEnvironment();
 		render(Page, { data: { ...pageData, created: true, appointment: withDeposit(pendingDeposit), depositWhatsApp } });
-		const card = plain(cardOf('Seña del turno').textContent);
-		const due = formatInTimeZone(pendingDeposit.due_at, appointment.business.timezone).full;
-		expect(card).toContain(plain(`Para confirmar tu turno, transferí la seña de ${formatDepositAmount(40000)} antes del ${due}.`));
+		const card = plain(cardOf(DEPOSIT_TITLE).textContent);
+		const due = formatInTimeZone(pendingDeposit.due_at, appointment.business.timezone, new Date('2026-08-01T12:00:00Z')).full;
+		expect(card).toContain(plain(`Transferila antes del ${due} para confirmar tu turno.`));
+		expect(card).not.toContain('Para confirmar tu turno, transferí');
 		expect(due).toContain('12:00');
 		expect(card).toContain('el turno se cancela automáticamente y el horario se libera');
 		expect(card).toContain('Alias natalia.frutos');
@@ -1246,7 +1250,7 @@ describe('seña del turno', () => {
 		);
 		expect(screen.queryByRole('link', { name: /al consultorio por WhatsApp/ })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Confirmo que voy' })).toBeNull();
-		expect(screen.getByText('Tu turno se confirma cuando el consultorio registra la seña.')).toBeInTheDocument();
+		expect(screen.queryByText('Tu turno se confirma cuando el consultorio registra la seña.')).toBeNull();
 	});
 
 	it('en una computadora los dos caminos abren WhatsApp Web', () => {
@@ -1276,7 +1280,7 @@ describe('seña del turno', () => {
 	it('sin cancelación automática para este turno no la promete', () => {
 		installNotificationEnvironment();
 		render(Page, { data: { ...pageData, appointment: withDeposit({ ...pendingDeposit, auto_cancel: false }), depositWhatsApp } });
-		expect(plain(cardOf('Seña del turno').textContent)).not.toContain('se cancela automáticamente');
+		expect(plain(cardOf(DEPOSIT_TITLE).textContent)).not.toContain('se cancela automáticamente');
 	});
 
 	it('sin datos para transferir ni WhatsApp del consultorio igual dice cuánto y hasta cuándo', () => {
@@ -1284,7 +1288,7 @@ describe('seña del turno', () => {
 		render(Page, {
 			data: { ...pageData, appointment: withDeposit(pendingDeposit, { deposit_transfer_details: null }), depositWhatsApp: null }
 		});
-		const card = plain(cardOf('Seña del turno').textContent);
+		const card = plain(cardOf(DEPOSIT_TITLE).textContent);
 		expect(card).toContain(plain(formatDepositAmount(40000)));
 		expect(card).not.toContain('Datos para transferir');
 		expect(screen.queryByRole('link', { name: 'Ya transferí: enviar el comprobante' })).toBeNull();
@@ -1314,7 +1318,7 @@ describe('seña del turno', () => {
 			}
 		});
 		expect(screen.getByText('Recibimos tu seña. Tu turno está confirmado.')).toBeInTheDocument();
-		expect(screen.queryByRole('heading', { name: 'Seña del turno' })).toBeNull();
+		expect(screen.queryByRole('heading', { name: /^Seña/ })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Confirmo que voy' })).toBeNull();
 	});
 
@@ -1341,7 +1345,7 @@ describe('seña del turno', () => {
 				rebookUrl: '/embed/v1/0123456789abcdef0123456789abcdef'
 			}
 		});
-		const due = formatInTimeZone(pendingDeposit.due_at, appointment.business.timezone).full;
+		const due = formatInTimeZone(pendingDeposit.due_at, appointment.business.timezone, new Date('2026-08-01T12:00:00Z')).full;
 		expect(plain(cardOf('Turno cancelado').textContent)).toContain(
 			plain(`Este turno se canceló porque no se registró la seña antes del ${due}. Si ya transferiste, escribile al consultorio.`)
 		);
@@ -1354,7 +1358,7 @@ describe('seña del turno', () => {
 			'href',
 			'/embed/v1/0123456789abcdef0123456789abcdef'
 		);
-		expect(screen.queryByRole('heading', { name: 'Seña del turno' })).toBeNull();
+		expect(screen.queryByRole('heading', { name: /^Seña/ })).toBeNull();
 	});
 
 	it('sin un lugar donde volver a reservar no muestra un enlace que no lleva a ningún lado', () => {

@@ -318,7 +318,7 @@ export const describeDepositDeadline = (
 	now: Date
 ): DepositDeadlineDescription => {
 	const amountLabel = formatDepositAmount(terms.amount);
-	const due = formatInTimeZone(terms.dueAt, timezone);
+	const due = formatInTimeZone(terms.dueAt, timezone, now);
 	const overdue = Date.parse(terms.dueAt) <= now.getTime();
 	const willAutoCancel = terms.autoCancel && !overdue && !terms.paymentNoticeAt;
 	const autoCancelSentence = willAutoCancel
@@ -329,9 +329,11 @@ export const describeDepositDeadline = (
 		: willAutoCancel
 			? `Este turno requiere una seña de ${amountLabel}. Tenés tiempo hasta el ${due.full} para transferirla. Si no se registra, el turno se cancela automáticamente.`
 			: `Este turno requiere una seña de ${amountLabel}. Tenés tiempo hasta el ${due.full} para transferirla.`;
+	// UX-017 (Juan, 1 de diciembre de 2026): el monto va en el título de la tarjeta («Seña: $ 40.000»)
+	// y queda una sola frase con el plazo, sin repetir que el turno se confirma con la seña.
 	const turnPageLine = overdue
-		? `Para confirmar tu turno, transferí la seña de ${amountLabel} cuanto antes y coordiná el pago con el consultorio.`
-		: `Para confirmar tu turno, transferí la seña de ${amountLabel} antes del ${due.full}.`;
+		? 'Transferila cuanto antes y coordiná el pago con el consultorio para confirmar tu turno.'
+		: `Transferila antes del ${due.full} para confirmar tu turno.`;
 	const emailLine = `Seña: ${amountLabel}, antes del ${due.full}.`;
 
 	return {
@@ -373,8 +375,8 @@ export const buildDepositRequestMessage = (input: {
 	autoCancel: boolean;
 	publicUrl: string;
 }, now: Date): string => {
-	const turn = formatInTimeZone(input.startsAt, input.timezone);
-	const due = formatInTimeZone(input.dueAt, input.timezone);
+	const turn = formatInTimeZone(input.startsAt, input.timezone, now);
+	const due = formatInTimeZone(input.dueAt, input.timezone, now);
 	const overdue = Date.parse(input.dueAt) <= now.getTime();
 	const lines = [
 		`Hola ${input.patientName}. Te escribimos de ${input.businessName} por tu turno del ${turn.dateLabel} a las ${turn.timeLabel}.`,

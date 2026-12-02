@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	formatPhoneForDisplay,
 	isLikelyPhoneE164,
 	normalizeArgentineWhatsAppPhone,
 	normalizePhoneE164
@@ -61,5 +62,31 @@ describe('normalizeArgentineWhatsAppPhone', () => {
 		expect(normalizeArgentineWhatsAppPhone('123')).toBeNull();
 		expect(normalizeArgentineWhatsAppPhone('')).toBeNull();
 		expect(normalizeArgentineWhatsAppPhone(null)).toBeNull();
+	});
+});
+
+// UX-016 (decisión de Juan del 1 de diciembre de 2026): el paciente lee el teléfono del
+// consultorio con su formato, no «+5493425048209».
+describe('formatPhoneForDisplay', () => {
+	it('separa país, móvil, característica y número', () => {
+		expect(formatPhoneForDisplay('+5493425048209')).toBe('+54 9 342 504-8209');
+		expect(formatPhoneForDisplay('+5491123456789')).toBe('+54 9 11 2345-6789');
+		expect(formatPhoneForDisplay('+5493492456789')).toBe('+54 9 3492 45-6789');
+	});
+
+	it('formatea los fijos sin el 9 y acepta espacios o guiones de entrada', () => {
+		expect(formatPhoneForDisplay('+54 342 456-7890')).toBe('+54 342 456-7890');
+		expect(formatPhoneForDisplay('54 351 123 4567')).toBe('+54 351 123-4567');
+	});
+
+	it('formatea un número nacional de 10 dígitos sin inventar el país', () => {
+		expect(formatPhoneForDisplay('3425048209')).toBe('342 504-8209');
+	});
+
+	it('deja igual lo que no reconoce, sin perder dígitos', () => {
+		expect(formatPhoneForDisplay('+59899123456')).toBe('+59899123456');
+		expect(formatPhoneForDisplay('interno 23')).toBe('interno 23');
+		expect(formatPhoneForDisplay('  +54934250  ')).toBe('+54934250');
+		expect(formatPhoneForDisplay(null)).toBe('');
 	});
 });

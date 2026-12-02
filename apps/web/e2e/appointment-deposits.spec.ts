@@ -122,7 +122,7 @@ test('appointment deposits: booking terms, registration, agenda and automatic ca
 		await expect(page.getByRole('button', { name: 'Ya transferí: enviar el comprobante', exact: true })).toBeVisible();
 		for (const theme of ['light', 'dark']) {
 			await page.goto(`${publicPath}?creado=1&color_mode=${theme}`);
-			await matrix(page, info, `turno-pendiente-${theme}`, page.getByRole('heading', { name: 'Seña del turno', exact: true }), issues);
+			await matrix(page, info, `turno-pendiente-${theme}`, page.getByRole('heading', { name: /^Seña: / }), issues);
 		}
 
 		await page.goto(`/odonto/agenda?date=${date}`);

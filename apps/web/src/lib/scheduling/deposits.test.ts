@@ -117,8 +117,9 @@ describe('pedido de seña por WhatsApp', () => {
 	};
 
 	it('pide la seña con monto, vencimiento y datos, avisa la baja y aclara qué hacer si ya transfirió', () => {
-		const turn = formatInTimeZone(STARTS_AT, PRACTICE_TIMEZONE);
-		const due = formatInTimeZone(DUE_AT, PRACTICE_TIMEZONE);
+		// La fecha esperada usa el mismo «ahora» que el mensaje: el año depende de él.
+		const turn = formatInTimeZone(STARTS_AT, PRACTICE_TIMEZONE, new Date('2026-11-05T12:00:00Z'));
+		const due = formatInTimeZone(DUE_AT, PRACTICE_TIMEZONE, new Date('2026-11-05T12:00:00Z'));
 		expect(turn.timeLabel).toBe('10:00');
 		expect(buildDepositRequestMessage(input, new Date('2026-11-05T12:00:00Z'))).toBe(
 			[
@@ -230,8 +231,8 @@ describe('sección de la lista de señas', () => {
 });
 
 describe('aviso de la seña antes de reservar', () => {
-	const due = formatInTimeZone(DUE_AT, PRACTICE_TIMEZONE);
 	const now = new Date('2026-11-10T12:00:00.000Z');
+	const due = formatInTimeZone(DUE_AT, PRACTICE_TIMEZONE, now);
 	// The amount uses a non-breaking space; both sides are compared with plain spaces.
 	const plain = (text: string) => text.replace(/\s+/g, ' ');
 
@@ -325,7 +326,7 @@ describe('página de señas', () => {
 
 describe('P2: fuente única describeDepositDeadline para consistencia de fecha y hora exacta', () => {
 	const now = new Date('2026-11-10T12:00:00.000Z');
-	const due = formatInTimeZone(DUE_AT, PRACTICE_TIMEZONE);
+	const due = formatInTimeZone(DUE_AT, PRACTICE_TIMEZONE, now);
 
 	it('produce la misma fecha y hora exactas en zona del consultorio y sólo promete cancelación automática cuando autoCancel=true', () => {
 		const withAuto = describeDepositDeadline({ amount: 40000, dueAt: DUE_AT, autoCancel: true }, PRACTICE_TIMEZONE, now);

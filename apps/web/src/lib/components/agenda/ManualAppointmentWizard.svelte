@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { initialsFor } from '$lib/utils/initials';
 	import Icon from '$lib/components/Icon.svelte';
 	import { formatDuration, formatStepCounter } from '$lib/utils/format';
 	import ManualPatientPicker from './ManualPatientPicker.svelte';
@@ -91,13 +92,6 @@
 		new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: '2-digit', month: 'long' }).format(
 			new Date(date + 'T12:00:00')
 		);
-	const initialsFor = (name: string) =>
-		name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((word) => word[0]?.toUpperCase() ?? '')
-			.join('');
 
 	const stepLabels = ['Servicio', 'Profesional', 'Día', 'Horario', 'Paciente'];
 	const initialStep = () => {

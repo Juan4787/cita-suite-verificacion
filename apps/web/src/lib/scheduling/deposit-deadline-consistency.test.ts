@@ -60,7 +60,7 @@ const emailWork = (purpose: AppointmentEmailWork['purpose'], autoCancel: boolean
 
 describe('P2 criterio 2: fecha y hora exactas idénticas en las cinco superficies (incluida medianoche local)', () => {
 	it.each([true, false])('coinciden exactamente con autoCancel=%s en resumen previo, confirmación, página del turno, comprobante y pedido/recordatorio', (autoCancel) => {
-		const expectedDue = formatInTimeZone(DUE_AT, TIMEZONE).full;
+		const expectedDue = formatInTimeZone(DUE_AT, TIMEZONE, NOW).full;
 		expect(expectedDue).toContain('00:00');
 		expect(expectedDue).toContain('13 de diciembre');
 

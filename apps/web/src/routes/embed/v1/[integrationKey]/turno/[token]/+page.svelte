@@ -21,7 +21,7 @@
             <section class="ux-card">
                 <h1 class="ux-title">{appointment.status === 'cancelled' ? 'Este turno está cancelado' : appointment.is_past ? 'Tu turno' : data.recovered ? 'Recuperamos tu reserva' : appointment.status === 'confirmed' ? 'Tu turno está confirmado' : appointment.status === 'reschedule_requested' ? 'Tu turno tiene un pedido de cambio pendiente' : 'Tu turno quedó reservado'}</h1>
                 <p class="ux-badge mt-3">{appointment.public_status_label}</p>
-                <p class="ux-subtitle mt-3">{formatInTimeZone(appointment.starts_at, appointment.business.timezone).full} h</p>
+                <p class="ux-subtitle mt-3">{formatInTimeZone(appointment.starts_at, appointment.business.timezone).full}</p>
                 <p class="mt-2">Horario local del consultorio.</p>
                 {#if appointment.patient_name}<p class="mt-2">Reserva para {appointment.patient_name}.</p>{/if}
                 <p class="mt-4">{appointment.service_name_snapshot} · {appointment.professional_name_snapshot}</p>
@@ -50,7 +50,7 @@
                     new Date(data.now ?? Date.now())
                 )}
                 <section class="ux-card" data-embed-deposit-card>
-                    <h2 class="ux-section-title">Seña del turno</h2>
+                    <h2 class="ux-section-title">Seña: {deadline.amountLabel}</h2>
                     <p class="mt-2">{deadline.turnPageLine}</p>
                     {#if appointment.deposit.patient_payment_notice_at}
                         <p class="mt-2 text-sm text-fg-70 bk-muted">Avisaste que transferiste la seña. El consultorio va a verificar tu pago y confirmar el turno.</p>

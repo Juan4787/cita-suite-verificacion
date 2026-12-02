@@ -247,10 +247,6 @@
 <section class="ux-page">
 	<div class="ux-hero">
 		<h1 class="ux-title">Señas</h1>
-		<p class="ux-subtitle">
-			Las señas para pedir y las que vencen, con el mensaje de WhatsApp ya escrito. «Confirmar seña» deja
-			el turno Confirmado.
-		</p>
 	</div>
 
 	{#if openNotice}

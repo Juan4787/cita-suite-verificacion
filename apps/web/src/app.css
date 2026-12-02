@@ -458,7 +458,7 @@ a {
 
 	.ux-btn-danger {
 		background: var(--danger-strong);
-		color: var(--on-accent);
+		color: var(--on-danger);
 	}
 
 	.ux-btn-danger:hover {
@@ -498,6 +498,10 @@ a {
 		font-weight: 700;
 		white-space: normal;
 		overflow-wrap: anywhere;
+	}
+
+	.booking-surface .ux-badge {
+		font-size: 0.875rem;
 	}
 
 	.ux-badge-success {
@@ -652,10 +656,11 @@ a {
 		}
 	}
 
-	/* Actions of a notice stay on one line on a phone whenever their words fit. */
+	/* Actions of a notice stay on one line on a phone whenever their words fit, and keep the
+	   44 px touch target of every main action (UX-019, 1 de diciembre de 2026). */
 	@media (max-width: 639px) {
 		.ux-shell-notice :is(.ux-btn-primary, .ux-btn-secondary) {
-			min-height: 2.4rem;
+			min-height: var(--tap);
 			padding: 0.5rem 0.75rem;
 			font-size: 0.875rem;
 		}
@@ -700,13 +705,16 @@ a {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
 }
+fieldset {
+  min-inline-size: 0;
+}
 input[type="checkbox"],
 input[type="radio"] {
   appearance: none;
   -webkit-appearance: none;
   flex-shrink: 0;
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.45rem;
+  height: 1.45rem;
   min-height: 0;
   padding: 0;
   margin: 0;

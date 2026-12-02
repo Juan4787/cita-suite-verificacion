@@ -579,7 +579,7 @@ import { BOOKING_MODALITY_LABELS, type BookingModality } from '@cita-suite/share
 						{data.appointment.service_name_snapshot} ·&nbsp;{isJoint ? 'Equipo:' : 'Profesional:'} {data.appointment.professional_name_snapshot}
 					</p>
 					{#if data.appointment.patients?.id}
-						<a href={`/odonto/pacientes/${data.appointment.patients.id}`} class="mt-1 inline-block text-sm font-semibold text-accent underline underline-offset-2">Ver ficha del paciente</a>
+						<a href={`/odonto/pacientes/${data.appointment.patients.id}`} class="mt-1 inline-flex min-h-11 items-center py-1 text-sm font-semibold text-accent underline underline-offset-2">Ver ficha del paciente</a>
 					{/if}
 				</div>
 				<div class="flex flex-wrap items-center gap-2">

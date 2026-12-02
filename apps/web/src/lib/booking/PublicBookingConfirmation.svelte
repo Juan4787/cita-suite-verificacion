@@ -11,6 +11,8 @@
  import { buildDepositTermsNotice, DEPOSIT_TERMS_UNAVAILABLE_NOTICE } from '$lib/scheduling/deposits';
  import { bookingReschedulePolicyNotice, buildSelfManagementCutoffNotice } from '$lib/scheduling/email-policy';
  import { suggestEmailCorrection } from '$lib/booking/email-suggestion';
+ import { formatInTimeZone } from '$lib/utils/format';
+ import { formatPhoneForDisplay } from '$lib/utils/phone';
  import PublicBookingIntakeField from './PublicBookingIntakeField.svelte';
 
  let { data, form, confirmation, requiresRecovery, onUncertain, localDraft = $bindable({}), activeStepCard = $bindable(null) }: {
@@ -56,17 +58,9 @@
    ? BOOKING_MODALITY_LABELS[modality as BookingModality]
    : null
  );
+ // La misma forma de fecha que el resto de las superficies del paciente (UX-013 y UX-014).
  const selectedDateLabel = $derived(
-  selectedSlot?.starts_at
-   ? new Intl.DateTimeFormat('es-AR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      timeZone: timezone
-     })
-      .format(new Date(selectedSlot.starts_at))
-      .replace(',', '')
-   : null
+  selectedSlot?.starts_at ? formatInTimeZone(selectedSlot.starts_at, timezone).dateLabel : null
  );
  const noEmailWhatsApp = $derived(
   buildNoEmailWhatsAppLinks(business?.whatsapp_contact_phone, {
@@ -198,7 +192,7 @@
   </a>
  {:else if business?.phone && publicTelHref}
   <p class="patient-no-email-step">
-   También podés pedir tu turno por teléfono al <a href={publicTelHref} class="ux-link whitespace-nowrap bk-accent-text">{business.phone}</a>.
+   También podés pedir tu turno por teléfono al <a href={publicTelHref} class="ux-link whitespace-nowrap bk-accent-text">{formatPhoneForDisplay(business.phone)}</a>.
   </p>
  {:else}
   <p class="patient-no-email-step">
@@ -303,13 +297,7 @@
 				        </p>{/if}
 				    </div>
 				    <p class="patient-summary-date">
-				      {new Intl.DateTimeFormat("es-AR", {
-				        weekday: "short",
-				        day: "numeric",
-				        month: "long",
-				        year: "numeric",
-				        timeZone: timezone,
-				      }).format(new Date(selectedSlot.starts_at))} ·&nbsp;{selectedSlot.time}&nbsp;h ·&nbsp;{selectedService.duration_minutes}&nbsp;min
+				      {formatInTimeZone(selectedSlot.starts_at, timezone).full} ·&nbsp;{selectedService.duration_minutes}&nbsp;min
 				    </p>
 				    {#if data.presentation && (data.presentation.modalities.length > 1 || modality === "video")}<p
 				        class="patient-summary-modality"

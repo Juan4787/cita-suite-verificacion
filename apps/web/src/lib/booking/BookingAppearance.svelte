@@ -44,7 +44,7 @@
     :global(.booking-natalia), :global(.booking-control-menu-natalia) {
         --paper: #f3eee5; --surface: #fffaf2; --text: #1e1a16;
         --text-muted: #463e36; --text-subtle: #6b6155;
-        --accent: #a94b22; --accent-strong: #8e3d1a;
+        --accent: #a94b22; --accent-strong: #8e3d1a; --accent-text: #8e3d1a;
         --accent-soft: rgba(169,75,34,.09); --on-accent: #fff8f0; --border-strong: rgba(30,26,22,.2);
         --shadow-accent: 0 6px 18px rgba(169,75,34,.16);
         --border: rgba(30,26,22,.13); --shadow: 0 8px 24px rgba(30,26,22,.07);
@@ -59,7 +59,7 @@
     :global(.booking-natalia[data-booking-color-mode='dark']), :global(html[data-booking-color-mode='dark'] .booking-natalia:not([data-booking-color-mode])), :global(html[data-booking-color-mode='dark'] .booking-control-menu-natalia) {
         --paper: #1a1612; --surface: #211c17; --text: #efe8dc;
         --text-muted: #cfc5b6; --text-subtle: #a39888;
-        --accent: #e07a4f; --accent-strong: #ec9068;
+        --accent: #e07a4f; --accent-strong: #ec9068; --accent-text: #ec9068;
         --shadow-accent: 0 6px 18px rgba(224,122,79,.12);
         --accent-soft: rgba(224,122,79,.13); --on-accent: #1e1a16; --border-strong: rgba(241,234,223,.24);
         --border: rgba(241,234,223,.14); color-scheme: dark;
