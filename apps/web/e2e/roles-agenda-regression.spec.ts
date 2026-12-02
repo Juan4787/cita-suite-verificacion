@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signInWithPassword } from './helpers/shared-auth';
+import { observeBrowserDiagnostics } from './helpers/browser-diagnostics';
 import { applyThemeInPage, expectRenderedTheme } from './helpers/theme';
 import { ownedEmailFixture, capturedSignupMessages, capturedSignupUrl } from './helpers/email-confirmation';
 import { observeRenderHealth } from './helpers/render-health';
@@ -389,18 +390,34 @@ const replaceNumberLikeAUser = async (input: Locator, value: string) => {
 // The dedicated signup UX tests still require /confirmar-correo exactly.
 const confirmInvitedSignup = async (page: Page, email: string) => {
 	const confirmation = ownedEmailFixture();
+	// Evidence of this page from the signup on (cancelled loads, errors); before 2-dic it began only at sign-in.
+	observeBrowserDiagnostics(page);
+	// The signup's own navigation, modules included, must be over before the link starts another one, as in the
+	// dedicated confirmation tests. In WebKit, following it earlier interrupted the test's navigation: on 7-nov
+	// SvelteKit reloaded «Revisá tu correo» and the link never loaded; on 2-dic (CI 46896908099) Auth was asked
+	// before the link had confirmed the address, which the page then showed as «Correo confirmado».
+	await expect(page.getByRole('heading', { name: 'Revisá tu correo' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
 	await expect.poll(async () => (await capturedSignupMessages(confirmation.mail, email)).length, { timeout: 15_000 }).toBe(1);
 	const link = await capturedSignupUrl(confirmation.mail, email, confirmation.origin, confirmation.site,
 		[confirmation.site + '/confirmar-correo', confirmation.site, confirmation.site + '/']);
-	// WebKit can hand a page still loading its modules their cancellation before it goes, and SvelteKit answers by
-	// reloading that page, which interrupts this navigation. Whether the address got confirmed is Auth's answer, below.
+	// WebKit may still report this navigation as interrupted by another one. Whether the address got confirmed is
+	// Auth's answer, below.
 	await page.goto(link).catch((error: unknown) => {
 		if (!/interrupted by another navigation/.test(String(error)))
 			throw new Error('Could not follow the invited account confirmation link: ' + String(error).split('\n')[0]);
 	});
-	const confirmed = await confirmation.auth.auth.signInWithPassword({ email, password });
-	if (confirmed.error || !confirmed.data.user?.email_confirmed_at) throw new Error('Invited account email was not confirmed by Auth.');
-	return confirmed.data.user.id;
+	// An interrupted goto settles before the link's own navigation ends, so Auth's answer is awaited, not sampled
+	// once. Only «confirmed» passes; on timeout the failure shows Auth's last status and code (never the link).
+	const last = { answer: 'no answer', userId: '' };
+	await expect.poll(async () => {
+		const confirmed = await confirmation.auth.auth.signInWithPassword({ email, password });
+		last.userId = !confirmed.error && confirmed.data.user?.email_confirmed_at ? confirmed.data.user.id : '';
+		last.answer = confirmed.error ? `${confirmed.error.status ?? 'no status'} ${confirmed.error.code ?? confirmed.error.name}`
+			: last.userId ? 'confirmed' : 'unconfirmed';
+		return last.answer;
+	}, { timeout: 10_000, message: 'Invited account email was not confirmed by Auth after following its link.' }).toBe('confirmed');
+	return last.userId;
 };
 
 test.describe('roles, profesionales y agenda - regresiones críticas', () => {
