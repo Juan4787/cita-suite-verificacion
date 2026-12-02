@@ -93,15 +93,44 @@ const button = (href: string, label: string, primary: boolean) =>
 const paragraph = (value: string) =>
 	`<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(value).replace(/\n/g, '<br>')}</p>`;
 
-const paragraphWithHttpsLinks = (prefix: string, value: string) => {
-	const rendered = splitTextWithHttpsLinks(value)
+const renderTextWithHttpsLinks = (value: string) =>
+	splitTextWithHttpsLinks(value)
 		.map((part) =>
 			part.type === 'link'
 				? `<a class="em-link" href="${escapeHtml(part.href)}" style="color:${color('--accent-text')};text-decoration:underline;word-break:break-word;">${escapeHtml(part.label)}</a>`
 				: escapeHtml(part.value).replace(/\n/g, '<br>')
 		)
 		.join('');
-	return `<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(prefix)}${rendered}</p>`;
+
+const paragraphWithHttpsLinks = (prefix: string, value: string) =>
+	`<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(prefix)}${renderTextWithHttpsLinks(value)}</p>`;
+
+const MAX_EMAIL_GENERAL_INSTRUCTIONS_LENGTH = 2000;
+const MAX_EMAIL_INSURANCE_NOTES = 48;
+const MAX_EMAIL_INSURANCE_NOTE_LENGTH = 1000;
+
+const readEmailBringItems = (snapshot: Record<string, unknown>) => {
+	const generalRaw =
+		typeof snapshot.patient_instructions_snapshot === 'string'
+			? snapshot.patient_instructions_snapshot.trim()
+			: '';
+	const general =
+		generalRaw.length > 0 && generalRaw.length <= MAX_EMAIL_GENERAL_INSTRUCTIONS_LENGTH
+			? generalRaw
+			: null;
+	const notes: string[] = [];
+	const seen = new Set<string>(general ? [general] : []);
+	if (Array.isArray(snapshot.insurance_instruction_notes)) {
+		for (const item of snapshot.insurance_instruction_notes) {
+			if (typeof item !== 'string') continue;
+			const trimmed = item.trim();
+			if (!trimmed || trimmed.length > MAX_EMAIL_INSURANCE_NOTE_LENGTH || seen.has(trimmed)) continue;
+			seen.add(trimmed);
+			notes.push(trimmed);
+			if (notes.length >= MAX_EMAIL_INSURANCE_NOTES) break;
+		}
+	}
+	return { general, notes };
 };
 
 const VIRTUAL_LINK_UPDATED_NOTICE =
@@ -323,6 +352,33 @@ export const buildAppointmentEmail = (
 			depositLines.push('Esto no es un comprobante de pago: el consultorio registra la seña cuando recibe la transferencia.');
 		}
 	}
+	const bring = !cancelled ? readEmailBringItems(snapshot) : { general: null, notes: [] };
+	const bringTextLines: string[] = [];
+	const bringHtmlParts: string[] = [];
+	if (bring.general || bring.notes.length) {
+		bringTextLines.push('Qué traer:');
+		bringHtmlParts.push(
+			`<p class="em-text" style="margin:0 0 10px;font-size:16px;font-weight:700;line-height:1.4;color:${color('--text')};">Qué traer</p>`
+		);
+		if (bring.general) {
+			bringTextLines.push(bring.general);
+			bringHtmlParts.push(
+				`<p class="em-text" style="margin:0 0 ${bring.notes.length ? '10px' : '0'};font-size:16px;line-height:1.5;color:${color('--text')};">${renderTextWithHttpsLinks(bring.general)}</p>`
+			);
+		}
+		if (bring.notes.length) {
+			for (const note of bring.notes) bringTextLines.push(`- ${note}`);
+			bringHtmlParts.push(
+				`<ul style="margin:0;padding-left:20px;">${bring.notes
+					.map(
+						(note, index) =>
+							`<li class="em-text" style="margin:0 0 ${index === bring.notes.length - 1 ? '0' : '8px'};font-size:16px;line-height:1.5;color:${color('--text')};">${renderTextWithHttpsLinks(note)}</li>`
+					)
+					.join('')}</ul>`
+			);
+		}
+	}
+
 	const closing: string[] = [];
 	const closingHtml: string[] = [];
 	if (cancelled && !cancelledByDepositExpiry && cancellationDepositOutcome) {
@@ -390,6 +446,7 @@ export const buildAppointmentEmail = (
 		'',
 		...details,
 		...(depositLines.length ? ['', ...depositLines] : []),
+		...(bringTextLines.length ? ['', ...bringTextLines] : []),
 		...(closing.length ? ['', ...closing] : []),
 		...(links.length ? ['', ...links.map((link) => `${link.label}: ${link.href}`)] : []),
 		...(calendarUrl ? [`Agregar a mi calendario: ${calendarUrl}`] : []),
@@ -417,6 +474,7 @@ export const buildAppointmentEmail = (
 		paragraph(stateLine) +
 		(detailsHtml.length ? `<div class="em-box" style="margin:16px 0;padding:14px 16px;background:${color('--surface-2')};border-radius:10px;">${detailsHtml.join('')}</div>` : '') +
 		(depositLines.length ? `<div class="em-warn" style="margin:16px 0;padding:14px 16px;background:${color('--warning-soft')};border-radius:10px;">${depositLines.map(paragraph).join('')}</div>` : '') +
+		(bringHtmlParts.length ? `<div class="em-box" style="margin:16px 0;padding:14px 16px;background:${color('--surface-2')};border-radius:10px;">${bringHtmlParts.join('')}</div>` : '') +
 		closingHtml.join('') +
 		(links.length ? `<div style="margin:20px 0 8px;">${links.map((link) => button(link.href, link.label, link.primary)).join('')}</div>` : '') +
 		(calendarUrl ? `<p style="margin:8px 0;font-size:16px;"><a class="em-link" href="${escapeHtml(calendarUrl)}" style="color:${color('--accent-text')};">Agregar a mi calendario</a></p>` : '') +

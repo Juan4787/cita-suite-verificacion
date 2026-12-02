@@ -386,3 +386,135 @@ describe('Fase B UX-004 y UX-015: legibilidad, asuntos con consultorio y estilos
 		}
 	});
 });
+
+describe('Lote 7 (6.16): bloque «Qué traer» en correos activos con privacidad clínica', () => {
+	const activePurposes = [
+		'booking_receipt',
+		'reschedule_receipt',
+		'deposit_request',
+		'deposit_expiring_reminder',
+		'reminder_72h',
+		'reminder_24h'
+	] as const;
+
+	const pendingDeposit = {
+		appointment_id: 'appointment-1',
+		status: 'pending',
+		amount: 40000,
+		currency: 'ARS',
+		request_from: '2026-11-10T12:00:00.000Z',
+		due_at: '2026-11-18T15:00:00.000Z',
+		auto_cancel: true,
+		waived_reason: null,
+		recorded_at: null,
+		reminder_opened_at: null,
+		expired_at: null,
+		revision: 1
+	};
+
+	const withDepositIfNeeded = (purpose: (typeof activePurposes)[number], snap: Record<string, unknown>) =>
+		purpose === 'deposit_request' || purpose === 'deposit_expiring_reminder'
+			? { ...snap, deposit: pendingDeposit, deposit_transfer_details: 'Alias consultorio.sena' }
+			: snap;
+
+	it.each(activePurposes)(
+		'en %s incluye «Qué traer» con texto general y notas de obra social, sin nombrar obra social, prestación ni profesional',
+		(purpose) => {
+			const snap = withDepositIfNeeded(purpose, {
+				patient_instructions_snapshot: 'Traer estudios previos de los últimos 6 meses.',
+				insurance_instruction_notes: [
+					'Credencial y número de afiliado.',
+					'Requiere además token: enviarlo al momento de la consulta.'
+				],
+				insurance: 'Sancor Salud Privada'
+			});
+			const built = build(work(purpose, {}, snap));
+			for (const body of [built.text, built.html]) {
+				expect(body).toContain('Qué traer');
+				expect(body).toContain('Traer estudios previos de los últimos 6 meses.');
+				expect(body).toContain('Credencial y número de afiliado.');
+				expect(body).toContain('Requiere además token: enviarlo al momento de la consulta.');
+				expect(body).not.toMatch(/Sancor|Tratamiento de conducto|Dra\. Reservada/i);
+			}
+			expect(built.html).not.toMatch(/font-size:\s*(1[0-3]|15)px/);
+			expect(built.html.indexOf('Traer estudios previos')).toBeLessThan(built.html.indexOf('Credencial y número'));
+		}
+	);
+
+	it('funciona también en turnos virtuales sin romper la regla D1 (no agrega «Indicaciones:» ni dirección)', () => {
+		const built = build(
+			work('booking_receipt', {}, {
+				modality: 'video',
+				integration: { is_active: true, public_key: 'a'.repeat(32), modality: 'video', video_instructions_snapshot: null },
+				patient_instructions_snapshot: null,
+				insurance_instruction_notes: ['Orden digital desde https://mi.obra.test/app']
+			})
+		);
+		expect(built.html).toContain('Qué traer');
+		expect(built.html).toContain('href="https://mi.obra.test/app"');
+		expect(built.html).not.toContain('Indicaciones:');
+		expect(built.text).toContain('Qué traer');
+		expect(built.text).toContain('Orden digital desde https://mi.obra.test/app');
+		expect(built.text).not.toContain('Indicaciones:');
+	});
+
+	it('cubre las 4 combinaciones: sólo general, sólo obra social, ninguno y deduplicado', () => {
+		const onlyGeneral = build(
+			work('reminder_24h', {}, { patient_instructions_snapshot: 'Venir con 10 minutos de anticipación.', insurance_instruction_notes: [] })
+		);
+		expect(onlyGeneral.html).toContain('Qué traer');
+		expect(onlyGeneral.html).toContain('Venir con 10 minutos de anticipación.');
+		expect(onlyGeneral.html).not.toContain('<ul');
+
+		const onlyInsurance = build(
+			work('reminder_72h', {}, {
+				patient_instructions_snapshot: '   ',
+				insurance_instruction_notes: ['Credencial vigente.', '  Credencial vigente.  ', '', 123, 'Token al llegar.']
+			})
+		);
+		expect(onlyInsurance.html).toContain('Qué traer');
+		expect(onlyInsurance.html).toContain('<ul');
+		expect(onlyInsurance.text.match(/Credencial vigente\./g)).toHaveLength(1);
+		expect(onlyInsurance.text).toContain('- Token al llegar.');
+
+		const neither = build(
+			work('booking_receipt', {}, { patient_instructions_snapshot: null, insurance_instruction_notes: [] })
+		);
+		expect(neither.html).not.toContain('Qué traer');
+		expect(neither.text).not.toContain('Qué traer');
+	});
+
+	it('nunca muestra «Qué traer» en el comprobante de cancelación', () => {
+		const built = build(
+			work('cancellation_receipt', {}, {
+				status: 'cancelled',
+				can_cancel: false,
+				can_reschedule: false,
+				patient_instructions_snapshot: 'Traer estudios.',
+				insurance_instruction_notes: ['Credencial y orden.']
+			})
+		);
+		for (const body of [built.text, built.html]) {
+			expect(body).not.toContain('Qué traer');
+			expect(body).not.toContain('Traer estudios.');
+			expect(body).not.toContain('Credencial y orden.');
+		}
+	});
+
+	it('escapa HTML, bloquea esquemas inseguros, preserva saltos de línea y mantiene la seña pendiente antes de «Qué traer»', () => {
+		const built = build(
+			work('booking_receipt', {}, {
+				deposit: pendingDeposit,
+				deposit_transfer_details: 'Alias consultorio.sena',
+				patient_instructions_snapshot: 'Línea 1\nLínea 2 <script>alert(1)</script>',
+				insurance_instruction_notes: ['Ver https://portal.ejemplo.com/orden y evitar http://malo.test javascript:alert(2)']
+			})
+		);
+		expect(built.html).toContain('Línea 1<br>Línea 2 &lt;script&gt;alert(1)&lt;/script&gt;');
+		expect(built.html).not.toContain('<script>');
+		expect(built.html).toContain('href="https://portal.ejemplo.com/orden"');
+		expect(built.html).not.toContain('href="http://malo.test"');
+		expect(built.html).not.toContain('href="javascript:alert(2)"');
+		expect(built.html.indexOf('Alias consultorio.sena')).toBeLessThan(built.html.indexOf('Qué traer'));
+	});
+});
