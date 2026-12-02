@@ -43,3 +43,41 @@ export function ownedAppointmentFixture() {
 	return { admin: createFixtureClient(api, key), businessId, integrationKey: runtime.key, email, password, sql };
 }
 
+/**
+ * SQL that creates, for the psql session of a seed, pg_temp.free_appointment_start(target, step, steps, not_before):
+ * the first start, from the target and in steps, whose one-hour appointment, widened by the service margins as the
+ * blocking trigger does, overlaps no active appointment of that professional (appointments_no_overlapping_active).
+ * The seeded professional is shared with the other tests of the run, which may have left an appointment at the
+ * target hour: on 2-dic-2026 at 12:20 a seed at now() + 20 hours hit the next morning's first bookings (Chromium
+ * 46911180457). It returns null when nothing fits, and the insert then fails loudly instead of moving further.
+ */
+export const freeAppointmentStartSql = (businessId: string, serviceId: string, professionalId: string) => {
+	if (![businessId, serviceId, professionalId].every((id) => /^[0-9a-f-]{36}$/.test(id)))
+		throw new Error('A seed start needs the identifiers of its business, service and professional.');
+	return `
+create function pg_temp.free_appointment_start(p_target timestamptz, p_step interval, p_steps integer, p_not_before timestamptz)
+returns timestamptz language sql stable as $free$
+ select candidate.starts
+ from generate_series(0, p_steps) n
+ cross join lateral (select p_target + n * p_step as starts) candidate
+ cross join (select coalesce(buffer_before_minutes, 0) as buffer_before_minutes, coalesce(buffer_after_minutes, 0) as buffer_after_minutes
+  from public.services where id = '${serviceId}') margins
+ where candidate.starts >= p_not_before and not exists (
+  select 1 from public.appointments other
+  where other.business_id = '${businessId}' and other.professional_id = '${professionalId}'
+   and other.status in ('reserved', 'confirmed', 'reschedule_requested')
+   and tstzrange(other.blocking_starts_at, other.blocking_ends_at, '[)') && tstzrange(
+    candidate.starts - make_interval(mins => margins.buffer_before_minutes),
+    candidate.starts + interval '1 hour' + make_interval(mins => margins.buffer_after_minutes), '[)'))
+ order by n
+ limit 1
+$free$;
+`;
+};
+
+/** The four time columns of a one-hour seeded appointment that starts at the given column of a starts table. */
+export const seededHour = (table: string, column: string) => {
+	const at = `(select ${column} from ${table})`;
+	return `${at}, ${at} + interval '1 hour', ${at}, ${at} + interval '1 hour'`;
+};
+

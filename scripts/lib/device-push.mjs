@@ -1,7 +1,9 @@
 // The real-device Web Push check, the same on staging and production: one synthetic practice per run,
-// `<environment>-device-<run>`, with an appointment three hours ahead, so its 24 h reminder is due on
-// the next push run. The person opens the management link on the phone and enables notifications;
-// the report reads the delivery stages the service worker acknowledged. Only the run's rows are
+// `<environment>-device-<run>`, with an appointment 2 h 20 min ahead. Since 2-dic-2026 (lote 6) a reminder is
+// only sent when its moment comes after the person enabled it, so the 24 h one never applies here and the
+// 2 h one is due 20 minutes after seeding: enable within those 20 minutes, or none is sent (as the reminder
+// card says, which hides itself with less than 2 h). The person opens the management link on the phone and
+// enables notifications; the report reads the delivery stages the service worker acknowledged. Only the run's rows are
 // touched, and endpoints are capabilities: only their host is reported.
 
 /** The run's synthetic practice. */
@@ -16,7 +18,7 @@ export const deviceSeedSql = (slug, name) => `begin;
 do $$
 declare
  v_owner uuid:=gen_random_uuid(); v_business uuid; v_service uuid; v_professional uuid; v_patient uuid;
- v_starts timestamptz:=date_trunc('minute',now())+interval '3 hours';
+ v_starts timestamptz:=date_trunc('minute',now())+interval '2 hours 20 minutes';
 begin
  insert into auth.users(id,email) values(v_owner,'${slug}@example.test');
  insert into public.businesses(name,slug,industry,timezone)

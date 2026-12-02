@@ -706,7 +706,7 @@ select extensions.ok(
   where not has_function_privilege('service_role',fn,'execute'))
  and not exists(
   select 1 from unnest(array[
-   'private.legacy_job_entrypoints_enabled()','private.push_reminder_kind(timestamptz,timestamptz)',
+   'private.legacy_job_entrypoints_enabled()','private.push_reminder_kind(timestamptz,timestamptz,timestamptz)',
    'private.claim_google_review_requests(timestamptz,integer)','private.claim_expired_clinical_uploads(uuid,integer)',
    'private.prune_push_delivery_telemetry()','private.record_job_queue_turns(text,uuid[],timestamptz)']) fn
   cross join unnest(array['anon','authenticated','service_role']) api_role

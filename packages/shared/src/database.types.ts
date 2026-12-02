@@ -4034,6 +4034,7 @@ export type Database = {
           push_2h_failures: number
           push_2h_retry_at: string | null
           push_2h_sent_at: string | null
+          reminders_since: string
           updated_at: string
         }
         Insert: {
@@ -4055,6 +4056,7 @@ export type Database = {
           push_2h_failures?: number
           push_2h_retry_at?: string | null
           push_2h_sent_at?: string | null
+          reminders_since?: string
           updated_at?: string
         }
         Update: {
@@ -4076,6 +4078,7 @@ export type Database = {
           push_2h_failures?: number
           push_2h_retry_at?: string | null
           push_2h_sent_at?: string | null
+          reminders_since?: string
           updated_at?: string
         }
         Relationships: [

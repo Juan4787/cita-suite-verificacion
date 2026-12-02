@@ -13,6 +13,13 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(clients.claim());
 });
 
+// Sin ícono propio, Chrome muestra un círculo gris con la inicial del sitio, que se confunde con las
+// notificaciones de cualquier página (decisión de Juan del 2 de diciembre de 2026). El ícono es el logo de
+// Cita Suite, el mismo de la pestaña; la insignia es su silueta, para la barra de estado de Android, que sólo
+// usa la transparencia. Los genera scripts/generar-iconos-notificacion.py.
+const NOTIFICATION_ICON = '/notificacion-icono.png';
+const NOTIFICATION_BADGE = '/notificacion-insignia.png';
+
 const normalizeDelivery = (value) => {
 	if (
 		!value ||
@@ -81,6 +88,8 @@ self.addEventListener('push', (event) => {
 		// El contenido es neutral (sin datos clínicos): puede aparecer en pantalla bloqueada.
 		tag: payload.tag || 'turno-recordatorio',
 		renotify: true,
+		icon: NOTIFICATION_ICON,
+		badge: NOTIFICATION_BADGE,
 		...(actions.length > 0 ? { actions } : {})
 	};
 	// `group` agrupa las notificaciones del mismo turno: antes de mostrar la nueva se

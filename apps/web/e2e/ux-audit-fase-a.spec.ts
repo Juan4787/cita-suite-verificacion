@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { must } from './helpers/fixture-db';
 import { layoutIssues, type LayoutIssue } from './helpers/layout-usability';
 import { syntheticMasterId } from './helpers/master-identity';
-import { ownedAppointmentFixture } from './helpers/owned-appointment-fixture';
+import { freeAppointmentStartSql, ownedAppointmentFixture, seededHour } from './helpers/owned-appointment-fixture';
 import { loginWithSharedSession, signInWithPassword } from './helpers/shared-auth';
 import { chooseTheme, contrastViolations, type ContrastViolation } from './helpers/theme';
 
@@ -445,7 +445,10 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 	const svcEsc = service.name.replaceAll("'", "''");
 	const profEsc = professional.name.replaceAll("'", "''");
 
-	// El turno pasado cae en el mes actual: el arancel de la preparación de pruebas rechaza meses anteriores.
+	// El turno pasado cae en el mes actual: el arancel de la preparación de pruebas rechaza meses anteriores. Cada turno
+	// sembrado busca su primera franja libre (freeAppointmentStartSql): los futuros hasta 12 horas más tarde, el de
+	// 20 horas hasta 6 horas antes (sigue dentro de las 24 horas de la seña y de las 48 del límite), y el pasado hacia
+	// atrás sin salir del mes.
 	try {
 		f.sql(`begin;
 			update public.businesses
@@ -483,6 +486,14 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 			);
 			insert into public.patients(id, business_id, owner_id, full_name, phone, phone_e164, email)
 			values ('${patientId}', '${f.businessId}', '${owner.user_id}', 'Marta Lucía Benítez', '3415557700', '+5493415557700', 'marta.benitez@example.test');
+			${freeAppointmentStartSql(f.businessId, link.service_id, link.professional_id)}
+			create temporary table seeded_starts on commit drop as select
+				pg_temp.free_appointment_start(now() + interval '10 days', interval '30 minutes', 24, now()) as pending,
+				pg_temp.free_appointment_start(now() + interval '12 days', interval '30 minutes', 24, now()) as reported,
+				pg_temp.free_appointment_start(now() + interval '11 days', interval '30 minutes', 24, now()) as video,
+				pg_temp.free_appointment_start(now() + interval '14 days', interval '30 minutes', 24, now()) as paid,
+				pg_temp.free_appointment_start(now() + interval '20 hours', interval '-30 minutes', 12, now()) as cutoff,
+				pg_temp.free_appointment_start((case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end), interval '-30 minutes', 96, date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') at time zone 'America/Argentina/Buenos_Aires') as past;
 			insert into public.appointments(
 				id, business_id, patient_id, service_id, professional_id,
 				starts_at, ends_at, blocking_starts_at, blocking_ends_at,
@@ -490,22 +501,22 @@ test('@ux-audit-fase-a (1/4) paciente P-1 a P-8, pasos de reserva, estados, PDF,
 				service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking
 			) values
 				('${aptPendingId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '10 days', now() + interval '10 days 1 hour', now() + interval '10 days', now() + interval '10 days 1 hour',
+				 ${seededHour('seeded_starts', 'pending')},
 				 'reserved', 'manual', '${aptPendingToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptReportedId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '12 days', now() + interval '12 days 1 hour', now() + interval '12 days', now() + interval '12 days 1 hour',
+				 ${seededHour('seeded_starts', 'reported')},
 				 'reserved', 'manual', '${aptReportedToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptVideoId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '11 days', now() + interval '11 days 1 hour', now() + interval '11 days', now() + interval '11 days 1 hour',
+				 ${seededHour('seeded_starts', 'video')},
 				 'reserved', 'manual', '${aptVideoToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptPaidId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '14 days', now() + interval '14 days 1 hour', now() + interval '14 days', now() + interval '14 days 1 hour',
+				 ${seededHour('seeded_starts', 'paid')},
 				 'confirmed', 'manual', '${aptPaidToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptCutoffId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '20 hours', now() + interval '21 hours', now() + interval '20 hours', now() + interval '21 hours',
+				 ${seededHour('seeded_starts', 'cutoff')},
 				 'reserved', 'manual', '${aptCutoffToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez'),
 				('${aptPastId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end), (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end) + interval '1 hour', (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end), (case when date_trunc('month', (now() - interval '2 days') at time zone 'America/Argentina/Buenos_Aires') = date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires') then now() - interval '2 days' else now() - interval '10 minutes' end) + interval '1 hour',
+				 ${seededHour('seeded_starts', 'past')},
 				 'confirmed', 'manual', '${aptPastToken}', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Marta Lucía Benítez');
 			insert into public.appointment_booking_contexts(
 				appointment_id, business_id, integration_id, integration_revision, contract_version,
@@ -844,6 +855,15 @@ test('@ux-audit-fase-a (2/4) secretaria S-1 a S-6, señas completas (4 secciones
 				transfer_details = excluded.transfer_details, applies_to_manual = excluded.applies_to_manual;
 			insert into public.patients(id, business_id, owner_id, full_name, phone, phone_e164, email)
 			values ('${patientId}', '${f.businessId}', '${owner.user_id}', 'Carlos Alberto Gómez', '3415558800', '+5493415558800', 'carlos.gomez@example.test');
+			-- Como en 1/4, cada turno busca su primera franja libre; el de 18 horas, hasta 6 horas antes.
+			${freeAppointmentStartSql(f.businessId, link.service_id, link.professional_id)}
+			create temporary table seeded_starts on commit drop as select
+				pg_temp.free_appointment_start(now() + interval '5 days', interval '30 minutes', 24, now()) as reported,
+				pg_temp.free_appointment_start(now() + interval '6 days', interval '30 minutes', 24, now()) as expiring,
+				pg_temp.free_appointment_start(now() + interval '7 days', interval '30 minutes', 24, now()) as expired,
+				pg_temp.free_appointment_start(now() + interval '9 days', interval '30 minutes', 24, now()) as later,
+				pg_temp.free_appointment_start(now() + interval '15 days', interval '30 minutes', 24, now()) as credit,
+				pg_temp.free_appointment_start(now() + interval '18 hours', interval '-30 minutes', 12, now()) as cutoff_paid;
 			insert into public.appointments(
 				id, business_id, patient_id, service_id, professional_id,
 				starts_at, ends_at, blocking_starts_at, blocking_ends_at,
@@ -851,22 +871,22 @@ test('@ux-audit-fase-a (2/4) secretaria S-1 a S-6, señas completas (4 secciones
 				service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking
 			) values
 				('${aptReportedId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '5 days', now() + interval '5 days 1 hour', now() + interval '5 days', now() + interval '5 days 1 hour',
+				 ${seededHour('seeded_starts', 'reported')},
 				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptExpiringId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '6 days', now() + interval '6 days 1 hour', now() + interval '6 days', now() + interval '6 days 1 hour',
+				 ${seededHour('seeded_starts', 'expiring')},
 				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptExpiredId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '7 days', now() + interval '7 days 1 hour', now() + interval '7 days', now() + interval '7 days 1 hour',
+				 ${seededHour('seeded_starts', 'expired')},
 				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptLaterId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '9 days', now() + interval '9 days 1 hour', now() + interval '9 days', now() + interval '9 days 1 hour',
+				 ${seededHour('seeded_starts', 'later')},
 				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptCreditSrcId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '15 days', now() + interval '15 days 1 hour', now() + interval '15 days', now() + interval '15 days 1 hour',
+				 ${seededHour('seeded_starts', 'credit')},
 				 'reserved', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez'),
 				('${aptCutoffPaidId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
-				 now() + interval '18 hours', now() + interval '19 hours', now() + interval '18 hours', now() + interval '19 hours',
+				 ${seededHour('seeded_starts', 'cutoff_paid')},
 				 'confirmed', 'manual', '${svcEsc}', '${profEsc}', ${service.duration_minutes}, 'Carlos Alberto Gómez');
 			-- 1. Avisó que pagó
 			update public.appointment_deposits

@@ -58,7 +58,9 @@ begin
    values(v_business,v_patient,v_service,v_professional,v_starts,v_starts+make_interval(mins=>v_minutes),v_starts,v_starts+make_interval(mins=>v_minutes),
     'reserved','manual','Consulta','Profesional sintético '||clinic,v_minutes)
    returning id into v_appointment;
-   perform public.save_appointment_push_subscription(v_business,v_appointment,'${sink}/'||clinic||'-'||item,'${p256dh}','${auth}','Escenario staging',now());
+   -- Activated two days before: since 2-dic-2026 (lote 6) a reminder enabled with less than 24 h left gets no 24 h
+   -- reminder, and this scenario measures exactly that queue.
+   perform public.save_appointment_push_subscription(v_business,v_appointment,'${sink}/'||clinic||'-'||item,'${p256dh}','${auth}','Escenario staging',now()-interval '2 days');
   end loop;
  end loop;
 end $$;

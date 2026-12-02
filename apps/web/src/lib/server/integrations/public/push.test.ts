@@ -921,6 +921,7 @@ describe('resetPushRemindersForReschedule', () => {
 			push_2h_claim_token: null,
 			push_2h_retry_at: null,
 			push_2h_failures: 0,
+			reminders_since: now.toISOString(),
 			updated_at: now.toISOString()
 		});
 		expect(calls.eq).toEqual([

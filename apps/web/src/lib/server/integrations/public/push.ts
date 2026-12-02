@@ -667,6 +667,8 @@ export const resetPushRemindersForReschedule = async (
 			push_2h_claim_token: null,
 			push_2h_retry_at: null,
 			push_2h_failures: 0,
+			// Como el disparador de la base: los avisos del horario nuevo corren desde la reprogramación (lote 6).
+			reminders_since: now,
 			updated_at: now
 		})
 		.eq('business_id', input.businessId)

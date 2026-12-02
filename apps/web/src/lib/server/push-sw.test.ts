@@ -105,13 +105,42 @@ describe('push service worker', () => {
 				}
 			},
 			tag: 'turno-apt-1-24h',
-			renotify: true
+			renotify: true,
+			icon: '/notificacion-icono.png',
+			badge: '/notificacion-insignia.png'
 		});
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(JSON.parse(fetchMock.mock.calls[0][1].body).stage).toBe('displayed');
 		expect(fetchMock.mock.calls[0][0]).toBe(
 			'https://turnos.example/turno/token/push/receipt'
 		);
+	});
+
+	// Sin un ícono que cargue, Chrome muestra la inicial del sitio en un círculo gris (Samsung real, 2-dic-2026):
+	// cada archivo que nombra la notificación tiene que existir, ser PNG y tener su tamaño. La insignia necesita
+	// transparencia, porque Android sólo usa esa capa en la barra de estado.
+	it('toda notificación lleva el ícono y la insignia, y los dos archivos existen con su tamaño', async () => {
+		const { listeners, showNotification } = loadWorker();
+		let work: Promise<unknown> | null = null;
+		listeners.push?.({
+			data: { json: () => ({ title: 'Recordatorio de turno', body: 'Mañana a las 10:00' }) },
+			waitUntil: (promise: Promise<unknown>) => {
+				work = promise;
+			}
+		});
+		await work;
+		const options = showNotification.mock.calls[0][1] as { icon: string; badge: string };
+		const png = async (path: string) => {
+			const bytes = await readFile(new URL('../../../static' + path, import.meta.url));
+			expect(bytes.subarray(0, 8).toString('hex'), path).toBe('89504e470d0a1a0a');
+			expect(bytes.subarray(12, 16).toString('latin1'), path).toBe('IHDR');
+			return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), colorType: bytes[25] };
+		};
+		expect(options.icon).toMatch(/^\/[a-z-]+\.png$/);
+		expect(options.badge).toMatch(/^\/[a-z-]+\.png$/);
+		expect(await png(options.icon)).toMatchObject({ width: 192, height: 192 });
+		// Tipo de color 6: RGBA.
+		expect(await png(options.badge)).toEqual({ width: 96, height: 96, colorType: 6 });
 	});
 
 	it('una falla del acuse nunca impide mostrar la notificación', async () => {
