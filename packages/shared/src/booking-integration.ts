@@ -23,9 +23,15 @@ export type BookingIntakeField = {
 	help?: string;
 	maxLength?: number;
 	options?: string[];
+	/** Indicaciones por opción (por ejemplo, qué traer según la obra social); sólo en preguntas de opciones. */
+	optionNotes?: BookingOptionNote[];
 	patientField?: 'insurance' | 'insurance_plan' | 'birth_date' | 'age' | 'medication' | 'background' | 'allergies' | 'dni' | 'address' | 'custom';
 };
+export type BookingOptionNote = { text: string; options: string[] };
 export type BookingIntakeAnswers = Record<string, string | boolean>;
+/** Los mismos límites que la base (migración 20261202010000). */
+export const BOOKING_OPTION_NOTES_MAX = 12;
+export const BOOKING_OPTION_NOTE_TEXT_MAX = 1000;
 /** A choice question's options. A practice's insurance list can exceed 20; the database checks the same bound. */
 export const BOOKING_CHOICE_OPTIONS_MAX = 40;
 export type BookingModalityWindow = {
@@ -101,7 +107,7 @@ export function parseBookingIntakeFields(value: unknown): BookingIntakeField[] {
 	const ids = new Set<string>();
 	return value.map((field) => {
 		if (!plainObject(field) || Object.keys(field).some((key) =>
-			!['id', 'label', 'kind', 'required', 'help', 'maxLength', 'options', 'patientField'].includes(key))) {
+			!['id', 'label', 'kind', 'required', 'help', 'maxLength', 'options', 'optionNotes', 'patientField'].includes(key))) {
 			throw new BookingIntegrationValidationError('BOOKING_INTAKE_SCHEMA_INVALID');
 		}
 		if (typeof field.id !== 'string' || !/^[a-z][a-z0-9_]{0,47}$/.test(field.id) ||
@@ -127,7 +133,18 @@ export function parseBookingIntakeFields(value: unknown): BookingIntakeField[] {
 				new Set(field.options).size !== field.options.length) {
 				throw new BookingIntegrationValidationError('BOOKING_INTAKE_SCHEMA_INVALID');
 			}
-		} else if (field.options !== undefined) throw new BookingIntegrationValidationError('BOOKING_INTAKE_SCHEMA_INVALID');
+			if (field.optionNotes !== undefined) {
+				const options = field.options as string[];
+				if (!Array.isArray(field.optionNotes) || field.optionNotes.length < 1 || field.optionNotes.length > BOOKING_OPTION_NOTES_MAX ||
+					field.optionNotes.some((note) => !plainObject(note) || Object.keys(note).some((key) => !['text', 'options'].includes(key)) ||
+						typeof note.text !== 'string' || !note.text.trim() || note.text.length > BOOKING_OPTION_NOTE_TEXT_MAX ||
+						!Array.isArray(note.options) || note.options.length < 1 || note.options.length > BOOKING_CHOICE_OPTIONS_MAX ||
+						note.options.some((option) => typeof option !== 'string' || !options.includes(option)) ||
+						new Set(note.options).size !== note.options.length)) {
+					throw new BookingIntegrationValidationError('BOOKING_INTAKE_SCHEMA_INVALID');
+				}
+			}
+		} else if (field.options !== undefined || field.optionNotes !== undefined) throw new BookingIntegrationValidationError('BOOKING_INTAKE_SCHEMA_INVALID');
 		return { ...field } as BookingIntakeField;
 	});
 }

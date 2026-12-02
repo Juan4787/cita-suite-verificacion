@@ -62,6 +62,7 @@
 			practiceWhatsApp: PracticeWhatsAppNotice | null;
 			depositWhatsApp: DepositWhatsAppNotices | null;
 			rebookUrl: string | null;
+			insuranceInstructions?: { insurance: string | null; notes: string[] } | null;
 		};
 		form?: PatientManagementFeedback;
 	} = $props();
@@ -1635,8 +1636,11 @@
 			{#if appointment?.business?.logo_url}
 				<img src={appointment.business.logo_url} alt={appointment.business.name} class="mb-5 h-16 w-16 rounded-2xl object-cover" />
 			{/if}
-			<h1 class="ux-title">{data.created ? 'Tu turno quedó reservado' : 'Tu turno'}</h1>
-			{#if isActive && whenLabels}
+			<!-- Un enlace que no lleva a ningún turno dice qué hacer, como la página de error (UX-024). -->
+			<h1 class="ux-title">{!appointment ? 'No encontramos este turno' : data.created ? 'Tu turno quedó reservado' : 'Tu turno'}</h1>
+			{#if !appointment}
+				<p class="ux-subtitle">Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.</p>
+			{:else if isActive && whenLabels}
 				<p class="ux-subtitle">{managementDecision ? whenLabels.full : `Te esperamos el ${whenLabels.full}.`}</p>
 			{:else}
 				<p class="ux-subtitle">{data.message}</p>
@@ -1752,10 +1756,23 @@
 				</section>
 			{/if}
 
-			{#if !managementDecision && appointment.patient_instructions_snapshot}
-				<section class="ux-card">
+			{#if !managementDecision && (appointment.patient_instructions_snapshot || data.insuranceInstructions)}
+				<section class="ux-card" data-turn-instructions>
 					<h2 class="ux-section-title">Indicaciones para tu turno</h2>
-					<p class="mt-2 whitespace-pre-wrap break-words">{appointment.patient_instructions_snapshot}</p>
+					{#if appointment.patient_instructions_snapshot}
+						<p class="mt-2 whitespace-pre-wrap break-words">{appointment.patient_instructions_snapshot}</p>
+					{/if}
+					<!-- Sólo lo de la obra social del paciente, nunca la lista de todas (decisión de Juan del 1 de diciembre de 2026). -->
+					{#if data.insuranceInstructions}
+						<h3 class="mt-4 font-bold text-fg bk-text">
+							{data.insuranceInstructions.insurance ? `Qué traer por tu obra social (${data.insuranceInstructions.insurance})` : 'Qué traer por tu obra social'}
+						</h3>
+						<ul class="mt-2 list-disc space-y-1 pl-5" data-insurance-instructions>
+							{#each data.insuranceInstructions.notes as note}
+								<li class="whitespace-pre-wrap break-words">{note}</li>
+							{/each}
+						</ul>
+					{/if}
 				</section>
 			{/if}
 
@@ -1819,8 +1836,6 @@
 			{#if !managementDecision && isActive && data.remindersEnabled}
 				{@render copyDetailsCard()}
 			{/if}
-		{:else}
-			<section class="ux-card">No encontramos un turno asociado a este enlace.</section>
 		{/if}
 	</div>
 </main>

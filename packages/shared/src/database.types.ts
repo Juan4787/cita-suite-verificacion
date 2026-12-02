@@ -4519,6 +4519,10 @@ export type Database = {
           error: true
         } & "the function public.appointment_deposit_financials with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      appointment_insurance_instructions: {
+        Args: { p_appointment_id: string }
+        Returns: Json
+      }
       appointment_management_revision: {
         Args: { "": Database["public"]["Tables"]["appointments"]["Row"] }
         Returns: {

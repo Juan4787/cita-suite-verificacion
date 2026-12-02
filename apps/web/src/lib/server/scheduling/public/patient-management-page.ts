@@ -13,6 +13,7 @@ import {
 } from '$lib/server/scheduling/public/public-appointments';
 import { canRegisterCalendarAction, markCalendarOffered } from '$lib/server/integrations/public/calendar-tracking';
 import { buildPracticeWhatsAppNotice, buildTurnWhatsAppNotices } from '$lib/server/scheduling/public/practice-whatsapp';
+import { loadInsuranceInstructions } from '$lib/server/scheduling/public/insurance-instructions';
 import {
 	getGoogleCalendarPublicMessage,
 	loadGoogleCalendarUiState,
@@ -205,6 +206,12 @@ const load = async (event: RequestEvent) => {
 				logServerFailure('Error resolviendo dónde volver a reservar', rebookError);
 			}
 		}
+		// Indicaciones de la obra social actual del paciente: sólo con el turno activo y después de comprobar
+		// el acceso (decisión de Juan del 1 de diciembre de 2026). Si la lectura falla, la página sigue.
+		const insuranceInstructions =
+			appointment && !appointment.is_past && appointment.status !== 'cancelled'
+				? await loadInsuranceInstructions(supabase, appointment.id)
+				: null;
 		const whatsAppNotices = appointment
 			? buildTurnWhatsAppNotices(appointment, { created })
 			: { depositWhatsApp: null, practiceWhatsApp: null };
@@ -237,6 +244,7 @@ const load = async (event: RequestEvent) => {
 			message: appointment ? (appointment.status === 'cancelled' ? 'Este turno ya fue cancelado.' : appointment.is_past ? 'Este turno ya no admite cambios online.' : appointment.status === 'confirmed' ? 'Tu turno está confirmado.' : appointment.status === 'reschedule_requested' ? 'Este turno tiene un pedido de reprogramación pendiente.' : 'Tu turno está reservado.') : 'El enlace no es válido o ya no está disponible.',
 			created,
 			informationSaved: appointment !== null && url.searchParams.get('informacion') === 'guardada',
+			insuranceInstructions,
 			...whatsAppNotices,
 			rebookUrl,
 			suggestedAction: url.searchParams.get('accion') ?? '',

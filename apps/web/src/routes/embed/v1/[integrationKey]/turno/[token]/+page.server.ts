@@ -3,6 +3,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { resolveBookingIntegrationRequest } from '$lib/server/sites/public/booking-integration-request';
 import { loadPatientManagementView } from '$lib/server/scheduling/public/patient-management';
 import { practiceForErrorPage } from '$lib/server/sites/public/practice-error';
+import { loadInsuranceInstructions } from '$lib/server/scheduling/public/insurance-instructions';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -34,6 +35,9 @@ export const load: PageServerLoad = async (event) => {
         for (const key of ['creado', 'recuperado']) if (url.searchParams.get(key) === '1') query.set(key, '1');
         redirect(303, '/turno/' + params.token + (query.size ? '?' + query : ''));
     }
+    const insuranceInstructions = !appointment.is_past && appointment.status !== 'cancelled'
+        ? await loadInsuranceInstructions(supabase, appointment.id)
+        : null;
     const start = new URLSearchParams();
     for (const key of ['parent_origin', 'instance_id']) { const value = url.searchParams.get(key); if (value) start.set(key, value); }
     return {
@@ -43,6 +47,7 @@ export const load: PageServerLoad = async (event) => {
         bookingStartUrl: '/embed/v1/' + integration.publicKey + '?' + start,
         recovered: url.searchParams.get('recuperado') === '1',
         appointment,
+        insuranceInstructions,
         theme: appointment.booking_context?.theme ?? integration.theme,
         publicKey: integration.publicKey
     };

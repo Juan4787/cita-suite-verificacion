@@ -100,7 +100,18 @@
                     {#if registeredPriceNotice}<p class="mt-2 text-sm text-fg-70 bk-muted">{registeredPriceNotice}</p>{/if}
                 </section>
             {/if}
-            {#if data.appointment.patient_instructions_snapshot}<section class="ux-card"><h2 class="ux-section-title">Indicaciones para tu turno</h2><p class="mt-2 whitespace-pre-wrap break-words">{data.appointment.patient_instructions_snapshot}</p></section>{/if}
+            {#if data.appointment.patient_instructions_snapshot || data.insuranceInstructions}
+                <section class="ux-card" data-turn-instructions>
+                    <h2 class="ux-section-title">Indicaciones para tu turno</h2>
+                    {#if data.appointment.patient_instructions_snapshot}<p class="mt-2 whitespace-pre-wrap break-words">{data.appointment.patient_instructions_snapshot}</p>{/if}
+                    {#if data.insuranceInstructions}
+                        <h3 class="mt-4 font-bold">{data.insuranceInstructions.insurance ? `Qué traer por tu obra social (${data.insuranceInstructions.insurance})` : 'Qué traer por tu obra social'}</h3>
+                        <ul class="mt-2 list-disc space-y-1 pl-5" data-insurance-instructions>
+                            {#each data.insuranceInstructions.notes as note}<li class="whitespace-pre-wrap break-words">{note}</li>{/each}
+                        </ul>
+                    {/if}
+                </section>
+            {/if}
         </div>
     </main>
 </BookingAppearance>

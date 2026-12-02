@@ -296,8 +296,8 @@ test('@candidate-behavior Fase C lote 5: la página de error del paciente dice q
 	test.setTimeout(120_000);
 	const f = ownedAppointmentFixture();
 	const expected404 = (failure: { status: number; method: string; path: string }) =>
-		failure.status === 404 && failure.method === 'GET' && /^\/(turno|reservar|embed|odonto)\//.test(failure.path);
-	const health = await observeRenderHealth(page, expected404, 4);
+		failure.status === 404 && failure.method === 'GET' && /^\/(reservar|embed|odonto)\//.test(failure.path);
+	const health = await observeRenderHealth(page, expected404, 3);
 	const origin = new URL(process.env.E2E_BASE_URL!).origin;
 	const business = await must(f.admin.from('businesses').select('name').eq('id', f.businessId).single());
 	const missingToken = 'f'.repeat(64);
@@ -313,8 +313,10 @@ test('@candidate-behavior Fase C lote 5: la página de error del paciente dice q
 		}
 	};
 
+	// Un enlace de turno bien formado que no lleva a ningún turno lo resuelve la página del turno, con el
+	// mismo texto; los demás llegan a la página de error.
 	const turn = await page.goto(`${origin}/turno/${missingToken}`);
-	expect(turn?.status()).toBe(404);
+	expect(turn?.status()).toBe(200);
 	await expectPatientError('No encontramos este turno', 'Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.');
 
 	const booking = await page.goto(`${origin}/reservar/no-existe-${randomUUID().slice(0, 8)}`);
@@ -335,4 +337,91 @@ test('@candidate-behavior Fase C lote 5: la página de error del paciente dice q
 	expect(staff?.status()).toBe(404);
 	await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 	await health.assertAndAttach(info, 'fase-c-lote5-health');
+});
+
+test('@candidate-behavior Fase C lote 4: indicaciones por obra social, del editor del profesional a la página del turno', async ({ page }, info) => {
+	test.setTimeout(180_000);
+	const f = ownedAppointmentFixture();
+	const origin = new URL(process.env.E2E_BASE_URL!).origin;
+	const health = await observeRenderHealth(page);
+	const link = await must(f.admin.from('professional_services').select('professional_id, service_id').eq('business_id', f.businessId).limit(1).single());
+	const professional = await must(f.admin.from('professionals').select('name').eq('business_id', f.businessId).eq('id', link.professional_id).single());
+	const service = await must(f.admin.from('services').select('name, duration_minutes').eq('id', link.service_id).eq('business_id', f.businessId).single());
+	const owner = await must(f.admin.from('business_users').select('user_id').eq('business_id', f.businessId).eq('role', 'owner').single());
+	const previousForm = f.sql(`select coalesce((select row_to_json(x)::text from (select fields, revision from public.professional_booking_forms where professional_id = '${link.professional_id}') x), 'null');`);
+	const patientId = randomUUID();
+	const appointmentId = randomUUID();
+	const token = (randomUUID() + randomUUID()).replaceAll('-', '');
+	const esc = (value: string | null) => (value === null ? 'null' : `'${value.replaceAll("'", "''")}'`);
+	const day = (offset: number, time: string) =>
+		`(((now() at time zone 'America/Argentina/Buenos_Aires')::date + ${offset}) + time '${time}') at time zone 'America/Argentina/Buenos_Aires'`;
+	const field = {
+		id: 'q_obra_social_fase_c', label: 'Obra social', kind: 'choice', required: false, patientField: 'insurance',
+		options: ['Particular', 'IAPOS', 'Sancor', 'OSPAC']
+	};
+
+	try {
+		f.sql(`begin;
+			insert into public.professional_booking_forms(business_id, professional_id, fields)
+			values ('${f.businessId}', '${link.professional_id}', ${esc(JSON.stringify([field]))}::jsonb)
+			on conflict (professional_id) do update set fields = excluded.fields, revision = public.professional_booking_forms.revision + 1;
+			insert into public.patients(id, business_id, owner_id, full_name, phone, phone_e164, insurance)
+			values ('${patientId}', '${f.businessId}', '${owner.user_id}', 'Pía Sosa', '3415559900', '+5493415559900', 'Sancor');
+			insert into public.appointments(
+				id, business_id, patient_id, service_id, professional_id, starts_at, ends_at, blocking_starts_at, blocking_ends_at,
+				status, source, confirmation_token, service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking
+			) values ('${appointmentId}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
+				${day(14, '03:00')}, ${day(14, '04:00')}, ${day(14, '03:00')}, ${day(14, '04:00')},
+				'reserved', 'manual', '${token}', ${esc(service.name)}, ${esc(professional.name)}, ${service.duration_minutes}, 'Pía Sosa');
+			commit;`);
+
+		// El profesional carga dos indicaciones desde su editor y las guarda.
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await loginWithSharedSession(page, { email: f.email, password: f.password });
+		await open(page, `${origin}/odonto/profesionales/${link.professional_id}/preguntas`);
+		const row = page.locator(`[data-question-id="${field.id}"]`);
+		await row.locator('summary', { hasText: 'Editar pregunta' }).click();
+		const add = row.getByRole('button', { name: 'Agregar indicación' });
+		for (const [text, options] of [
+			['Credencial y número de afiliado.', ['Sancor', 'OSPAC']],
+			['Orden digital, obtenida desde la app Mi IAPOS.', ['IAPOS']]
+		] as const) {
+			await add.click();
+			const note = row.locator('[data-option-note]').last();
+			await note.getByRole('textbox', { name: 'Texto' }).fill(text);
+			for (const option of options) await note.getByRole('checkbox', { name: option, exact: true }).check();
+		}
+		await page.getByRole('button', { name: 'Guardar preguntas' }).click();
+		await expect.poll(() => f.sql(`select fields->0->'optionNotes' from public.professional_booking_forms where professional_id = '${link.professional_id}';`))
+			.toContain('Credencial y número de afiliado.');
+		expect(JSON.parse(f.sql(`select fields->0->'optionNotes' from public.professional_booking_forms where professional_id = '${link.professional_id}';`))).toEqual([
+			{ text: 'Credencial y número de afiliado.', options: ['Sancor', 'OSPAC'] },
+			{ text: 'Orden digital, obtenida desde la app Mi IAPOS.', options: ['IAPOS'] }
+		]);
+
+		// El paciente con Sancor ve sólo lo suyo, en el teléfono, sin listas de otras obras sociales.
+		await page.setViewportSize({ width: 390, height: 844 });
+		await open(page, `${origin}/turno/${token}`);
+		const instructions = page.locator('[data-turn-instructions]');
+		await expect(instructions.getByRole('heading', { name: 'Qué traer por tu obra social (Sancor)' })).toBeVisible();
+		await expect(instructions.locator('[data-insurance-instructions] li')).toHaveText(['Credencial y número de afiliado.']);
+		await expect(instructions).not.toContainText('IAPOS');
+		expect(await layoutIssues(page, CONTROLS, 'main')).toEqual([]);
+
+		// Si el personal corrige la obra social en la ficha, el turno muestra la nueva.
+		f.sql(`update public.patients set insurance = 'IAPOS' where id = '${patientId}';`);
+		await open(page, `${origin}/turno/${token}`);
+		await expect(instructions.locator('[data-insurance-instructions] li')).toHaveText(['Orden digital, obtenida desde la app Mi IAPOS.']);
+		await health.assertAndAttach(info, 'fase-c-lote4-health');
+	} finally {
+		const previous = previousForm === 'null' ? null : (JSON.parse(previousForm) as { fields: unknown });
+		f.sql(`begin;
+			delete from public.audit_logs where business_id='${f.businessId}' and (entity_id='${patientId}' or entity_id='${appointmentId}');
+			delete from public.appointments where id = '${appointmentId}';
+			delete from public.patients where id = '${patientId}';
+			${previous
+				? `update public.professional_booking_forms set fields = ${esc(JSON.stringify(previous.fields))}::jsonb, revision = revision + 1 where professional_id = '${link.professional_id}';`
+				: `delete from public.professional_booking_forms where professional_id = '${link.professional_id}';`}
+			commit;`);
+	}
 });

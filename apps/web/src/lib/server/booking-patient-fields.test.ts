@@ -27,3 +27,39 @@ describe('professional patient declarations', () => {
    }
  });
 });
+
+// Indicaciones por obra social (decisión de Juan del 1 de diciembre de 2026): las mismas reglas que la
+// base (migración 20261202010000), para que el editor no guarde algo que la base rechace.
+describe('indicaciones por opción de una pregunta', () => {
+ const insurance = (optionNotes?: unknown) => ({
+  id: 'q_insurance', label: 'Obra social', kind: 'choice', required: true, patientField: 'insurance',
+  options: ['Particular', 'IAPOS', 'Sancor', 'OSPAC'], ...(optionNotes === undefined ? {} : { optionNotes })
+ });
+ it('acepta grupos de texto con las opciones a las que aplican, una opción en varios grupos', () => {
+  const [parsed] = parseBookingIntakeFields([insurance([
+   { text: 'Orden digital, obtenida desde la app Mi IAPOS.', options: ['IAPOS'] },
+   { text: 'Credencial y número de afiliado.', options: ['Sancor', 'OSPAC'] },
+   { text: 'Requiere además token.', options: ['Sancor'] }
+  ])]);
+  expect(parsed.optionNotes).toEqual([
+   { text: 'Orden digital, obtenida desde la app Mi IAPOS.', options: ['IAPOS'] },
+   { text: 'Credencial y número de afiliado.', options: ['Sancor', 'OSPAC'] },
+   { text: 'Requiere además token.', options: ['Sancor'] }
+  ]);
+ });
+ it('rechaza lo que la base rechaza', () => {
+  for (const invalid of [
+   insurance([]),
+   insurance([{ text: 'x', options: ['Galeno'] }]),
+   insurance([{ text: '   ', options: ['IAPOS'] }]),
+   insurance([{ text: 'a'.repeat(1001), options: ['IAPOS'] }]),
+   insurance([{ text: 'x', options: ['IAPOS', 'IAPOS'] }]),
+   insurance([{ text: 'x', options: [] }]),
+   insurance([{ text: 'x', options: ['IAPOS'], extra: 1 }]),
+   insurance(Array.from({ length: 13 }, (_, index) => ({ text: 'g' + index, options: ['IAPOS'] }))),
+   { id: 'q_text', label: 'Texto', kind: 'text', required: false, maxLength: 100, optionNotes: [{ text: 'x', options: ['x'] }] }
+  ]) {
+   expect(() => parseBookingIntakeFields([invalid])).toThrow('BOOKING_INTAKE_SCHEMA_INVALID');
+  }
+ });
+});

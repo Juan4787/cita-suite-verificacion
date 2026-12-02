@@ -1057,6 +1057,42 @@ describe('tarjeta de recordatorios y orden de la página', () => {
 	});
 });
 
+// Decisión de Juan del 1 de diciembre de 2026: «me parece una aberración» listar requisitos de obras
+// sociales que el paciente no eligió. La página muestra sólo los de la suya.
+describe('indicaciones por obra social', () => {
+	afterEach(() => cleanup());
+
+	it('muestra sólo lo que tiene que traer por su obra social, junto a las indicaciones generales', () => {
+		installNotificationEnvironment();
+		render(Page, {
+			data: {
+				...pageData,
+				appointment: { ...appointment, patient_instructions_snapshot: 'Llegar 10 minutos antes.' },
+				insuranceInstructions: { insurance: 'Sancor', notes: ['Credencial y número de afiliado.', 'Requiere además token.'] }
+			}
+		});
+		const card = document.querySelector('[data-turn-instructions]') as HTMLElement;
+		expect(card).toHaveTextContent('Llegar 10 minutos antes.');
+		expect(screen.getByRole('heading', { name: 'Qué traer por tu obra social (Sancor)' })).toBeInTheDocument();
+		const items = Array.from(card.querySelectorAll('[data-insurance-instructions] li')).map((item) => item.textContent?.trim());
+		expect(items).toEqual(['Credencial y número de afiliado.', 'Requiere además token.']);
+		expect(card.textContent).not.toMatch(/IAPOS|OSPAC|Galeno/);
+	});
+
+	it('sin indicaciones generales igual muestra las de la obra social', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, insuranceInstructions: { insurance: 'IAPOS', notes: ['Orden digital, obtenida desde la app Mi IAPOS.'] } } });
+		expect(screen.getByRole('heading', { name: 'Indicaciones para tu turno' })).toBeInTheDocument();
+		expect(screen.getByText('Orden digital, obtenida desde la app Mi IAPOS.')).toBeInTheDocument();
+	});
+
+	it('sin indicaciones de ningún tipo no muestra la tarjeta', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, insuranceInstructions: null } });
+		expect(screen.queryByRole('heading', { name: 'Indicaciones para tu turno' })).toBeNull();
+	});
+});
+
 describe('calendario en iPhone', () => {
 	beforeEach(() => {
 		window.history.replaceState({}, '', '/turno/public-token');
@@ -1279,10 +1315,14 @@ describe('visibilidad de cancelación por estado y fecha', () => {
 describe('enlace sin turno', () => {
 	afterEach(() => cleanup());
 
-	it('explica que no encuentra el turno en vez de fallar al mostrar la página', () => {
+	// UX-024 (decisión de Juan del 1 de diciembre de 2026): el enlace roto dice qué hacer.
+	it('explica que no encuentra el turno y qué hacer, en vez de fallar al mostrar la página', () => {
 		render(Page, { data: { ...pageData, appointment: null, message: 'El enlace no es válido o no está disponible.' } });
-		expect(screen.getByText('No encontramos un turno asociado a este enlace.')).toBeInTheDocument();
-		expect(screen.getByText('El enlace no es válido o no está disponible.')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { level: 1, name: 'No encontramos este turno' })).toBeInTheDocument();
+		expect(
+			screen.getByText('Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.')
+		).toBeInTheDocument();
+		expect(document.querySelector('a[href="/"]')).toBeNull();
 	});
 });
 

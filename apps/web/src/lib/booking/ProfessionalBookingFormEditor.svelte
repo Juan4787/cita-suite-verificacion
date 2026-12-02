@@ -35,6 +35,12 @@
     { value: "dni", label: "DNI", kind: "text" },
     { value: "address", label: "Domicilio", kind: "text" },
   ];
+  // Una indicación sin texto o sin ninguna opción no se puede guardar (la base la rechazaría).
+  const notesIncomplete = $derived(
+    fields.some((field) =>
+      (field.optionNotes ?? []).some((note) => !note.text.trim() || note.options.length === 0),
+    ),
+  );
   const custom = $derived(
     fields.filter(
       (field) => !targets.some((target) => target.value === field.patientField),
@@ -263,9 +269,11 @@
       </ol>
     </details>{/if}
   <div class="question-footer">
-    <button class="ux-btn-primary" type="submit" disabled={!ready || saving}
+    <button class="ux-btn-primary" type="submit" disabled={!ready || saving || notesIncomplete}
       >{saving ? "Guardando…" : "Guardar preguntas"}</button
-    >{#if dirty}<span class="text-sm text-warning-100">Cambios sin guardar</span
+    >{#if notesIncomplete}<span class="text-sm text-warning-100" data-notes-incomplete
+        >Cada indicación necesita un texto y al menos una opción.</span
+      >{:else if dirty}<span class="text-sm text-warning-100">Cambios sin guardar</span
       >{/if}
   </div>
   <noscript
