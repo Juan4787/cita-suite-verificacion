@@ -94,8 +94,10 @@ export const buildTurnWhatsAppNotices = (
 	const depositWhatsApp = buildDepositWhatsAppNotices(appointment, options);
 	return {
 		depositWhatsApp,
+		// El aviso general es para dudas: nunca «avisar que reservaste», que la reserva ya hace sola
+		// (decisión de Juan del 1 de diciembre de 2026).
 		practiceWhatsApp: depositWhatsApp
 			? null
-			: (buildExpiredDepositWhatsAppNotice(appointment) ?? buildPracticeWhatsAppNotice(appointment, options))
+			: (buildExpiredDepositWhatsAppNotice(appointment) ?? buildPracticeWhatsAppNotice(appointment, { created: false }))
 	};
 };

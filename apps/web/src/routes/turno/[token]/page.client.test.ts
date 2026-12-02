@@ -309,7 +309,7 @@ describe('contextual auxiliary availability', () => {
 
 		expect(screen.getByRole('heading', { name: 'Tu turno quedó reservado' })).toBeInTheDocument();
 		expect(
-			screen.getByRole('heading', { name: 'Último paso: activá el recordatorio' })
+			screen.getByRole('heading', { name: 'Último paso: Activá el recordatorio' })
 		).toBeInTheDocument();
 		expect(screen.queryByText('¿Tu teléfono es Samsung?')).not.toBeInTheDocument();
 
@@ -448,7 +448,9 @@ describe('contextual auxiliary availability', () => {
 		expect(environment.requestPermission).toHaveBeenCalledOnce();
 		expect(environment.postRequests()).toBe(0);
 		expect(await screen.findByRole('link', { name: 'Guardar en mi calendario' })).toHaveAttribute('href', '/turno/public-token/calendario.ics?p=phone');
-		expect(screen.getByText(/A veces el navegador no muestra la pregunta/)).toBeInTheDocument();
+		expect(screen.getByText(/a veces el navegador no muestra la pregunta/)).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Falta un paso: Guardalo en tu calendario' })).toBeInTheDocument();
+		expect(screen.getByText(/Con el calendario, el aviso te llega igual/)).toBeInTheDocument();
 		expect(screen.getByText('Prefiero recibir el aviso en este teléfono')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Preguntar de nuevo' })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Activar recordatorio' })).not.toBeInTheDocument();
@@ -650,13 +652,17 @@ describe('contextual auxiliary availability', () => {
 		expect(screen.getByText(/hay que volver a guardarlo/)).toBeInTheDocument();
 	});
 
-	it('si ya recibe recordatorios por correo no presenta el aviso del teléfono como obligatorio', () => {
+	// Decisión de Juan del 1 de diciembre de 2026: «te vamos a recordar el turno por correo» incentivaba a
+	// no activar el aviso; aunque el correo esté activo, la tarjeta pide activarlo y no nombra el correo.
+	it('aunque reciba recordatorios por correo, pide activar el aviso y nunca nombra el correo', () => {
 		installNotificationEnvironment();
-		render(Page, { data: { ...pageData, emailRemindersActive: true } });
+		render(Page, { data: { ...pageData, created: true, emailRemindersActive: true } });
 
-		expect(screen.getByRole('heading', { name: 'Te vamos a recordar el turno por correo' })).toBeInTheDocument();
-		expect(screen.queryByRole('heading', { name: 'Último paso: activá el recordatorio' })).not.toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Último paso: Activá el recordatorio' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Activar recordatorio' })).toBeInTheDocument();
+		const card = document.querySelector('[data-reminder-card]') as HTMLElement;
+		expect(card.textContent).not.toMatch(/correo/i);
+		expect(screen.queryByText(/Te vamos a recordar el turno por correo/)).toBeNull();
 	});
 
 	it('muestra la pregunta al volver del calendario sin recargar la página', async () => {
@@ -684,17 +690,17 @@ describe('contextual auxiliary availability', () => {
 			await screen.findByText('¿Pudiste guardar el turno en tu calendario?')
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole('heading', { name: 'Último paso: confirmá el calendario' })
+			screen.getByRole('heading', { name: 'Falta un paso: Confirmá el calendario' })
 		).toBeInTheDocument();
 		expect(screen.queryByRole('link', { name: 'Guardar en mi calendario' })).not.toBeInTheDocument();
 		const requestsBeforeAnswer = vi.mocked(fetch).mock.calls.length;
 		await fireEvent.click(screen.getByRole('button', { name: 'Sí, quedó guardado' }));
 
 		expect(
-			await screen.findByRole('heading', { name: 'Turno guardado en tu calendario' })
+			await screen.findByRole('heading', { name: 'Guardado en tu calendario' })
 		).toBeInTheDocument();
-		expect(screen.getByText('Listo, quedó guardado')).toBeInTheDocument();
 		expect(screen.getByText(/Tu calendario va a usar sus propios avisos/)).toBeInTheDocument();
+		expect(document.querySelector('[data-reminder-card]')).toHaveAttribute('data-reminder-state', 'done');
 		expect(vi.mocked(fetch).mock.calls).toHaveLength(requestsBeforeAnswer);
 		expect(environment.postRequests()).toBe(1);
 	});
@@ -733,7 +739,7 @@ describe('contextual auxiliary availability', () => {
 			await screen.findByText('¿Pudiste guardar el turno en tu calendario?')
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole('heading', { name: 'Último paso: confirmá el calendario' })
+			screen.getByRole('heading', { name: 'Falta un paso: Confirmá el calendario' })
 		).toBeInTheDocument();
 		expect(environment.postRequests()).toBe(1);
 	});
@@ -908,6 +914,149 @@ describe('contextual auxiliary availability', () => {
 	});
 });
 
+// Diseño de la sección de recordatorios aprobado por Juan el 1 de diciembre de 2026
+// (docs/plans/diseno-seccion-recordatorios.md y docs/plans/implementacion-decisiones-20261201.md, 6.9 y 6.10).
+describe('tarjeta de recordatorios y orden de la página', () => {
+	const reminderCard = () => document.querySelector('[data-reminder-card]') as HTMLElement | null;
+	const before = (first: Element, second: Element) =>
+		Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+	const pendingDeposit = {
+		amount: 40000,
+		due_at: '2026-08-08T15:00:00.000Z',
+		status: 'pending' as const,
+		auto_cancel: true,
+		patient_payment_notice_at: null,
+		waived_reason: null
+	};
+	const withDeposit = (deposit: Record<string, unknown>) =>
+		({ ...appointment, deposit, deposit_transfer_details: 'Alias natalia.frutos', can_confirm: false }) as never;
+	const at = (now: string) => ({ ...pageData.management, now });
+
+	beforeEach(() => {
+		window.history.replaceState({}, '', '/turno/public-token');
+		sessionStorage.clear();
+		localStorage.clear();
+	});
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	it('sin seña, los recordatorios son lo primero después del encabezado', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, created: true, bookingInformationEnabled: true } });
+		const card = reminderCard()!;
+		expect(card).toBeInTheDocument();
+		expect(before(card, screen.getByRole('heading', { name: 'Información para tu consulta' }))).toBe(true);
+		expect(before(card, screen.getByRole('heading', { name: 'Resumen de la reserva' }))).toBe(true);
+		expect(card.querySelector('[data-attention]')).toHaveAttribute('data-attention', 'on');
+	});
+
+	it('con la seña pendiente, la seña va primero, los recordatorios segundos y sin rótulo ni pulso', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, created: true, appointment: withDeposit(pendingDeposit) } });
+		const deposit = document.querySelector('#sena-del-turno')!;
+		const card = reminderCard()!;
+		expect(before(deposit, card)).toBe(true);
+		expect(screen.getByRole('heading', { name: 'Activá el recordatorio' })).toBeInTheDocument();
+		expect(screen.queryByText('Último paso')).toBeNull();
+		expect(card.querySelector('[data-attention]')).toHaveAttribute('data-attention', 'off');
+	});
+
+	it('después de avisar la transferencia, la tarjeta recupera su rótulo y su pulso', () => {
+		installNotificationEnvironment();
+		render(Page, {
+			data: { ...pageData, created: true, appointment: withDeposit({ ...pendingDeposit, patient_payment_notice_at: '2026-08-02T12:00:00.000Z' }) }
+		});
+		expect(screen.getByRole('heading', { name: 'Último paso: Activá el recordatorio' })).toBeInTheDocument();
+		expect(reminderCard()!.querySelector('[data-attention]')).toHaveAttribute('data-attention', 'on');
+	});
+
+	it('al volver sin aviso dice «Falta un paso»', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, created: false } });
+		expect(screen.getByRole('heading', { name: 'Falta un paso: Activá el recordatorio' })).toBeInTheDocument();
+	});
+
+	it('dice los momentos reales de los dos avisos, con la hora del consultorio', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, created: true } });
+		// Turno: lunes 10 de agosto a las 12:00 en Buenos Aires.
+		expect(reminderCard()).toHaveTextContent(
+			'Te avisamos en este teléfono el domingo 9 de agosto a las 12:00 y el lunes 10 de agosto a las 10:00.'
+		);
+	});
+
+	it('a menos de 24 horas nombra sólo el aviso de 2 horas antes', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, management: at('2026-08-10T00:00:00.000Z') } });
+		expect(reminderCard()).toHaveTextContent(
+			'Te avisamos en este teléfono el lunes 10 de agosto a las 10:00, 2 horas antes del turno.'
+		);
+	});
+
+	it('a menos de 2 horas no muestra la tarjeta: ya no queda aviso que programar', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, management: at('2026-08-10T13:30:00.000Z') } });
+		expect(reminderCard()).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Activar recordatorio' })).toBeNull();
+	});
+
+	it('la alternativa es un enlace debajo, y «Copiar detalles» queda fuera de la tarjeta, al final', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, created: true } });
+		const card = reminderCard()!;
+		expect(card.querySelector('summary')?.textContent?.trim()).toBe('Prefiero guardarlo en mi calendario');
+		expect(card.textContent).not.toContain('Copiar detalles del turno');
+		const copy = document.querySelector('[data-copy-details]')!;
+		expect(copy).toHaveTextContent('Copiar detalles del turno');
+		expect(before(screen.getByRole('link', { name: 'Cancelar turno' }), copy)).toBe(true);
+	});
+
+	it('con el aviso comprobado, la tarjeta se achica a la confirmación y no ofrece activar otra vez', async () => {
+		installNotificationEnvironment({ initialPermission: 'granted', verified: true });
+		render(Page, { data: { ...pageData, created: true } });
+		expect(await screen.findByRole('heading', { name: 'Recordatorio activado' })).toBeInTheDocument();
+		const card = reminderCard()!;
+		expect(card).toHaveAttribute('data-reminder-state', 'done');
+		expect(card).toHaveTextContent('Te avisamos en este teléfono el domingo 9 de agosto a las 12:00');
+		expect(screen.queryByRole('button', { name: 'Activar recordatorio' })).toBeNull();
+		expect(screen.queryByText('Último paso')).toBeNull();
+		expect(card.querySelector('summary')?.textContent?.trim()).toBe('Agregar también al calendario');
+	});
+
+	it('si el turno cambió y el aviso ya estaba, avisa que el calendario del teléfono puede tener la fecha vieja', async () => {
+		installNotificationEnvironment({ initialPermission: 'granted', verified: true });
+		render(Page, {
+			data: { ...pageData, appointment: { ...appointment, calendar_update_required_at: '2026-08-02T12:00:00.000Z' } }
+		});
+		await screen.findByRole('heading', { name: 'Recordatorio activado' });
+		expect(reminderCard()).toHaveTextContent('El turno cambió. Si lo habías guardado en el calendario del teléfono');
+		expect(reminderCard()!.querySelector('summary')?.textContent?.trim()).toBe('Guardar el nuevo horario en mi calendario');
+	});
+
+	it('con Google Calendar al día dice dónde quedó, una sola vez, y deja administrarlo', () => {
+		installNotificationEnvironment();
+		render(Page, {
+			data: { ...pageData, googleCalendar: { available: true, state: 'active' as const, current: true, reminderLabel: '24 horas y 2 horas antes' } }
+		});
+		expect(screen.getByRole('heading', { name: 'Guardado en tu Google Calendar' })).toBeInTheDocument();
+		expect(reminderCard()).toHaveAttribute('data-reminder-state', 'done');
+		expect(screen.getByText('Administrar calendario')).toBeInTheDocument();
+		expect(screen.queryByText('Recordatorio guardado en tu calendario')).toBeNull();
+	});
+
+	it('en una computadora el calendario es la acción principal y el aviso del navegador es secundario', () => {
+		installNotificationEnvironment();
+		render(Page, { data: { ...pageData, device: 'desktop' as never, created: true } });
+		expect(screen.getByRole('heading', { name: 'Último paso: Guardá el turno en tu calendario' })).toBeInTheDocument();
+		const summary = reminderCard()!.querySelector('[data-reminder-calendar-options] summary')!;
+		expect(summary).toHaveTextContent('Agregar a mi calendario');
+		expect(summary.className).toContain('ux-btn-primary');
+		expect(summary).toHaveAttribute('data-attention', 'on');
+	});
+});
+
 describe('calendario en iPhone', () => {
 	beforeEach(() => {
 		window.history.replaceState({}, '', '/turno/public-token');
@@ -929,8 +1078,9 @@ describe('calendario en iPhone', () => {
 
 		expect(screen.getByRole('heading', { name: 'Tu turno quedó reservado' })).toBeInTheDocument();
 		expect(
-			screen.getByRole('heading', { name: 'Último paso: activá el recordatorio' })
+			screen.getByRole('heading', { name: 'Último paso: Guardá el turno en tu calendario' })
 		).toBeInTheDocument();
+		expect(screen.getByText('Queda en el calendario de tu iPhone con la dirección y el horario.')).toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'Agregar al calendario' })).toHaveAttribute(
 			'href',
 			'/turno/public-token/calendario.ics?p=phone'
@@ -959,9 +1109,9 @@ describe('calendario en iPhone', () => {
 		).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: 'Sí, quedó guardado' }));
 		expect(
-			await screen.findByRole('heading', { name: 'Turno guardado en tu calendario' })
+			await screen.findByRole('heading', { name: 'Guardado en tu calendario' })
 		).toBeInTheDocument();
-		expect(screen.getByText('Listo, quedó guardado')).toBeInTheDocument();
+		expect(document.querySelector('[data-reminder-card]')).toHaveAttribute('data-reminder-state', 'done');
 		expect(screen.queryByRole('link', { name: 'Agregar al calendario' })).not.toBeInTheDocument();
 		expect(fetch).not.toHaveBeenCalled();
 	});
@@ -1023,7 +1173,7 @@ describe('calendario en iPhone', () => {
 		window.dispatchEvent(new Event('blur'));
 		window.dispatchEvent(new Event('focus'));
 		await fireEvent.click(await screen.findByRole('button', { name: 'Sí, quedó guardado' }));
-		await screen.findByRole('heading', { name: 'Turno guardado en tu calendario' });
+		await screen.findByRole('heading', { name: 'Guardado en tu calendario' });
 		firstVisit.unmount();
 
 		render(Page, {
@@ -1040,7 +1190,7 @@ describe('calendario en iPhone', () => {
 		});
 
 		expect(
-			screen.queryByRole('heading', { name: 'Turno guardado en tu calendario' })
+			screen.queryByRole('heading', { name: 'Guardado en tu calendario' })
 		).not.toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'Agregar al calendario' })).toBeInTheDocument();
 		expect(fetch).not.toHaveBeenCalled();
@@ -1146,19 +1296,24 @@ describe('aviso al consultorio por WhatsApp', () => {
 		Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 	afterEach(() => cleanup());
 
-	it('al reservar ofrece avisar al consultorio, antes del resumen de la reserva', () => {
+	// Decisión de Juan del 1 de diciembre de 2026: «Avisale al consultorio» se quita (la reserva ya le
+	// avisa y el teléfono queda en la ficha); el WhatsApp para dudas queda, al final de la página.
+	it('al reservar no pide avisar al consultorio: el WhatsApp para dudas va al final de la página', () => {
 		installNotificationEnvironment();
 		render(Page, { data: { ...pageData, created: true, practiceWhatsApp } });
-		const link = screen.getByRole('link', { name: 'Avisar al consultorio por WhatsApp' });
+		expect(screen.queryByRole('link', { name: 'Avisar al consultorio por WhatsApp' })).toBeNull();
+		expect(screen.queryByRole('heading', { name: 'Avisale al consultorio' })).toBeNull();
+		const link = screen.getByRole('link', { name: 'Escribir al consultorio por WhatsApp' });
 		expect(link).toHaveAttribute('href', practiceWhatsApp.whatsappUrl);
 		expect(link).toHaveAttribute('target', '_blank');
-		expect(follows(link, screen.getByRole('heading', { name: 'Resumen de la reserva' }))).toBe(true);
+		expect(follows(screen.getByRole('heading', { name: 'Resumen de la reserva' }), link)).toBe(true);
+		expect(follows(screen.getByRole('link', { name: 'Cancelar turno' }), link)).toBe(true);
 	});
 
 	it('en una computadora abre WhatsApp Web', () => {
 		installNotificationEnvironment();
 		render(Page, { data: { ...pageData, device: 'desktop' as never, created: true, practiceWhatsApp } });
-		expect(screen.getByRole('link', { name: 'Avisar al consultorio por WhatsApp' })).toHaveAttribute(
+		expect(screen.getByRole('link', { name: 'Escribir al consultorio por WhatsApp' })).toHaveAttribute(
 			'href',
 			practiceWhatsApp.whatsappWebUrl
 		);

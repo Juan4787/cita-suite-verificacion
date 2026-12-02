@@ -126,6 +126,25 @@ a {
 	}
 }
 
+/* El único movimiento de llamada de atención (decisión de Juan del 1 de diciembre de 2026): un pulso
+   breve del botón principal de la tarjeta de recordatorios. Lo maneja `$lib/ui/attention-pulse`; con
+   movimiento reducido la regla de abajo lo anula y la acción ni siquiera lo pide. */
+.ux-attention-pulse {
+	animation: ux-attention-pulse 600ms ease-out 1;
+	outline: 2px solid var(--ring);
+	outline-offset: 3px;
+}
+
+@keyframes ux-attention-pulse {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.03);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

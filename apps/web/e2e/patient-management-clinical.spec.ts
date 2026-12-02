@@ -56,18 +56,18 @@ for (const brand of ['cita-suite', 'natalia'] as const) {
    const path=`/gestion/${capability}`;
    phase='auxiliary_scope';
    await page.goto(path);
-   await expect(page.getByRole('heading',{name:'Último paso: activá el recordatorio'})).toBeVisible();
+   await expect(page.locator('[data-reminder-card]')).toBeVisible();
    await expect(page.getByRole('link',{name:'Ver y ampliar mis datos'})).toHaveCount(0);
    expect((await request.get(`${path}/informacion`)).status()).toBe(404);
    f.sql(`insert into public.appointment_patient_information_contexts(business_id,appointment_id,patient_id_snapshot,schema_snapshot)
      values('${business}','${appointment}','${patient}','[{"id":"coverage","label":"Cobertura","kind":"text","required":false,"maxLength":100,"patientField":"insurance"}]');`);
    f.sql(`update public.businesses set public_booking_enabled=false where id='${business}';`);
    await page.goto(path);
-   await expect(page.getByRole('heading',{name:'Último paso: activá el recordatorio'})).toBeVisible();
+   await expect(page.locator('[data-reminder-card]')).toBeVisible();
    await expect(page.getByRole('link',{name:'Ver y ampliar mis datos'})).toBeVisible();
    f.sql(`update public.business_subscriptions set commercial_access_enabled=false where business_id='${business}';`);
    await page.goto(path);
-   await expect(page.getByRole('heading',{name:'Último paso: activá el recordatorio'})).toHaveCount(0);
+   await expect(page.locator('[data-reminder-card]')).toHaveCount(0);
    await expect(page.getByRole('link',{name:'Ver y ampliar mis datos'})).toHaveCount(0);
    expect((await request.get(`${path}/informacion`)).status()).toBe(404);
    f.sql(`update public.business_subscriptions set commercial_access_enabled=true where business_id='${business}';

@@ -4,6 +4,7 @@ import { must } from './helpers/fixture-db';
 import { layoutIssues } from './helpers/layout-usability';
 import { ownedAppointmentFixture } from './helpers/owned-appointment-fixture';
 import { loginWithSharedSession } from './helpers/shared-auth';
+import { chooseTheme, contrastViolations } from './helpers/theme';
 
 /**
  * Fase C — implementación de las decisiones de Juan del 1 de diciembre de 2026
@@ -16,6 +17,11 @@ import { loginWithSharedSession } from './helpers/shared-auth';
  * - UX-017: la seña con el monto en el título y una sola frase;
  * - UX-018: «Señas» sin el párrafo del encabezado;
  * - UX-019: pestañas de la ficha y «Ver opciones» de 44 px en el teléfono.
+ *
+ * Lote 2 (diseño aprobado de la sección de recordatorios y orden de la página del turno):
+ * - con seña pendiente, la seña primero y los recordatorios segundos; sin seña, los recordatorios primero;
+ * - la tarjeta nunca nombra el correo, tiene una sola acción principal y el pulso sólo donde corresponde;
+ * - «Avisale al consultorio» ya no existe; el WhatsApp para dudas y «Copiar detalles» van al final.
  */
 
 const CONTROLS = ['a', 'button', 'input:not(.ux-native-source):not(.sr-only):not([type="hidden"])', 'textarea', '.ux-control-trigger']
@@ -145,6 +151,133 @@ test('@candidate-behavior Fase C lote 1: fechas, cabecera, seña, «Señas» y c
 			update public.businesses set name = ${esc(before.name)}, phone = ${esc(before.phone)}, address = ${esc(before.address)},
 				public_contact_enabled = ${Boolean(before.public_contact_enabled)}
 			where id = '${f.businessId}';
+			${restoreDpSql}
+			update private.deposit_automation set enabled = ${prevAutomation} where singleton;
+			commit;`);
+	}
+});
+
+const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 13; SM-A715F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+
+test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta de recordatorios', async ({ page, browser }) => {
+	test.setTimeout(240_000);
+	const f = ownedAppointmentFixture();
+	const origin = new URL(process.env.E2E_BASE_URL!).origin;
+	const link = await must(f.admin.from('professional_services').select('professional_id, service_id').eq('business_id', f.businessId).limit(1).single());
+	const professional = await must(f.admin.from('professionals').select('name').eq('business_id', f.businessId).eq('id', link.professional_id).single());
+	const service = await must(f.admin.from('services').select('name, duration_minutes').eq('id', link.service_id).eq('business_id', f.businessId).single());
+	const owner = await must(f.admin.from('business_users').select('user_id').eq('business_id', f.businessId).eq('role', 'owner').single());
+	const prevDepositPolicy = f.sql(`select coalesce((select row_to_json(dp)::text from public.deposit_policies dp where dp.business_id='${f.businessId}'), 'null');`);
+	const prevAutomation = f.sql('select enabled::text from private.deposit_automation where singleton;');
+	const patientId = randomUUID();
+	const plainId = randomUUID();
+	const depositId = randomUUID();
+	const plainToken = (randomUUID() + randomUUID()).replaceAll('-', '');
+	const depositToken = (randomUUID() + randomUUID()).replaceAll('-', '');
+	const esc = (value: string | null) => (value === null ? 'null' : `'${value.replaceAll("'", "''")}'`);
+	const day = (offset: number, time: string) =>
+		`(((now() at time zone 'America/Argentina/Buenos_Aires')::date + ${offset}) + time '${time}') at time zone 'America/Argentina/Buenos_Aires'`;
+	const appointmentValues = (id: string, token: string, offset: number) =>
+		`('${id}', '${f.businessId}', '${patientId}', '${link.service_id}', '${link.professional_id}',
+			${day(offset, '03:00')}, ${day(offset, '04:00')}, ${day(offset, '03:00')}, ${day(offset, '04:00')},
+			'reserved', 'manual', '${token}', ${esc(service.name)}, ${esc(professional.name)}, ${service.duration_minutes}, 'Lola Vega')`;
+	const columns = `(id, business_id, patient_id, service_id, professional_id, starts_at, ends_at, blocking_starts_at, blocking_ends_at,
+		status, source, confirmation_token, service_name_snapshot, professional_name_snapshot, duration_minutes_snapshot, patient_name_at_booking)`;
+	const card = (target: Page) => target.locator('[data-reminder-card]');
+	const follows = (first: string, second: string, target: Page) =>
+		target.evaluate(([a, b]) => {
+			const one = document.querySelector(a);
+			const two = document.querySelector(b);
+			if (!one || !two) return null;
+			return Boolean(one.compareDocumentPosition(two) & Node.DOCUMENT_POSITION_FOLLOWING);
+		}, [first, second] as const);
+
+	try {
+		// Sin seña: el turno se crea antes de prender la política, así no genera ninguna.
+		f.sql(`begin;
+			delete from public.deposit_policies where business_id = '${f.businessId}';
+			insert into public.patients(id, business_id, owner_id, full_name, phone, phone_e164, email)
+			values ('${patientId}', '${f.businessId}', '${owner.user_id}', 'Lola Vega', '3415558800', '+5493415558800', 'lola.fasec@example.test');
+			insert into public.appointments${columns} values ${appointmentValues(plainId, plainToken, 12)};
+			update private.deposit_automation set enabled = true where singleton;
+			insert into public.deposit_policies(
+				business_id, enabled, auto_cancel_enabled, amount_mode, fixed_amount,
+				request_days, deadline_hours, min_payment_hours, late_booking_payment_hours,
+				expiring_reminder_hours, deposit_credit_cutoff_hours, transfer_details, applies_to_manual
+			) values ('${f.businessId}', true, true, 'fixed', 40000, 7, 168, 24, 48, 24, 48, 'Alias fasec.lote2', true);
+			insert into public.appointments${columns} values ${appointmentValues(depositId, depositToken, 13)};
+			commit;`);
+		expect(f.sql(`select count(*) from public.appointment_deposits where appointment_id = '${plainId}';`)).toBe('0');
+		expect(f.sql(`select status from public.appointment_deposits where appointment_id = '${depositId}';`)).toBe('pending');
+
+		// Computadora: el calendario es la acción principal, con pulso; la tarjeta es lo primero y no nombra el correo.
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await open(page, `${origin}/turno/${plainToken}?creado=1`);
+		await expect(card(page)).toHaveAttribute('data-reminder-state', 'pending');
+		await expect(card(page).getByRole('heading', { level: 2 })).toHaveText(/^Último paso:?\s*Guardá el turno en tu calendario$/);
+		await expect(card(page)).not.toContainText(/correo/i);
+		const summary = card(page).locator('[data-reminder-calendar-options] summary');
+		await expect(summary).toHaveText(/Agregar a mi calendario/);
+		await expect(summary).toHaveAttribute('data-attention', 'on');
+		const summaryHeading = page.getByRole('heading', { name: 'Resumen de la reserva' });
+		await expect(summaryHeading).toBeVisible();
+		expect(await card(page).evaluate((element, heading) => Boolean(element.compareDocumentPosition(heading!) & Node.DOCUMENT_POSITION_FOLLOWING), await summaryHeading.elementHandle())).toBe(true);
+		await expect(page.getByRole('link', { name: 'Avisar al consultorio por WhatsApp' })).toHaveCount(0);
+		await expect(card(page).getByText('Copiar detalles del turno')).toHaveCount(0);
+		await expect(page.locator('[data-copy-details]')).toBeVisible();
+		expect(await follows('[data-reminder-card]', '[data-copy-details]', page)).toBe(true);
+		for (const theme of ['light', 'dark'] as const) {
+			await chooseTheme(page, theme);
+			await open(page, `${origin}/turno/${plainToken}?creado=1`);
+			expect((await contrastViolations(page)).violations).toEqual([]);
+		}
+		for (const [width, height] of [[320, 568], [360, 740], [412, 915], [768, 1024], [1280, 900]] as const) {
+			await page.setViewportSize({ width, height });
+			expect(await layoutIssues(page, CONTROLS, 'main')).toEqual([]);
+		}
+
+		// Android sin avisos del navegador (el entorno de prueba no tiene clave de notificaciones): el
+		// calendario pasa a ser la acción principal y lo dice sin culpar a nadie.
+		const android = await browser.newContext({ userAgent: ANDROID_CHROME, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+		try {
+			const phone = await android.newPage();
+			await open(phone, `${origin}/turno/${plainToken}?creado=1`);
+			await expect(card(phone)).toHaveAttribute('data-reminder-state', 'problem');
+			await expect(card(phone)).toContainText('Con el calendario, el aviso te llega igual.');
+			await expect(card(phone).getByRole('link', { name: 'Guardar en mi calendario' })).toBeVisible();
+			await expect(card(phone)).not.toContainText(/correo/i);
+			expect(await layoutIssues(phone, CONTROLS, 'main')).toEqual([]);
+
+			// Con la seña pendiente: la seña primero, la tarjeta después, sin rótulo ni pulso.
+			await open(phone, `${origin}/turno/${depositToken}?creado=1`);
+			await expect(phone.locator('#sena-del-turno')).toBeVisible();
+			expect(await follows('#sena-del-turno', '[data-reminder-card]', phone)).toBe(true);
+			await expect(card(phone)).not.toContainText('Último paso');
+			await expect(phone.locator('[data-reminder-card] [data-attention="on"]')).toHaveCount(0);
+			expect(await layoutIssues(phone, CONTROLS, 'main')).toEqual([]);
+		} finally {
+			await android.close();
+		}
+	} finally {
+		const prevDp = prevDepositPolicy === 'null' ? null : JSON.parse(prevDepositPolicy);
+		const restoreDpSql = prevDp
+			? `insert into public.deposit_policies(business_id, enabled, auto_cancel_enabled, amount_mode, fixed_amount, percentage, request_days, deadline_hours, min_payment_hours, late_booking_payment_hours, expiring_reminder_hours, deposit_credit_cutoff_hours, transfer_details, applies_to_manual)
+			   values ('${f.businessId}', ${prevDp.enabled}, ${prevDp.auto_cancel_enabled}, ${esc(prevDp.amount_mode)}, ${prevDp.fixed_amount ?? 'null'}, ${prevDp.percentage ?? 'null'}, ${prevDp.request_days}, ${prevDp.deadline_hours}, ${prevDp.min_payment_hours}, ${prevDp.late_booking_payment_hours ?? 'null'}, ${prevDp.expiring_reminder_hours ?? 'null'}, ${prevDp.deposit_credit_cutoff_hours ?? 'null'}, ${esc(prevDp.transfer_details)}, ${prevDp.applies_to_manual})
+			   on conflict (business_id) do update set
+			     enabled = excluded.enabled, auto_cancel_enabled = excluded.auto_cancel_enabled, amount_mode = excluded.amount_mode,
+			     fixed_amount = excluded.fixed_amount, percentage = excluded.percentage, request_days = excluded.request_days,
+			     deadline_hours = excluded.deadline_hours, min_payment_hours = excluded.min_payment_hours,
+			     late_booking_payment_hours = excluded.late_booking_payment_hours, expiring_reminder_hours = excluded.expiring_reminder_hours,
+			     deposit_credit_cutoff_hours = excluded.deposit_credit_cutoff_hours, transfer_details = excluded.transfer_details,
+			     applies_to_manual = excluded.applies_to_manual;`
+			: `delete from public.deposit_policies where business_id = '${f.businessId}';`;
+		f.sql(`begin;
+			delete from public.audit_logs where business_id='${f.businessId}' and (entity_id='${patientId}' or entity_id in ('${plainId}','${depositId}'));
+			delete from public.appointment_deposit_events where appointment_id in ('${plainId}','${depositId}');
+			delete from public.appointment_deposit_requirements where appointment_id in ('${plainId}','${depositId}');
+			delete from public.appointment_deposits where appointment_id in ('${plainId}','${depositId}');
+			delete from public.appointments where id in ('${plainId}','${depositId}');
+			delete from public.patients where id = '${patientId}';
 			${restoreDpSql}
 			update private.deposit_automation set enabled = ${prevAutomation} where singleton;
 			commit;`);

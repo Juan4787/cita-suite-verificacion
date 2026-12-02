@@ -429,7 +429,7 @@ test.describe('color modes', () => {
 			const page = await context.newPage();
 			const route = `/turno/${appointment.confirmation_token}`;
 			await sweep(page, info, [{ route, state: 'Android sin avisos del navegador', viewports: [320, 390], open: async () => {
-				await expect(page.getByText('Este navegador no puede avisarte en el teléfono. Guardá el turno en tu calendario.')).toBeVisible();
+				await expect(page.getByText('Este navegador no puede avisarte en el teléfono. Con el calendario, el aviso te llega igual.')).toBeVisible();
 				// Never the same dead button as the only option.
 				await expect(page.getByRole('button', { name: 'Activar recordatorio' })).toHaveCount(0);
 				await expect(page.getByRole('link', { name: 'Guardar en mi calendario' })).toBeVisible();

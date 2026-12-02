@@ -178,12 +178,15 @@ test('the patient can notify the practice by WhatsApp from the appointment page,
 		await page.setViewportSize({ width: 1280, height: 900 });
 	};
 	try {
+		// Decisión de Juan del 1 de diciembre de 2026: «Avisale al consultorio» se quitó; recién reservado
+		// queda el WhatsApp para dudas, con el mensaje de una consulta.
 		await page.goto(`/turno/${f.token}?creado=1`);
-		const created = await whatsappTarget(page, 'Avisar al consultorio por WhatsApp');
+		await expect(page.getByRole('link', { name: 'Avisar al consultorio por WhatsApp' })).toHaveCount(0);
+		const created = await whatsappTarget(page, 'Escribir al consultorio por WhatsApp');
 		expect(created.phone).toBe(PRACTICE_WHATSAPP);
-		expect(created.text).toMatch(new RegExp(`^Hola, soy ${f.fullName}\\. Reservé un turno para el .+ a las 23:30\\.$`));
+		expect(created.text).toMatch(new RegExp(`^Hola, soy ${f.fullName}\\. Te escribo por mi turno del .+ a las 23:30\\.$`));
 		expect(created.text).not.toContain(f.serviceName);
-		await matrix('turno-creado', 'Avisar al consultorio por WhatsApp');
+		await matrix('turno-creado', 'Escribir al consultorio por WhatsApp');
 
 		await page.goto(`/turno/${f.token}`);
 		const later = await whatsappTarget(page, 'Escribir al consultorio por WhatsApp');

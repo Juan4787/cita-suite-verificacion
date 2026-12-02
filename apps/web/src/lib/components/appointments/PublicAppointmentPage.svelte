@@ -22,6 +22,7 @@
 		type NotificationGuide
 	} from '$lib/device';
 	import { revealNotice } from '$lib/ui/reveal-notice';
+	import { attentionPulse } from '$lib/ui/attention-pulse';
 	import type { PublicAppointmentView } from '$lib/scheduling/public-appointment';
 	import type { PatientManagementPanelData, PatientManagementFeedback } from '$lib/scheduling/patient-management-page';
 
@@ -888,6 +889,13 @@
 		appointment !== null && !appointment.is_past && isActiveAppointmentStatus(appointment.status)
 	);
 	const isCancelled = $derived(appointment?.status === 'cancelled');
+	// Seña pendiente: pagarla es lo que confirma el turno (plan de señas y avisos, 4.2, 4.9 y P1).
+	const depositPending = $derived(appointment?.deposit?.status === 'pending');
+	const paymentNoticeAt = $derived(
+		form?.action === 'report_deposit_payment' && form?.success && form?.paymentNoticeAt
+			? form.paymentNoticeAt
+			: (appointment?.deposit?.patient_payment_notice_at ?? null)
+	);
 	const hasCalendarAction = $derived(
 		appointment !== null &&
 			['clicked_google', 'clicked_ics', 'downloaded_ics', 'clicked_outlook', 'clicked_phone_calendar', 'synced_google'].includes(
@@ -918,88 +926,89 @@
 		!googleCalendarIsCurrent
 	);
 
-	// FASE 12 — copy del push por proximidad, espejo de las ventanas reales del job
-	// (24h y 2h): no se promete un aviso cuya ventana ya pasó.
-	const pushWindowsLabel = $derived.by(() => {
+	// Los momentos reales de los avisos, espejo de las ventanas del programador (24 y 2 horas antes,
+	// corre cada 5 minutos): nunca se promete un aviso cuya ventana ya pasó. Se calculan con la hora del
+	// servidor para que coincidan en el servidor y en el navegador (diseño de la sección de recordatorios).
+	const HOUR_MS = 3_600_000;
+	const msUntilStart = $derived(appointment ? new Date(appointment.starts_at).getTime() - pageNow.getTime() : 0);
+	const reminderMomentsLabel = $derived.by(() => {
 		if (!appointment) return 'antes del turno';
-		const hoursUntil = (new Date(appointment.starts_at).getTime() - Date.now()) / 3_600_000;
-		if (hoursUntil > 24) return '24 horas y 2 horas antes del turno';
-		if (hoursUntil > 2) return 'durante el día previo y 2 horas antes del turno';
+		const start = new Date(appointment.starts_at).getTime();
+		const at = (ms: number) => {
+			const labels = formatInTimeZone(new Date(ms), timezone, pageNow);
+			return `el ${labels.dateLabel} a las ${labels.timeLabel}`;
+		};
+		if (msUntilStart > 24 * HOUR_MS) return `${at(start - 24 * HOUR_MS)} y ${at(start - 2 * HOUR_MS)}`;
+		if (msUntilStart > 2 * HOUR_MS) return `${at(start - 2 * HOUR_MS)}, 2 horas antes del turno`;
 		return 'en los próximos minutos';
 	});
+	// A menos de 2 horas ya no queda ningún aviso que programar: la tarjeta no se muestra.
+	const reminderWindowOpen = $derived(msUntilStart > 2 * HOUR_MS);
+	const reminderDone = $derived(pushReminderIsActive || googleCalendarIsCurrent || calendarHandoffSaved);
+	const reminderProblem = $derived(showCalendarAlternative && !reminderDone);
+	// Con la seña pendiente sin avisar, la seña es lo primero: la tarjeta no reclama atención (sección 5).
+	const depositNeedsAttention = $derived(depositPending && !paymentNoticeAt);
+	const reminderEyebrow = $derived(
+		reminderDone || googleCalendarIsUpdating || data.googleCalendar.state === 'preparing' || depositNeedsAttention
+			? null
+			: data.created
+				? 'Último paso'
+				: 'Falta un paso'
+	);
+	// Un pulso sólo en el estado inicial, con un único botón principal a la vista (sección 7).
+	const pulseEnabled = $derived(
+		!reminderDone &&
+			!depositNeedsAttention &&
+			!needsCalendarUpdate &&
+			!googleCalendarHasVisibleStatus &&
+			calendarHandoffStage === 'idle' &&
+			(device !== 'android' || renderedPushState === 'idle')
+	);
 
+	// Título y bajada de la tarjeta (diseño aprobado por Juan el 1 de diciembre de 2026): dicen lo que
+	// falta hacer o lo que ya quedó hecho, y nunca nombran el correo, que es un refuerzo.
 	const reminderTitle = $derived.by(() => {
-		if (pushReminderIsActive || googleCalendarIsCurrent) return 'Recordatorio activado';
-		if (calendarHandoffSaved) return 'Turno guardado en tu calendario';
-		if (calendarHandoffAllowed && calendarHandoffStage === 'asking') {
-			return 'Último paso: confirmá el calendario';
-		}
-		if (googleCalendarIsUpdating) return 'Actualizando tu recordatorio';
-		if (data.googleCalendar.state === 'preparing') return 'Activando tu recordatorio';
-		if (needsCalendarUpdate) return 'Actualizá el calendario';
-		if (data.emailRemindersActive) return 'Te vamos a recordar el turno por correo';
-		return 'Último paso: activá el recordatorio';
+		if (pushReminderIsActive) return 'Recordatorio activado';
+		if (googleCalendarIsCurrent) return 'Guardado en tu Google Calendar';
+		if (calendarHandoffSaved) return 'Guardado en tu calendario';
+		if (calendarHandoffAllowed && calendarHandoffStage === 'asking') return 'Confirmá el calendario';
+		if (googleCalendarIsUpdating) return 'Actualizando tu calendario';
+		if (data.googleCalendar.state === 'preparing') return 'Guardando el turno en tu calendario';
+		if (needsCalendarUpdate) return 'Actualizá tu calendario';
+		if (reminderProblem) return 'Guardalo en tu calendario';
+		if (device === 'android') return 'Activá el recordatorio';
+		return 'Guardá el turno en tu calendario';
 	});
+	const calendarLabel = $derived(isVirtual ? 'el acceso a la consulta y el horario' : 'la dirección y el horario');
 	const reminderIntro = $derived.by(() => {
-		if (pushReminderIsActive) {
-			return `Este teléfono confirmó que recibe los avisos, ${pushWindowsLabel}.`;
-		}
+		if (pushReminderIsActive) return `Te avisamos en este teléfono ${reminderMomentsLabel}.`;
 		if (googleCalendarIsCurrent) {
-			return `El turno está guardado en tu cuenta Google con avisos ${data.googleCalendar.reminderLabel}. Si cambia el horario, lo actualizamos automáticamente.`;
+			return `Con avisos ${data.googleCalendar.reminderLabel}. Si el turno cambia, lo actualizamos solos.`;
 		}
 		if (calendarHandoffSaved) return 'Tu calendario va a usar sus propios avisos. Si el turno cambia, te vamos a avisar para que lo actualices.';
-		if (calendarHandoffAllowed && calendarHandoffStage === 'asking') {
-			return 'Confirmá abajo si pudiste guardar el turno.';
-		}
-		if (googleCalendarIsUpdating) {
-			return 'Ya estamos pasando la nueva fecha y hora al mismo evento. No tenés que volver a agregarlo.';
-		}
+		if (calendarHandoffAllowed && calendarHandoffStage === 'asking') return 'Confirmá abajo si pudiste guardar el turno.';
+		if (googleCalendarIsUpdating) return 'Ya estamos pasando la nueva fecha y hora al mismo evento. No tenés que volver a agregarlo.';
 		if (data.googleCalendar.state === 'preparing') {
 			return 'Estamos creando el evento con su horario y sus avisos. Esta pantalla se actualiza al volver a abrirla.';
 		}
 		if (data.googleCalendar.state === 'needs_reconnect') {
 			return 'Elegí nuevamente tu cuenta Google para mantener el turno y sus avisos actualizados.';
 		}
-		if (needsCalendarUpdate) {
-			return 'El turno cambió. Si lo habías guardado en tu calendario, borrá el evento anterior y guardá el nuevo.';
-		}
+		if (needsCalendarUpdate) return 'El turno cambió. Borrá el evento anterior de tu calendario y guardá el nuevo.';
+		const fallback = 'Con el calendario, el aviso te llega igual.';
 		if (renderedPushState === 'undecided') {
-			return 'No pudimos activar los avisos en este teléfono. A veces el navegador no muestra la pregunta o se cierra sola. Elegí cómo seguir.';
+			return `No pudimos activar los avisos en este teléfono: a veces el navegador no muestra la pregunta o se cierra sola. ${fallback}`;
 		}
-		if (renderedPushState === 'denied') {
-			return 'Este teléfono tiene bloqueados los avisos de este sitio. Elegí cómo seguir.';
-		}
+		if (renderedPushState === 'denied') return `Este teléfono tiene bloqueados los avisos de este sitio. ${fallback}`;
 		if (renderedPushState === 'needs_device_check') {
-			return 'El permiso está dado, pero la notificación de prueba no se vio en este teléfono. Elegí cómo seguir.';
+			return `El permiso está dado, pero la notificación de prueba no se vio en este teléfono. ${fallback}`;
 		}
-		if (renderedPushState === 'unsupported') {
-			return 'Este navegador no puede avisarte en el teléfono. Guardá el turno en tu calendario.';
-		}
-		if (data.emailRemindersActive) {
-			return device === 'ios'
-				? 'También podés guardarlo en el calendario del iPhone.'
-				: 'Si querés, también podés recibir un aviso en este teléfono.';
-		}
-		if (device === 'android') {
-			return 'Activá el recordatorio y comprobamos ahora mismo que este teléfono pueda avisarte.';
-		}
-		if (device === 'ios') {
-			return 'Agregá el turno al calendario del iPhone para recibir el recordatorio.';
-		}
-		return isVirtual
-			? 'Agregá el turno a tu calendario para recibir avisos antes y tener los datos de acceso a mano.'
-			: 'Agregá el turno a tu calendario para recibir avisos antes y tener la dirección a mano.';
+		if (renderedPushState === 'unsupported') return `Este navegador no puede avisarte en el teléfono. ${fallback}`;
+		if (device === 'android') return `Te avisamos en este teléfono ${reminderMomentsLabel}.`;
+		if (device === 'ios') return `Queda en el calendario de tu iPhone con ${calendarLabel}.`;
+		return `Queda en tu calendario con ${calendarLabel}.`;
 	});
-	const calendarSummaryClass = $derived.by(() => {
-		if (managedGoogleCalendar) return 'ux-btn-secondary';
-		// Reprogramación: actualizar el calendario ES la tarea → CTA enfatizado.
-		if (needsCalendarUpdate) return 'ux-btn-primary ux-btn-cta';
-		// En Android el push es el CTA principal; el calendario queda secundario.
-		if (device === 'android') return 'ux-btn-secondary';
-		// En iOS no hay push: el calendario es el CTA principal → enfatizado.
-		if (device === 'ios') return 'ux-btn-primary ux-btn-cta';
-		return 'ux-btn-primary';
-	});
+	const calendarSummaryClass = $derived(reminderDone ? 'ux-btn-secondary' : 'ux-btn-primary ux-btn-cta');
 
 	type CalendarOption = { label: string; href: string; hint?: string };
 	const calendarOptions = $derived.by((): CalendarOption[] => {
@@ -1054,13 +1063,6 @@
 		}
 	};
 
-	// Seña pendiente: pagarla es lo que confirma el turno (plan de señas y avisos, 4.2, 4.9 y P1).
-	const depositPending = $derived(appointment?.deposit?.status === 'pending');
-	const paymentNoticeAt = $derived(
-		form?.action === 'report_deposit_payment' && form?.success && form?.paymentNoticeAt
-			? form.paymentNoticeAt
-			: (appointment?.deposit?.patient_payment_notice_at ?? null)
-	);
 	const paidNowHref = $derived(
 		data.depositWhatsApp
 			? whatsappHrefFor(device, data.depositWhatsApp.paidNow.whatsappUrl, data.depositWhatsApp.paidNow.whatsappWebUrl)
@@ -1143,15 +1145,7 @@
 	{#if renderedPushState !== 'unavailable'}
 		<div class="mt-5">
 			{#if renderedPushState === 'subscribed'}
-				<div
-					class="inline-flex items-center gap-2 rounded-full border border-success-300-25 bg-success-300-08 px-4 py-2 text-sm font-bold text-success-100 bk-success-text bk-success-fill bk-success-line"
-					aria-live="polite"
-				>
-					<svg viewBox="0 0 20 20" aria-hidden="true" class="h-4 w-4 shrink-0">
-						<path d="m5.5 10 3 3 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-					</svg>
-					<span>Listo para este turno</span>
-				</div>
+				<!-- Activado: la tarjeta lo dice en su título y en su bajada, que se anuncian. -->
 			{:else if renderedPushState === 'asking'}
 				<div class="ux-alert ux-alert-warning" aria-live="polite">
 					<p class="font-bold text-fg bk-text">Mirá arriba de todo</p>
@@ -1208,11 +1202,13 @@
 					type="button"
 					class={primary ? 'ux-btn-primary ux-btn-cta w-full px-3 text-cta font-bold' : 'ux-btn-secondary w-full px-3 text-cta font-bold'}
 					onclick={enablePush}
+					use:attentionPulse={{ enabled: primary && pulseEnabled }}
+					data-attention={primary && pulseEnabled ? 'on' : 'off'}
 				>
 					<Icon name="bell" />Activar recordatorio
 				</button>
 				<p class="mt-3 text-center text-sm leading-relaxed text-copy-subtle bk-muted">
-					Te pedimos permiso y enviamos una prueba para confirmar que llega. Si aparece la pregunta, tocá “{permissionChoiceLabel}” enseguida.
+					Tu teléfono te va a pedir permiso: tocá “{permissionChoiceLabel}” enseguida. Después te mandamos una prueba para confirmar que llega.
 				</p>
 			{/if}
 		</div>
@@ -1223,20 +1219,8 @@
 	{#if managedGoogleCalendar}
 		<div class="mt-5" aria-live="polite">
 			{#if data.googleCalendar.state === 'active'}
-				<div class="ux-alert ux-alert-success">
-					<div class="flex items-start gap-3">
-						<svg viewBox="0 0 24 24" aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-success-300 bk-success-text">
-							<rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
-							<path d="M7.5 3.5v3M16.5 3.5v3M4 9h16M8 14l2.2 2.2L16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-						</svg>
-						<div>
-							<p class="font-bold text-fg bk-text">Recordatorio guardado en tu calendario</p>
-							<p class="mt-1">Avisos {data.googleCalendar.reminderLabel}. Si cambia el horario, actualizamos el mismo evento automáticamente.</p>
-						</div>
-					</div>
-				</div>
-				<details class="mt-2 rounded-2xl border border-line bg-fill-04 bk-line bk-soft">
-					<summary class="cursor-pointer list-none px-4 py-3 text-center text-xs font-bold text-fg-55 bk-muted">
+				<details class="rounded-2xl border border-line bg-fill-04 bk-line bk-soft">
+					<summary class="flex min-h-11 cursor-pointer list-none items-center justify-center px-4 py-2 text-center text-sm font-bold text-fg-70 bk-muted">
 						Administrar calendario
 					</summary>
 					<form method="POST" action="?/remove_google_calendar" class="border-t border-line p-3 bk-line">
@@ -1250,16 +1234,9 @@
 							<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.25" />
 							<path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
 						</svg>
-						<div>
-							<p class="font-bold text-fg bk-text">
-								{data.googleCalendar.state === 'updating'
-									? 'Actualizando fecha y hora'
-									: data.googleCalendar.state === 'removing'
-										? 'Quitando el evento'
-										: 'Guardando el turno'}
-							</p>
-							<p class="mt-1">El proceso continúa automáticamente; no hace falta repetir la acción.</p>
-						</div>
+						<p>
+							{data.googleCalendar.state === 'removing' ? 'Quitando el evento. ' : ''}El proceso continúa automáticamente; no hace falta repetir la acción.
+						</p>
 					</div>
 				</div>
 			{/if}
@@ -1365,17 +1342,6 @@
 				</a>
 			</div>
 		</div>
-	{:else if calendarHandoffAllowed && calendarHandoffStage === 'saved'}
-		<div
-			class="mt-5 inline-flex items-center gap-2 rounded-full border border-success-300-25 bg-success-300-08 px-4 py-2 text-sm font-bold text-success-100 bk-success-text bk-success-fill bk-success-line"
-			role="status"
-			aria-live="polite"
-		>
-			<svg viewBox="0 0 20 20" aria-hidden="true" class="h-4 w-4 shrink-0 text-success-300 bk-success-text">
-				<path d="m5.5 10 3 3 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-			</svg>
-			<span>Listo, quedó guardado</span>
-		</div>
 	{/if}
 {/snippet}
 
@@ -1474,20 +1440,20 @@
 {/snippet}
 
 {#snippet practiceWhatsAppCard(notice: PracticeWhatsAppNotice)}
-	<section class="ux-card">
-		<h2 class="ux-section-title">{data.created ? 'Avisale al consultorio' : 'Contacto con el consultorio'}</h2>
+	<!-- Para dudas que la app no resuelve; va al final de la página. «Avisale al consultorio» se quitó: la
+	     reserva ya le avisa y el teléfono queda en la ficha (decisión de Juan del 1 de diciembre de 2026). -->
+	<section class="ux-card" data-practice-contact>
+		<h2 class="ux-section-title">Contacto con el consultorio</h2>
 		<p class="mt-2 text-sm text-fg-65 bk-muted">
-			{data.created
-				? 'Mandales un WhatsApp con tu nombre, el día y la hora: así les queda el aviso y el chat abierto. Podés revisar el mensaje antes de enviarlo.'
-				: 'Si necesitás escribirle al consultorio por este turno, el mensaje ya sale con tu nombre, el día y la hora.'}
+			Si tenés una duda sobre este turno, el mensaje ya sale con tu nombre, el día y la hora.
 		</p>
 		<a
 			href={whatsappHrefFor(device, notice.whatsappUrl, notice.whatsappWebUrl)}
 			target="_blank"
 			rel="noreferrer"
-			class="ux-btn-primary mt-4 w-full"
+			class="ux-btn-secondary mt-4 w-full"
 		>
-			{data.created ? 'Avisar al consultorio por WhatsApp' : 'Escribir al consultorio por WhatsApp'}
+			Escribir al consultorio por WhatsApp
 		</a>
 	</section>
 {/snippet}
@@ -1518,22 +1484,46 @@
 {/snippet}
 
 {#snippet reminderCard()}
-	<section class="ux-card">
-		<h2 class="text-2xl font-bold leading-tight tracking-tight text-fg bk-text">
-			{reminderTitle}
-		</h2>
-		<p class="mt-3 text-sm leading-relaxed text-fg-70 bk-muted">{reminderIntro}</p>
+	<!-- Diseño aprobado por Juan el 1 de diciembre de 2026 (docs/plans/diseno-seccion-recordatorios.md):
+	     una sola acción principal por aparato, los momentos reales del aviso, y la tarjeta se achica
+	     cuando el aviso ya está. -->
+	<section
+		class={reminderDone ? 'ux-card' : 'ux-card border border-accent-300-30 bg-accent-400-10 bk-notice-fill bk-notice-line'}
+		data-reminder-card
+		data-reminder-state={reminderDone ? 'done' : reminderProblem ? 'problem' : 'pending'}
+	>
+		{#if reminderDone}
+			<div class="flex items-start gap-3">
+				<svg viewBox="0 0 20 20" aria-hidden="true" class="mt-1 h-6 w-6 shrink-0 text-success-300 bk-success-text">
+					<path d="m5.5 10 3 3 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+				<div class="min-w-0">
+					<h2 class="text-xl font-bold leading-tight text-fg bk-text">{reminderTitle}</h2>
+					<p class="mt-1 text-base leading-relaxed text-fg-70 bk-muted" aria-live="polite">{reminderIntro}</p>
+				</div>
+			</div>
+		{:else}
+			<h2 class="text-2xl font-bold leading-tight tracking-tight text-fg bk-text">
+				{#if reminderEyebrow}<span class="mb-1 block text-sm font-bold uppercase tracking-wider text-fg-70 bk-muted">{reminderEyebrow}</span><span class="sr-only">:</span>{' '}{/if}{reminderTitle}
+			</h2>
+			<p class="mt-3 text-base leading-relaxed text-fg-70 bk-muted" aria-live="polite">{reminderIntro}</p>
+		{/if}
+		{#if needsCalendarUpdate && (pushReminderIsActive || googleCalendarIsCurrent)}
+			<p class="ux-alert ux-alert-warning mt-4">El turno cambió. Si lo habías guardado en el calendario del teléfono, borrá el evento anterior y guardá el nuevo.</p>
+		{/if}
 
 		{#if device === 'android'}
 			{#if googleCalendarHasVisibleStatus}
-				{@render googleCalendarBlock()}
+				<div class="mt-4">{@render googleCalendarBlock()}</div>
 			{:else}
-				{@render pushBlock(true)}
+				{@render pushBlock(!reminderDone)}
 				{@render reminderAlternatives()}
-				{#if pushReminderIsActive || (!showCalendarAlternative && calendarHandoffStage === 'idle')}
-					<details class="mt-4 rounded-2xl border border-line bg-fill-04 bk-line bk-soft">
-						<summary class="cursor-pointer list-none px-5 py-3 text-sm font-bold text-fg-70 bk-muted">Guardarlo también en mi calendario</summary>
-						<div class="border-t border-line p-4 bk-line">
+				{#if !showCalendarAlternative && calendarHandoffStage === 'idle' && (reminderDone || renderedPushState === 'idle')}
+					<details class="mt-4" data-reminder-alternative>
+						<summary class="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center justify-center px-3 text-center font-bold text-fg-80 underline underline-offset-4 bk-muted">
+							{needsCalendarUpdate ? 'Guardar el nuevo horario en mi calendario' : reminderDone ? 'Agregar también al calendario' : 'Prefiero guardarlo en mi calendario'}
+						</summary>
+						<div class="mt-3 rounded-2xl border border-line bg-fill-04 p-4 bk-line bk-soft">
 							{@render phoneCalendarOption(false)}
 							{@render managedCalendarOption()}
 						</div>
@@ -1541,64 +1531,81 @@
 				{/if}
 			{/if}
 		{:else if device === 'ios'}
-			{#if calendarHandoffStage === 'idle'}
+			{#if googleCalendarHasVisibleStatus}
+				<div class="mt-4">{@render googleCalendarBlock()}</div>
+			{:else if calendarHandoffStage === 'idle'}
 				<a
 					href={`${managementBase}/calendario.ics?p=phone`}
 					onclick={() => beginCalendarHandoff('phone')}
-					class="ux-btn-primary ux-btn-cta mt-5 flex w-full px-3 text-center text-cta font-bold"
+					use:attentionPulse={{ enabled: pulseEnabled }}
+					data-attention={pulseEnabled ? 'on' : 'off'}
+					class={`${reminderDone ? 'ux-btn-secondary' : 'ux-btn-primary ux-btn-cta'} mt-5 flex w-full px-3 text-center text-cta font-bold`}
 				>
-					<Icon name="calendar" />Agregar al calendario
+					<Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{needsCalendarUpdate ? 'Guardar el nuevo horario' : 'Agregar al calendario'}
 				</a>
 				<p class="mt-3 text-center text-sm leading-relaxed text-copy-subtle bk-muted">
 					El evento queda preparado con la fecha y la hora. Si el turno cambia, hay que volver a guardarlo.
 				</p>
-				{@render managedCalendarOption()}
+				{#if managedGoogleCalendar}
+					<details class="mt-4" data-reminder-alternative>
+						<summary class="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center justify-center px-3 text-center font-bold text-fg-80 underline underline-offset-4 bk-muted">
+							Prefiero Google Calendar
+						</summary>
+						<div class="mt-1">{@render managedCalendarOption()}</div>
+					</details>
+				{/if}
 			{/if}
 		{:else}
-			<details class="mt-4 rounded-2xl border border-line bg-fill-04 bk-line bk-soft">
-				<summary class={`${calendarSummaryClass} block w-full cursor-pointer list-none text-center`}>
-					<span class="inline-flex items-center justify-center gap-2"><Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{needsCalendarUpdate ? 'Actualizar calendario' : 'Agregar al calendario'}</span>
-				</summary>
-				<div class="border-t border-line p-4 bk-line">
-					{#if hasCalendarAction && !needsCalendarUpdate}
-						<p class="ux-alert ux-alert-warning mb-4">
-							Ya registramos una acción de calendario para este turno. Si lo agregás otra vez,
-							podrías recibir avisos duplicados.
+			{#if googleCalendarHasVisibleStatus}
+				<div class="mt-4">{@render googleCalendarBlock()}</div>
+			{:else}
+				<details class="mt-5 rounded-2xl border border-line bg-fill-04 bk-line bk-soft" data-reminder-calendar-options>
+					<summary use:attentionPulse={{ enabled: pulseEnabled }} data-attention={pulseEnabled ? 'on' : 'off'} class={`${calendarSummaryClass} block w-full cursor-pointer list-none text-center`}>
+						<span class="inline-flex items-center justify-center gap-2"><Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{needsCalendarUpdate ? 'Guardar el nuevo horario' : 'Agregar a mi calendario'}</span>
+					</summary>
+					<div class="border-t border-line p-4 bk-line">
+						{#if hasCalendarAction && !needsCalendarUpdate}
+							<p class="ux-alert ux-alert-warning mb-4">
+								Ya registramos una acción de calendario para este turno. Si lo agregás otra vez,
+								podrías recibir avisos duplicados.
+							</p>
+						{/if}
+						<div class="grid gap-3">
+							{#each calendarOptions as option}
+								<a href={option.href} class="ux-choice flex items-center justify-between px-5 py-4">
+									<span class="font-bold text-fg bk-text">{option.label}</span>
+									{#if option.hint}
+										<span class="ux-badge">{option.hint}</span>
+									{/if}
+								</a>
+							{/each}
+						</div>
+						<p class="mt-4 text-sm text-copy-subtle bk-muted">
+							El evento incluye {isVirtual ? 'las indicaciones de acceso' : 'la dirección'} y este enlace. Cada calendario usa sus propios avisos.
 						</p>
-					{/if}
-					<div class="grid gap-3">
-						{#each calendarOptions as option}
-							<a href={option.href} class="ux-choice flex items-center justify-between px-5 py-4">
-								<span class="font-bold text-fg bk-text">{option.label}</span>
-								{#if option.hint}
-									<span class="ux-badge">{option.hint}</span>
-								{/if}
-							</a>
-						{/each}
+						{@render managedCalendarOption()}
 					</div>
-					<p class="mt-4 text-sm text-copy-subtle bk-muted">
-						El evento incluye {isVirtual ? 'las indicaciones de acceso' : 'la dirección'} y este enlace. Cada calendario usa sus propios avisos.
-					</p>
-					{@render managedCalendarOption()}
-				</div>
-			</details>
-			{@render pushBlock(false)}
+				</details>
+				{@render pushBlock(false)}
+			{/if}
 		{/if}
 
 		{@render calendarHandoffFeedback()}
-
-		<details class="mt-4 rounded-2xl border border-line bg-fill-04 bk-line bk-soft">
-			<summary class="cursor-pointer list-none px-5 py-3 text-sm font-bold text-fg-70 bk-muted">
-				Copiar detalles del turno
-			</summary>
-			<div class="border-t border-line p-4 bk-line">
-				<pre class="overflow-x-auto whitespace-pre-wrap text-sm text-fg-80 bk-muted">{copyDetailsText}</pre>
-				<button type="button" class="ux-btn-secondary mt-3 w-full" onclick={copyDetails}>
-					{#if copied}<Icon name="check" class="h-4 w-4 shrink-0" />Copiado{:else}Copiar al portapapeles{/if}
-				</button>
-			</div>
-		</details>
 	</section>
+{/snippet}
+
+{#snippet copyDetailsCard()}
+	<details class="ux-card" data-copy-details>
+		<summary class="flex min-h-11 cursor-pointer list-none items-center font-bold text-fg-80 bk-muted">
+			Copiar detalles del turno
+		</summary>
+		<div class="mt-4 border-t border-line pt-4 bk-line">
+			<pre class="overflow-x-auto whitespace-pre-wrap text-sm text-fg-80 bk-muted">{copyDetailsText}</pre>
+			<button type="button" class="ux-btn-secondary mt-3 w-full" onclick={copyDetails}>
+				{#if copied}<Icon name="check" class="h-4 w-4 shrink-0" />Copiado{:else}Copiar al portapapeles{/if}
+			</button>
+		</div>
+	</details>
 {/snippet}
 
 
@@ -1648,33 +1655,23 @@
 		{#if appointment}
    {#if managementPriority}{@render managementControls()}{/if}
    {#if !managementDecision}
+			<!-- Orden aprobado por Juan el 1 de diciembre de 2026: con seña pendiente, la seña primero y los
+			     recordatorios segundos; sin seña, los recordatorios primeros. -->
 			{#if isActive && depositPending && appointment.deposit}
 				{@render depositCard(appointment, appointment.deposit)}
-			{:else if isActive && data.created && data.practiceWhatsApp}
-				{@render practiceWhatsAppCard(data.practiceWhatsApp)}
 			{/if}
 			{#if isActive && appointment.deposit?.status === 'paid'}
 				<p class="ux-alert ux-alert-success">Recibimos tu seña. Tu turno está confirmado.</p>
 			{/if}
+			{#if isActive && data.remindersEnabled && reminderWindowOpen}
+				{@render reminderCard()}
+			{/if}
 			{#if data.bookingInformationEnabled && isActive}
 				<section class="ux-soft-card p-5"><h2 class="ux-section-title">Información para tu consulta</h2><p class="mt-2 text-fg-65 bk-muted">Podés ampliar la información para la profesional. Los campos configurados se incorporan a tu perfil. Tu reserva se conserva.</p><a class="ux-btn-primary mt-4" href={`${data.management?.url ?? base}/informacion`}>Ver y ampliar mis datos</a></section>
 			{/if}
-			{#if googleCalendarIsUpdating && isActive}
-				<div class="ux-alert ux-alert-success">
-					La nueva fecha y hora se están actualizando automáticamente en tu cuenta Google.
-				</div>
-			{:else if needsCalendarUpdate && isActive && data.remindersEnabled}
-				<div class="ux-alert">
-					Tu turno cambió. Si lo habías guardado en tu calendario, borrá el evento anterior y guardá el nuevo.
-				</div>
-			{/if}
-
+			<!-- El cambio de fecha en el calendario lo dice la tarjeta de recordatorios. -->
 			{#if data.isSoon && (appointment.business.address || isVirtual)}
 				{@render locationCard(appointment)}
-			{/if}
-
-			{#if isActive && data.remindersEnabled}
-				{@render reminderCard()}
 			{/if}
    {/if}
 
@@ -1762,10 +1759,6 @@
 				</section>
 			{/if}
 
-			{#if isActive && !data.created && !depositPending && data.practiceWhatsApp}
-				{@render practiceWhatsAppCard(data.practiceWhatsApp)}
-			{/if}
-
 			{#if !data.isSoon && (appointment.business.address || isVirtual)}
 				{@render locationCard(appointment)}
 			{/if}
@@ -1819,6 +1812,13 @@
 			{/if}
 
    {#if !managementPriority}{@render managementControls()}{/if}
+
+			{#if !managementDecision && isActive && !depositPending && data.practiceWhatsApp}
+				{@render practiceWhatsAppCard(data.practiceWhatsApp)}
+			{/if}
+			{#if !managementDecision && isActive && data.remindersEnabled}
+				{@render copyDetailsCard()}
+			{/if}
 		{:else}
 			<section class="ux-card">No encontramos un turno asociado a este enlace.</section>
 		{/if}

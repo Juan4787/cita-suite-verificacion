@@ -172,6 +172,14 @@ describe('qué avisos recibe la página del turno', () => {
 		}
 	});
 
+	// Decisión de Juan del 1 de diciembre de 2026: el WhatsApp general es para dudas; «avisar que reservaste»
+	// se quitó porque la reserva ya le avisa al consultorio. Recién reservado, el mensaje es el de una consulta.
+	it('recién reservado, el aviso general es para una duda, no para avisar la reserva', () => {
+		const notices = buildTurnWhatsAppNotices(appointment({ deposit: null }), { created: true });
+		expect(notices.practiceWhatsApp?.message).toMatch(/^Hola, soy Ana Pérez\. Te escribo por mi turno del /);
+		expect(notices.practiceWhatsApp?.message).not.toContain('Reservé un turno');
+	});
+
 	it('con el turno cancelado por la seña, sólo el aviso que ofrece el comprobante', () => {
 		const notices = buildTurnWhatsAppNotices(
 			appointment({ status: 'cancelled', deposit: { status: 'expired', due_at: DUE_AT } }),
