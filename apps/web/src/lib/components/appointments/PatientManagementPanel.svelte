@@ -13,7 +13,15 @@
  import { whatsappHrefFor } from '$lib/device';
  import type { BookingQuery } from '$lib/scheduling/booking-view';
  import type { PatientManagementPanelData, PatientManagementFeedback } from '$lib/scheduling/patient-management-page';
- let { context, feedback }: { context: PatientManagementPanelData; feedback?: PatientManagementFeedback | null } = $props();
+ let {
+  context,
+  feedback,
+  isCancelled = false
+ }: {
+  context: PatientManagementPanelData;
+  feedback?: PatientManagementFeedback | null;
+  isCancelled?: boolean;
+ } = $props();
  let busy = $state(false);
  let visibleDayCount = $state(6);
  $effect(() => {
@@ -154,15 +162,30 @@
  const practiceTelHref = $derived(
   context.practicePhone ? `tel:${context.practicePhone.replace(/[^\d+]/g, '')}` : null
  );
+ const hasUnresolvedAmount = $derived(positive(context.financialSummary.unresolvedAmount));
+ const hasForfeitedAmount = $derived(positive(context.financialSummary.forfeitedAmount));
+ const hasRetryBlock = $derived(Boolean(outcome?.submitted && !outcome.success && !outcome.reloadRescheduleDays));
+ const isCancelledOverview = $derived(
+  isCancelled && !(mode === 'cancel' && context.canCancel) && !(mode === 'reschedule' && context.canReschedule)
+ );
+ const showPanel = $derived(
+  !isCancelledOverview || Boolean(outcome?.message) || hasRetryBlock || hasUnresolvedAmount || hasForfeitedAmount
+ );
+ const hasFollowingAfterMessage = $derived(
+  !isCancelledOverview || hasRetryBlock || hasUnresolvedAmount || hasForfeitedAmount
+ );
+ const hasPrecedingBeforeUnresolved = $derived(!isCancelledOverview || Boolean(outcome?.message) || hasRetryBlock);
+ const hasPrecedingBeforeForfeited = $derived(hasPrecedingBeforeUnresolved || hasUnresolvedAmount);
 </script>
 
 {#snippet hiddenFields(values: Record<string, string>)}
  {#each Object.entries(values) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
 {/snippet}
 
+{#if showPanel}
 <section class="ux-card mt-5" aria-label="Gestión de tu turno" aria-busy={busy}>
  {#if outcome?.message}
-  <p bind:this={responseElement} tabindex="-1" role={outcome.success ? 'status' : 'alert'} class={outcome.success ? 'ux-alert ux-alert-success bk-success-text bk-success-fill bk-success-line mb-4' : 'ux-alert bk-error-text bk-error-fill bk-error-line mb-4'}>{outcome.message}</p>
+  <p bind:this={responseElement} tabindex="-1" role={outcome.success ? 'status' : 'alert'} class={outcome.success ? `ux-alert ux-alert-success bk-success-text bk-success-fill bk-success-line${hasFollowingAfterMessage ? ' mb-4' : ''}` : `ux-alert bk-error-text bk-error-fill bk-error-line${hasFollowingAfterMessage ? ' mb-4' : ''}`}>{outcome.message}</p>
  {/if}
 
  {#if outcome?.submitted && !outcome.success && !outcome.reloadRescheduleDays}
@@ -310,7 +333,7 @@
   {/if}
   <a class="ux-btn-secondary mt-4 w-full" href={context.url}>Conservar mi turno</a>
   {#if context.canCancel}<p class="mt-4 text-center text-sm"><a class="ux-link" href={cancelUrl}>Prefiero cancelar sin reprogramar</a></p>{/if}
- {:else}
+ {:else if !isCancelledOverview}
   <h2 class="ux-section-title">Gestionar mi turno</h2>
   <div class="mt-4 flex flex-wrap gap-3">
    {#if context.canReschedule}<a class="ux-btn-secondary" href={rescheduleUrl}>Reprogramar turno</a>{/if}
@@ -328,6 +351,7 @@
   {:else if !context.canCancel && !context.canReschedule}<p class="mt-3 text-fg-65 bk-muted">Este turno no admite cambios online. Si necesitás ayuda, contactá al consultorio.</p>
   {:else if context.unavailableMessage}<p class="mt-3 text-fg-65 bk-muted">{context.unavailableMessage}</p>{/if}
  {/if}
- {#if positive(context.financialSummary.unresolvedAmount)}<p class="mt-5 text-fg-65 bk-muted">Hay {formatDepositMoney(context.financialSummary.unresolvedAmount)} de dinero registrado por resolver con el consultorio. Esto no confirma una devolución ni reactiva el turno.</p>{/if}
- {#if positive(context.financialSummary.forfeitedAmount)}<p class="mt-4 text-sm text-fg-65 bk-muted">Señas anteriores que dejaron de aplicarse por cambios ya registrados: {formatDepositMoney(context.financialSummary.forfeitedAmount)}.</p>{/if}
+ {#if hasUnresolvedAmount}<p class={`${hasPrecedingBeforeUnresolved ? 'mt-5 ' : ''}text-fg-65 bk-muted`}>Hay {formatDepositMoney(context.financialSummary.unresolvedAmount)} de dinero registrado por resolver con el consultorio. Esto no confirma una devolución ni reactiva el turno.</p>{/if}
+ {#if hasForfeitedAmount}<p class={`${hasPrecedingBeforeForfeited ? 'mt-4 ' : ''}text-sm text-fg-65 bk-muted`}>Señas anteriores que dejaron de aplicarse por cambios ya registrados: {formatDepositMoney(context.financialSummary.forfeitedAmount)}.</p>{/if}
 </section>
+{/if}

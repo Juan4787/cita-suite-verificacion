@@ -1088,6 +1088,11 @@
 		appointment !== null && !appointment.is_past && isActiveAppointmentStatus(appointment.status)
 	);
 	const isCancelled = $derived(appointment?.status === 'cancelled');
+	// Sólo oculta la tarjeta de ubicación cuando el estado es literalmente 'cancelled';
+	// cualquier turno vigente (reserved, confirmed, reschedule_requested) o pasado no cancelado la conserva intacta.
+	const showLocationCard = $derived(
+		appointment !== null && appointment.status !== 'cancelled' && (Boolean(appointment.business.address) || isVirtual)
+	);
 	// Seña pendiente: pagarla es lo que confirma el turno (plan de señas y avisos, 4.2, 4.9 y P1).
 	const depositPending = $derived(appointment?.deposit?.status === 'pending');
 	const paymentNoticeAt = $derived(
@@ -2092,6 +2097,65 @@
 {/snippet}
 
 
+{#snippet cancelledCard(current: PublicAppointmentView)}
+	{@const cancellationOutcome = data.management?.cancellationDepositOutcome ?? null}
+	{@const expiredDepositWithWhatsApp = current.deposit?.status === 'expired' && Boolean(data.practiceWhatsApp)}
+	<section class="ux-card border border-danger-400-40 bg-danger-400-10 bg-none bk-error-fill bk-error-line" data-cancelled-card>
+		<h2 class="ux-section-title">Turno cancelado</h2>
+		{#if current.deposit?.status !== 'expired'}
+			<p class="mt-2 text-base leading-relaxed text-fg-80 bk-text">
+				Este turno ya no está vigente y el horario quedó libre.
+			</p>
+		{/if}
+		{#if cancellationOutcome}
+			{#if cancellationOutcome.outcome === 'credit'}
+				<p class="ux-alert ux-alert-success mt-3" data-cancellation-deposit-outcome>
+					{cancellationOutcome.reason === 'force_majeure'
+						? `Tu seña de ${formatDepositAmount(Number(cancellationOutcome.amount))} quedó a cuenta por decisión del consultorio para una próxima consulta.`
+						: `Tu seña de ${formatDepositAmount(Number(cancellationOutcome.amount))} quedó a cuenta para tu próximo turno.`}
+				</p>
+			{:else}
+				<p class="ux-alert ux-alert-warning mt-3" data-cancellation-deposit-outcome>
+					La seña de {formatDepositAmount(Number(cancellationOutcome.amount))} se perdió porque la cancelación fue con menos de {cancellationOutcome.cutoffHours} {cancellationOutcome.cutoffHours === 1 ? 'hora' : 'horas'} de anticipación.
+				</p>
+			{/if}
+		{/if}
+		{#if current.deposit?.status === 'expired'}
+			<p class="mt-3 text-sm text-fg-70 bk-muted">
+				Este turno se canceló porque no se registró la seña antes del {formatInTimeZone(current.deposit.due_at, timezone, pageNow).full}.
+				Si ya transferiste, escribile al consultorio.
+			</p>
+			{#if data.practiceWhatsApp}
+				<a
+					href={whatsappHrefFor(device, data.practiceWhatsApp.whatsappUrl, data.practiceWhatsApp.whatsappWebUrl)}
+					target="_blank"
+					rel="noreferrer"
+					class="ux-btn-primary mt-4 w-full"
+				>
+					Escribir al consultorio por WhatsApp
+				</a>
+			{/if}
+		{/if}
+		{#if data.rebookUrl}
+			<a
+				href={data.rebookUrl}
+				class={expiredDepositWithWhatsApp ? 'ux-btn-secondary mt-3 w-full' : 'ux-btn-primary mt-4 w-full'}
+			>
+				Reservar otro turno
+			</a>
+		{/if}
+		{#if data.googleCalendar.state === 'removed'}
+			<p class="mt-3 text-sm text-fg-70 bk-muted">También quitamos el evento de tu cuenta Google.</p>
+		{:else if data.googleCalendar.state === 'removing'}
+			<p class="mt-3 text-sm text-fg-70 bk-muted">También estamos quitando el evento de tu cuenta Google.</p>
+		{:else}
+			<p class="mt-3 text-sm text-fg-70 bk-muted">
+				Si guardaste el archivo en tu calendario, borralo desde ahí: ese evento no se quita solo.
+			</p>
+		{/if}
+	</section>
+{/snippet}
+
 {#snippet managementControls()}
 			{#if appointment && data.management}
     <PatientManagementPanel context={{ ...data.management,
@@ -2102,11 +2166,11 @@
      practicePhone: appointment.business.phone ?? data.management.practicePhone ?? null,
      canCancel: isActive && appointment.can_cancel && data.management.canCancel,
      canReschedule: isActive && appointment.can_request_reschedule && data.management.canReschedule,
-    }} feedback={form} />
+    }} feedback={form} {isCancelled} />
    {/if}
 {/snippet}
 
-<svelte:head><title>Tu turno{appointment?.business?.name ? ` · ${appointment.business.name}` : ''}</title></svelte:head>
+<svelte:head><title>{isCancelled ? 'Turno cancelado' : 'Tu turno'}{appointment?.business?.name ? ` · ${appointment.business.name}` : ''}</title></svelte:head>
 
 <BookingAppearance theme={appointment?.booking_context?.theme ?? 'cita-suite'}>
 <main class="min-h-screen bg-fill-06111f px-4 py-6 text-fg sm:py-10 bk-text">
@@ -2119,9 +2183,11 @@
 				<img src={appointment.business.logo_url} alt={appointment.business.name} class="mb-5 h-16 w-16 rounded-2xl object-cover" />
 			{/if}
 			<!-- Un enlace que no lleva a ningún turno dice qué hacer, como la página de error (UX-024). -->
-			<h1 class="ux-title">{!appointment ? 'No encontramos este turno' : data.created ? 'Tu turno quedó reservado' : 'Tu turno'}</h1>
+			<h1 class="ux-title">{!appointment ? 'No encontramos este turno' : isCancelled ? 'Tu turno fue cancelado' : data.created ? 'Tu turno quedó reservado' : 'Tu turno'}</h1>
 			{#if !appointment}
 				<p class="ux-subtitle">Puede que el enlace esté incompleto: abrilo de nuevo desde el último correo o mensaje del consultorio.</p>
+			{:else if isCancelled}
+				<p class="ux-subtitle">{whenLabels ? `Turno del ${whenLabels.full}.` : data.message}</p>
 			{:else if isActive && whenLabels}
 				<p class="ux-subtitle">{managementDecision ? whenLabels.full : `Te esperamos el ${whenLabels.full}.`}</p>
 			{:else}
@@ -2163,6 +2229,9 @@
 
 		{#if appointment}
    {#if managementPriority}{@render managementControls()}{/if}
+   {#if isCancelled}
+    {@render cancelledCard(appointment)}
+   {/if}
    {#if !managementDecision}
 			<!-- Orden aprobado por Juan el 1 de diciembre de 2026: con seña pendiente, la seña primero y los
 			     recordatorios segundos; sin seña, los recordatorios primeros. -->
@@ -2181,7 +2250,7 @@
 				<section class="ux-soft-card p-5"><h2 class="ux-section-title">Información para tu consulta</h2><p class="mt-2 text-fg-65 bk-muted">Podés ampliar la información para la profesional. Los campos configurados se incorporan a tu perfil. Tu reserva se conserva.</p><a class="ux-btn-primary mt-4" href={`${data.management?.url ?? base}/informacion`}>Ver y ampliar mis datos</a></section>
 			{/if}
 			<!-- El cambio de fecha en el calendario lo dice la tarjeta de recordatorios. -->
-			{#if data.isSoon && (appointment.business.address || isVirtual)}
+			{#if showLocationCard && data.isSoon}
 				{@render locationCard(appointment)}
 			{/if}
    {/if}
@@ -2283,56 +2352,8 @@
 				</section>
 			{/if}
 
-			{#if !data.isSoon && (appointment.business.address || isVirtual)}
+			{#if showLocationCard && !data.isSoon}
 				{@render locationCard(appointment)}
-			{/if}
-
-			{#if isCancelled}
-				{@const cancellationOutcome = data.management?.cancellationDepositOutcome ?? null}
-				<section class="ux-card">
-					<h2 class="ux-section-title">Turno cancelado</h2>
-					{#if cancellationOutcome}
-						{#if cancellationOutcome.outcome === 'credit'}
-							<p class="ux-alert ux-alert-success mt-3" data-cancellation-deposit-outcome>
-								{cancellationOutcome.reason === 'force_majeure'
-									? `Tu seña de ${formatDepositAmount(Number(cancellationOutcome.amount))} quedó a cuenta por decisión del consultorio para una próxima consulta.`
-									: `Tu seña de ${formatDepositAmount(Number(cancellationOutcome.amount))} quedó a cuenta para tu próximo turno.`}
-							</p>
-						{:else}
-							<p class="ux-alert ux-alert-warning mt-3" data-cancellation-deposit-outcome>
-								La seña de {formatDepositAmount(Number(cancellationOutcome.amount))} se perdió porque la cancelación fue con menos de {cancellationOutcome.cutoffHours} {cancellationOutcome.cutoffHours === 1 ? 'hora' : 'horas'} de anticipación.
-							</p>
-						{/if}
-					{/if}
-					{#if appointment.deposit?.status === 'expired'}
-						<p class="mt-3 text-sm text-fg-70 bk-muted">
-							Este turno se canceló porque no se registró la seña antes del {formatInTimeZone(appointment.deposit.due_at, timezone, pageNow).full}.
-							Si ya transferiste, escribile al consultorio.
-						</p>
-						{#if data.practiceWhatsApp}
-							<a
-								href={whatsappHrefFor(device, data.practiceWhatsApp.whatsappUrl, data.practiceWhatsApp.whatsappWebUrl)}
-								target="_blank"
-								rel="noreferrer"
-								class="ux-btn-primary mt-4 w-full"
-							>
-								Escribir al consultorio por WhatsApp
-							</a>
-						{/if}
-					{/if}
-					{#if data.rebookUrl}
-						<a href={data.rebookUrl} class="ux-btn-secondary mt-3 w-full">Reservar otro turno</a>
-					{/if}
-					{#if data.googleCalendar.state === 'removed'}
-						<p class="mt-3 text-sm text-fg-70 bk-muted">También quitamos el evento de tu cuenta Google.</p>
-					{:else if data.googleCalendar.state === 'removing'}
-						<p class="mt-3 text-sm text-fg-70 bk-muted">También estamos quitando el evento de tu cuenta Google.</p>
-					{:else}
-						<p class="mt-3 text-sm text-fg-70 bk-muted">
-							Si guardaste el archivo en tu calendario, borralo desde ahí: ese evento no se quita solo.
-						</p>
-					{/if}
-				</section>
 			{/if}
 
    {#if !managementPriority}{@render managementControls()}{/if}

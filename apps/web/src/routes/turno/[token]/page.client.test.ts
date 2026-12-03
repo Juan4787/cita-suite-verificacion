@@ -1738,3 +1738,193 @@ describe('Lote 8: UX-028, UX-029, UX-031 (< 2 h) y UX-033', () => {
 		);
 	});
 });
+
+describe('Lote 9: UX-036 — pantalla de turno cancelado y resguardo de turnos vigentes', () => {
+	const appointmentWithAddress = {
+		...appointment,
+		business: {
+			...appointment.business,
+			address: 'Bv. Gálvez 1234, Santa Fe',
+			maps_link: 'https://maps.google.com/?q=-31.63,-60.70'
+		}
+	};
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	it.each(['reserved', 'confirmed', 'reschedule_requested'] as const)(
+		'resguarda intactos «Dónde es», «Cómo llegar» y «Gestionar mi turno» en turnos vigentes (%s)',
+		(status) => {
+			render(Page, {
+				data: {
+					...pageData,
+					isSoon: false,
+					appointment: { ...appointmentWithAddress, status, is_past: false }
+				}
+			});
+			expect(screen.getByRole('heading', { level: 1, name: 'Tu turno' })).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Dónde es' })).toBeInTheDocument();
+			expect(screen.getByRole('link', { name: 'Cómo llegar' })).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Gestionar mi turno' })).toBeInTheDocument();
+			expect(document.querySelector('[data-cancelled-card]')).toBeNull();
+			cleanup();
+
+			render(Page, {
+				data: {
+					...pageData,
+					isSoon: true,
+					appointment: { ...appointmentWithAddress, status, is_past: false }
+				}
+			});
+			expect(screen.getByRole('heading', { name: 'Tu turno es pronto: revisá la dirección' })).toBeInTheDocument();
+			expect(screen.getByRole('link', { name: 'Cómo llegar' })).toBeInTheDocument();
+		}
+	);
+
+	it('resguarda «Tu consulta virtual» en turnos virtuales vigentes', () => {
+		render(Page, {
+			data: {
+				...pageData,
+				isSoon: false,
+				appointment: {
+					...appointmentWithAddress,
+					status: 'confirmed',
+					is_past: false,
+					booking_context: { modality: 'video', theme: 'cita-suite' } as never
+				}
+			}
+		});
+		expect(screen.getByRole('heading', { name: 'Tu consulta virtual' })).toBeInTheDocument();
+		expect(document.querySelector('[data-cancelled-card]')).toBeNull();
+	});
+
+	it.each(['confirmed', 'reserved'] as const)(
+		'conserva «Dónde es» y «Gestionar mi turno» en turnos pasados no cancelados (%s)',
+		(status) => {
+			render(Page, {
+				data: {
+					...pageData,
+					appointment: {
+						...appointmentWithAddress,
+						status,
+						is_past: true,
+						can_cancel: false,
+						can_request_reschedule: false
+					},
+					management: { ...pageData.management, canCancel: false, canReschedule: false }
+				}
+			});
+			expect(screen.getByRole('heading', { name: 'Dónde es' })).toBeInTheDocument();
+			expect(screen.getByRole('heading', { name: 'Gestionar mi turno' })).toBeInTheDocument();
+			expect(document.querySelector('[data-cancelled-card]')).toBeNull();
+		}
+	);
+
+	it('coloca «Turno cancelado» primero con botón principal, oculta ubicación/«Cómo llegar» y quita el cuadro vacío de gestión', () => {
+		render(Page, {
+			data: {
+				...pageData,
+				isSoon: true,
+				rebookUrl: '/reservar/consultorio',
+				appointment: {
+					...appointmentWithAddress,
+					status: 'cancelled',
+					public_status_label: 'Cancelado',
+					can_confirm: false,
+					can_cancel: false,
+					can_request_reschedule: false
+				},
+				management: { ...pageData.management, canCancel: false, canReschedule: false }
+			}
+		});
+
+		expect(screen.getByRole('heading', { level: 1, name: 'Tu turno fue cancelado' })).toBeInTheDocument();
+		expect(screen.getByText(/^Turno del /)).toBeInTheDocument();
+		expect(screen.getAllByRole('heading', { name: /^Turno cancelado$/ })).toHaveLength(1);
+
+		const cancelledSection = document.querySelector('[data-cancelled-card]')!;
+		const summaryHeading = screen.getByRole('heading', { level: 2, name: appointment.business.name });
+		expect(cancelledSection.compareDocumentPosition(summaryHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+		const rebookLink = screen.getByRole('link', { name: 'Reservar otro turno' });
+		expect(rebookLink).toHaveClass('ux-btn-primary');
+		expect(rebookLink).not.toHaveClass('ux-btn-secondary');
+
+		expect(screen.queryByRole('heading', { name: 'Dónde es' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: /Tu turno es pronto/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Tu consulta virtual' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('link', { name: 'Cómo llegar' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Gestionar mi turno' })).not.toBeInTheDocument();
+		expect(screen.queryByText(/Este turno no admite cambios online/)).not.toBeInTheDocument();
+	});
+
+	it('con seña vencida y WhatsApp mantiene una sola acción principal y deja «Reservar otro turno» secundaria', () => {
+		render(Page, {
+			data: {
+				...pageData,
+				rebookUrl: '/reservar/consultorio',
+				practiceWhatsApp: {
+					message: 'Hola',
+					whatsappUrl: 'https://wa.me/5493515550123?text=Hola',
+					whatsappWebUrl: 'https://web.whatsapp.com/send?phone=5493515550123&text=Hola'
+				},
+				appointment: {
+					...appointment,
+					status: 'cancelled',
+					public_status_label: 'Cancelado',
+					can_cancel: false,
+					can_request_reschedule: false,
+					deposit: {
+						appointment_id: appointment.id,
+						status: 'expired',
+						amount: 15000,
+						currency: 'ARS',
+						request_from: '2026-08-03T03:00:00.000Z',
+						due_at: '2026-08-08T15:00:00.000Z',
+						auto_cancel: true,
+						waived_reason: null,
+						recorded_at: null,
+						reminder_opened_at: null,
+						expired_at: '2026-08-08T15:05:00.000Z',
+						revision: 1,
+						patient_payment_notice_at: null
+					}
+				}
+			}
+		});
+		expect(screen.getByRole('link', { name: 'Escribir al consultorio por WhatsApp' })).toHaveClass('ux-btn-primary');
+		expect(screen.getByRole('link', { name: 'Reservar otro turno' })).toHaveClass('ux-btn-secondary');
+	});
+
+	it('conserva el aviso de cancelación recién hecha y los avisos de dinero sin mostrar «Gestionar mi turno»', () => {
+		render(Page, {
+			data: {
+				...pageData,
+				rebookUrl: '/reservar/consultorio',
+				appointment: {
+					...appointment,
+					status: 'cancelled',
+					public_status_label: 'Cancelado',
+					can_cancel: false,
+					can_request_reschedule: false
+				},
+				management: {
+					...pageData.management,
+					mode: 'cancel',
+					canCancel: false,
+					canReschedule: false,
+					financialSummary: { appliedAmount: '0', forfeitedAmount: '15000', unresolvedAmount: '40000' }
+				}
+			},
+			form: { success: true, action: 'cancel', message: 'Tu turno quedó cancelado.' }
+		});
+		expect(screen.getByRole('status')).toHaveTextContent('Tu turno quedó cancelado.');
+		expect(screen.getByText(/dinero registrado por resolver/i)).toBeInTheDocument();
+		expect(screen.getByText(/Señas anteriores que dejaron de aplicarse/i)).toBeInTheDocument();
+		expect(document.querySelector('[data-cancelled-card]')).not.toBeNull();
+		expect(screen.queryByRole('heading', { name: 'Gestionar mi turno' })).not.toBeInTheDocument();
+		expect(screen.queryByText(/Este turno no admite cambios online/)).not.toBeInTheDocument();
+	});
+});

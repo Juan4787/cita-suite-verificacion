@@ -184,4 +184,38 @@ describe('contextual patient management panel', () => {
   });
   expect(screen.getByText(/ya no se podrá cancelar ni reprogramar online/i)).toBeVisible();
  });
+ it('UX-036: oculta el cuadro vacío «Gestionar mi turno» en turnos cancelados sin avisos pendientes', () => {
+  const { container } = renderPanel({
+   context: context({ mode: 'cancel', canCancel: false, canReschedule: false }),
+   isCancelled: true
+  });
+  expect(container.querySelector('section')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Gestionar mi turno' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Este turno no admite cambios online/)).not.toBeInTheDocument();
+ });
+ it('UX-036: en un turno cancelado conserva mensajes de confirmación y dinero registrado sin el texto redundante', () => {
+  renderPanel({
+   context: context({
+    mode: 'overview',
+    canCancel: false,
+    canReschedule: false,
+    financialSummary: { appliedAmount: '0', forfeitedAmount: '10000', unresolvedAmount: '25000' }
+   }),
+   feedback: { success: true, action: 'cancel', message: 'Tu turno quedó cancelado.' },
+   isCancelled: true
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('Tu turno quedó cancelado.');
+  expect(screen.getByText(/dinero registrado por resolver/i)).toBeVisible();
+  expect(screen.getByText(/Señas anteriores que dejaron de aplicarse/i)).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Gestionar mi turno' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Este turno no admite cambios online/)).not.toBeInTheDocument();
+ });
+ it('UX-036: en un turno pasado no cancelado mantiene intacto «Gestionar mi turno»', () => {
+  renderPanel({
+   context: context({ mode: 'overview', canCancel: false, canReschedule: false }),
+   isCancelled: false
+  });
+  expect(screen.getByRole('heading', { name: 'Gestionar mi turno' })).toBeVisible();
+  expect(screen.getByText(/Este turno no admite cambios online/)).toBeVisible();
+ });
 });
