@@ -1586,7 +1586,7 @@
 			<div class="rounded-xl border border-line bg-surface p-4 bk-line bk-soft">
 				<a
 					href={googleConnectHref}
-					class="ux-choice flex items-center justify-between gap-2 px-4 py-3"
+					class="ux-choice flex flex-wrap items-center justify-between gap-2 px-4 py-3"
 				>
 					<span class="font-bold text-fg bk-text">{GOOGLE_CALENDAR_OPTION_LABEL}</span>
 					<span class="ux-badge shrink-0">Se actualiza solo</span>
@@ -1612,7 +1612,7 @@
 			target="_blank"
 			rel="noreferrer"
 			onclick={() => beginCalendarHandoff('google')}
-			class={style === 'choice' ? 'ux-choice flex items-center justify-between px-5 py-4' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
+			class={style === 'choice' ? 'ux-choice flex flex-wrap items-center justify-between gap-2 px-5 py-4' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
 		>
 			<span class="font-bold text-fg bk-text">{GOOGLE_CALENDAR_OPTION_LABEL}</span>
 			{#if style === 'choice'}<span class="ux-badge shrink-0">Sin conectar cuenta</span>{/if}
@@ -1621,7 +1621,7 @@
 		<a
 			href={`${managementBase}/calendario.ics?p=phone`}
 			onclick={() => beginCalendarHandoff('phone')}
-			class={style === 'choice' ? 'ux-choice flex items-center justify-between px-5 py-4' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
+			class={style === 'choice' ? 'ux-choice flex flex-wrap items-center justify-between gap-2 px-5 py-4' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
 		>
 			<Icon name="calendar" />Guardar en mi calendario
 		</a>

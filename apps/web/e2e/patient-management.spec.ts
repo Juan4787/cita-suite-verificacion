@@ -126,7 +126,7 @@ for (const brand of ['cita-suite', 'natalia'] as const) {
     await matrix(page, info, `day-selection-${theme}`, page.getByRole('heading', { name: 'Elegí un día' }), issues);
    }
    await expect(page.locator('input[type="date"]')).toHaveCount(0);
-   for (let pageStep = 0; pageStep < 5; pageStep += 1) {
+   for (let pageStep = 0; pageStep < 8; pageStep += 1) {
     if (await page.locator(`[aria-label="Días disponibles"] a[href*="fecha=${targetDate}"]`).count() > 0) break;
     const more = page.getByRole('button', { name: 'Ver más días' });
     if (await more.isVisible()) {

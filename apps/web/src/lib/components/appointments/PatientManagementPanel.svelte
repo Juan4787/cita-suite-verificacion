@@ -95,7 +95,7 @@
    .format(new Date(`${context.date}T12:00:00.000Z`))
    .replace(',', '')
    .replace(/^./, (letter) => letter.toUpperCase())
-   .replace(/(\d+) de (\S+)$/, '$1\u00a0de\u00a0$2');
+   .replace(/(\d+) de (\S+)$/, '$1\u00a0de $2');
  });
  const rescheduleDays = $derived(context.days ?? []);
  const positive = (value: string) => BigInt(value) > 0n;
@@ -211,7 +211,7 @@
     />
    {/if}
   {:else}
-   <div class="ux-soft-card mt-5 flex items-center justify-between gap-3 px-4 py-3" data-reschedule-selected-day>
+   <div class="ux-soft-card mt-5 flex flex-col items-start gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3" data-reschedule-selected-day>
     <div class="min-w-0">
      <p class="text-sm font-bold text-fg-55 bk-muted">Día elegido</p>
      <p class="mt-0.5 font-bold text-fg bk-text">{selectedDateLabel}</p>
