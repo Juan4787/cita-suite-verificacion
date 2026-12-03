@@ -205,9 +205,21 @@ test('@candidate-behavior isolated informed booking: stale policy, atomic retry 
    from public.appointments a where a.id='${appointmentId}';`);
   const beforeMove = moneyState();
   await page.getByRole('link', { name: 'Reprogramar turno', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Elegí un día' })).toBeVisible();
   const targetDate = f.sql(`select to_char(starts_at::date+1,'YYYY-MM-DD') from public.appointments where id='${appointmentId}';`);
-  await page.locator('[name="fecha"]').fill(targetDate);
-  await page.getByRole('button', { name: 'Ver horarios', exact: true }).click();
+  for (let pageStep = 0; pageStep < 5; pageStep += 1) {
+   if (await page.locator(`[aria-label="Días disponibles"] a[href*="fecha=${targetDate}"]`).count() > 0) break;
+   const more = page.getByRole('button', { name: 'Ver más días' });
+   if (await more.isVisible()) {
+    await more.click();
+    continue;
+   }
+   const next = page.getByRole('link', { name: 'Fechas siguientes', exact: true });
+   const nextHref = await next.getAttribute('href');
+   await next.click();
+   await expect(page).toHaveURL(new RegExp(nextHref!.split('?')[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  await page.locator(`[aria-label="Días disponibles"] a[href*="fecha=${targetDate}"]`).first().click();
   await page.locator('[aria-label="Horarios disponibles"] a').first().click();
   await expect(page.getByText(/La seña anterior de.*dejará de aplicarse/)).toBeVisible();
   await expect(page.getByText(/Nueva seña pendiente/)).toBeVisible();

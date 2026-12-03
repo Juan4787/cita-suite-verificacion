@@ -7,6 +7,7 @@ import { syntheticMasterId } from './helpers/master-identity';
 import { layoutIssues, type LayoutIssue } from './helpers/layout-usability';
 import { mobileOptions } from './helpers/engine';
 import { chooseTheme, contrastViolations, expectRenderedTheme, type ContrastViolation, type ThemeChoice, type UndecidedContrast } from './helpers/theme';
+import { tokens as PALETTE_TOKENS } from '../src/lib/theme/palette.js';
 
 // Light mode plan (docs/plans/modo-claro-20261102.md), acceptance criteria C1 to C4: light by
 // default, the chosen mode rendered by the server, the selector, and WCAG contrast everywhere.
@@ -463,5 +464,69 @@ test.describe('color modes', () => {
 		await syntheticMasterId(f.admin.auth.admin, masterEmail, masterPassword);
 		await signInWithPassword(page, masterEmail, masterPassword);
 		await sweep(page, info, ['/odonto/maestro', '/odonto/maestro/almacenamiento', '/odonto/maestro/correo'], 'maestro');
+	});
+
+	// UX-034: Natalia's theme follows her own color_mode in every browser color scheme and app cookie.
+	// Neither mode leaks dark palette tokens into light mode, and resolved autofill text-on-background
+	// contrast stays above WCAG AAA in all four combinations (Natalia light/dark x browser light/dark).
+	test('Natalia theme keeps light palette tokens and readable autofill across browser color schemes', async ({ browser }) => {
+		test.setTimeout(120_000);
+		const f = ownedAppointmentFixture();
+		const paletteDiff = PALETTE_TOKENS.filter(([, light, dark]) => light !== dark).map(([name, light, dark]) => ({ name, light, dark }));
+		for (const browserScheme of ['light', 'dark'] as const) {
+			const context = await browser.newContext({ colorScheme: browserScheme, viewport: { width: 412, height: 900 } });
+			const page = await context.newPage();
+			try {
+				await chooseTheme(page, browserScheme);
+				for (const nataliaMode of ['light', 'dark'] as const) {
+					await page.goto(`/embed/v1/${f.integrationKey}?color_mode=${nataliaMode}`, { waitUntil: 'networkidle' });
+					const result = await page.evaluate((diffTokens) => {
+						const scope = document.querySelector('.booking-natalia');
+						if (!scope) return { error: 'missing .booking-natalia' };
+						const toRgb = (value: string) => {
+							const probe = document.createElement('span');
+							probe.style.color = value;
+							scope.appendChild(probe);
+							const rgb = getComputedStyle(probe).color;
+							probe.remove();
+							return rgb;
+						};
+						const parseRgb = (rgb: string) => {
+							const m = rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+							return m ? [+m[1], +m[2], +m[3]] : null;
+						};
+						const lum = ([r, g, b]: number[]) => {
+							const ch = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+							return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+						};
+						const cs = getComputedStyle(scope);
+						const textRgb = toRgb(cs.getPropertyValue('--text').trim());
+						const fillRgb = toRgb(cs.getPropertyValue('--surface-2').trim());
+						const t = parseRgb(textRgb);
+						const bg = parseRgb(fillRgb);
+						const contrast = t && bg ? (() => {
+							const [hi, lo] = [lum(t), lum(bg)].sort((a, b) => b - a);
+							return (hi + 0.05) / (lo + 0.05);
+						})() : 0;
+						const leakedDark: string[] = [];
+						for (const token of diffTokens) {
+							if (token.name.startsWith('--shadow')) continue;
+							const actual = toRgb(cs.getPropertyValue(token.name).trim());
+							const darkRgb = toRgb(token.dark);
+							const lightRgb = toRgb(token.light);
+							if (lightRgb !== darkRgb && actual === darkRgb) leakedDark.push(`${token.name}=${actual}`);
+						}
+						return { textRgb, fillRgb, contrast, leakedDark };
+					}, paletteDiff);
+					expect(result.error).toBeUndefined();
+					expect(result.contrast, `browser=${browserScheme} natalia=${nataliaMode} (${result.textRgb} on ${result.fillRgb})`).toBeGreaterThanOrEqual(7);
+					if (nataliaMode === 'light') {
+						expect(result.leakedDark, `browser=${browserScheme} leaked dark palette variables`).toEqual([]);
+					}
+				}
+			} finally {
+				await context.close();
+			}
+		}
 	});
 });

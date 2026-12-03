@@ -56,11 +56,21 @@ export const markCalendarOffered = async (
 	}
 };
 
-export const recordCalendarMetric = async (supabase: CitaSupabaseClient, access: PatientManagementAccess,
- kind: 'android_intent' | 'maps', variant: 'data' | 'type' | null = null) => {
- const { data, error } = await supabase.rpc('record_patient_calendar_metric', {
-  p_token: access.token, p_legacy: access.legacy, p_kind: kind, p_variant: variant
- });
- if (error) throw error;
- if (data !== true) throw new InvalidDataContractError('calendarObservation.metric');
+export type CalendarMetricKind = 'android_intent' | 'maps' | 'google_permission_missing';
+export type CalendarMetricVariant = 'data' | 'type' | 'forced' | 'not_forced' | null;
+
+export const recordCalendarMetric = async (
+	supabase: CitaSupabaseClient,
+	access: PatientManagementAccess,
+	kind: CalendarMetricKind,
+	variant: CalendarMetricVariant = null
+) => {
+	const { data, error } = await supabase.rpc('record_patient_calendar_metric', {
+		p_token: access.token,
+		p_legacy: access.legacy,
+		p_kind: kind,
+		p_variant: variant
+	});
+	if (error) throw error;
+	if (data !== true) throw new InvalidDataContractError('calendarObservation.metric');
 };

@@ -1,11 +1,14 @@
+import { env } from '$env/dynamic/private';
 import { logServerFailure } from '$lib/server/platform/logging';
 import { isRecord } from '$lib/contracts/json';
+import { recordCalendarMetric } from '$lib/server/integrations/public/calendar-tracking';
 import {
 	authorizeGoogleCalendarAppointment,
 	consumeGoogleCalendarOAuthAttempt,
 	processGoogleCalendarEvent
 } from '$lib/server/integrations/public/google-calendar';
 import { createSupabaseAdminClient } from '$lib/server/platform/supabase';
+import type { CitaSupabaseClient } from '$lib/types/database';
 import type { PatientManagementAccess } from '$lib/scheduling/public-appointment';
 import type { RequestHandler } from './$types';
 
@@ -33,11 +36,12 @@ const redirectToConsent = (access: PatientManagementAccess) =>
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
 	const state = url.searchParams.get('state') ?? '';
+	let supabase: CitaSupabaseClient | null = null;
 	let appointmentId: string | null = null;
 	let appointmentAccess: PatientManagementAccess | null = null;
 	let consentAlreadyForced = false;
 	try {
-		const supabase = await createSupabaseAdminClient('odonto', fetch);
+		supabase = await createSupabaseAdminClient('odonto', fetch);
 		const attempt = await consumeGoogleCalendarOAuthAttempt(supabase, state);
 		appointmentId = attempt.appointmentId;
 		appointmentAccess = attempt.access;
@@ -80,6 +84,24 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			code: code.slice(0, 120)
 		});
 		if (appointmentAccess) {
+			if (code === 'calendar_scope_missing') {
+				if (env.DEMO_MODE !== 'true' && supabase) {
+					try {
+						await recordCalendarMetric(
+							supabase,
+							appointmentAccess,
+							'google_permission_missing',
+							consentAlreadyForced ? 'forced' : 'not_forced'
+						);
+					} catch (metricError) {
+						logServerFailure('No se pudo registrar métrica de permiso faltante de Google Calendar', {
+							appointmentId,
+							code: metricError instanceof Error ? metricError.message.slice(0, 120) : 'unknown'
+						});
+					}
+				}
+				return redirectToAppointment(appointmentAccess, 'permission_missing');
+			}
 			if (code.includes('REAUTH_REQUIRED') && !consentAlreadyForced) return redirectToConsent(appointmentAccess);
 			return redirectToAppointment(
 				appointmentAccess,

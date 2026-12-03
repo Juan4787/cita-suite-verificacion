@@ -206,3 +206,81 @@ test('Natalia booking markers and their rules match one to one', () => {
 	// palette is complete. Any other rule without a marker is dead and must go.
 	assert.deepEqual([...ruled].filter((marker) => !used.has(marker)).sort(), ['bk-warning-text']);
 });
+
+// UX-034: Natalia's three dark selectors must stay identical between BookingAppearance.svelte and
+// tailwind.config.js, both Tailwind blocks must live inside :where() with dark after light, and
+// resolved autofill colors (--text on --surface-2) must stay readable in both Natalia modes.
+test('Natalia dark selectors stay in lockstep between BookingAppearance.svelte and tailwind.config.js', () => {
+	const root = process.cwd();
+	const appearance = fs.readFileSync(path.join(root, 'apps/web/src/lib/booking/BookingAppearance.svelte'), 'utf8');
+	const tailwind = fs.readFileSync(path.join(root, 'apps/web/tailwind.config.js'), 'utf8');
+
+	const darkRuleMatch = appearance.match(/([^\n]*\.booking-natalia\[data-booking-color-mode='dark'\][^\n]*)\s*\{/);
+	assert.ok(darkRuleMatch, 'BookingAppearance.svelte must declare the Natalia dark rule.');
+	const appearanceDarkSelectors = darkRuleMatch[1]
+		.split(',')
+		.map((part) => part.trim().replace(/^:global\((.*)\)$/, '$1').trim());
+	assert.equal(appearanceDarkSelectors.length, 3, 'Natalia dark mode has three selectors (own page, embedded, menu).');
+
+	const lightBlockPos = tailwind.indexOf("':where(.booking-natalia, .booking-control-menu-natalia)': cssVariables('light')");
+	const darkBlockMatch = tailwind.match(/":where\(([^"]+)\)":\s*cssVariables\('dark'\)/);
+	assert.ok(lightBlockPos !== -1, 'tailwind.config.js must apply light cssVariables inside :where() for Natalia.');
+	assert.ok(darkBlockMatch, 'tailwind.config.js must apply dark cssVariables inside :where() for Natalia dark.');
+	assert.ok(darkBlockMatch.index > lightBlockPos, 'Natalia dark block must come after Natalia light block in tailwind.config.js.');
+
+	const tailwindDarkSelectors = darkBlockMatch[1].split(',').map((s) => s.trim());
+	assert.deepEqual(tailwindDarkSelectors, appearanceDarkSelectors);
+});
+
+test('Natalia autofill keeps AAA contrast in both modes and app.css covers hover and focus', () => {
+	const root = process.cwd();
+	const appearance = fs.readFileSync(path.join(root, 'apps/web/src/lib/booking/BookingAppearance.svelte'), 'utf8');
+	const appCss = fs.readFileSync(path.join(root, 'apps/web/src/app.css'), 'utf8');
+
+	const extractBlockVars = (pattern) => {
+		const match = appearance.match(pattern);
+		assert.ok(match, `Missing Natalia block: ${pattern}`);
+		const vars = {};
+		for (const [, name, value] of match[1].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) vars[name] = value.trim();
+		return vars;
+	};
+	const resolveVar = (vars, name, depth = 0) => {
+		assert.ok(depth < 6, `Cycle resolving ${name}`);
+		const raw = vars[name];
+		assert.ok(raw, `Missing variable ${name}`);
+		const ref = raw.match(/^var\((--[a-z0-9-]+)\)$/);
+		return ref ? resolveVar(vars, ref[1], depth + 1) : raw;
+	};
+
+	const lightVars = { ...modes.light, ...extractBlockVars(/:global\(\.booking-natalia\),\s*:global\(\.booking-control-menu-natalia\)\s*\{([\s\S]*?)\}/) };
+	const darkVars = { ...modes.dark, ...extractBlockVars(/:global\(\.booking-natalia\[data-booking-color-mode='dark'\]\)[\s\S]*?\{([\s\S]*?)\}/) };
+
+	for (const [label, vars] of [['light', lightVars], ['dark', darkVars]]) {
+		const text = parse(resolveVar(vars, '--text'));
+		const autofillBg = parse(resolveVar(vars, '--surface-2'));
+		assert.ok(text && autofillBg, `Resolved autofill colors missing in Natalia ${label}`);
+		const value = ratio(text, autofillBg);
+		assert.ok(value >= 7, `Natalia ${label} autofill contrast too low: ${value.toFixed(2)}:1`);
+	}
+
+	// Guard: in Natalia light mode, no palette token whose light value differs from dark may keep the dark value.
+	const leakedDark = [];
+	for (const [name, light, dark] of tokens) {
+		if (light === dark) continue;
+		const resolved = resolveVar(lightVars, name);
+		if (resolved === dark) leakedDark.push(`${name}=${resolved}`);
+	}
+	assert.deepEqual(leakedDark, []);
+
+	// app.css must cover autofill for input, textarea, select including hover and focus without dropping the inset fill.
+	for (const selector of [
+		'input:-webkit-autofill',
+		'input:-webkit-autofill:hover',
+		'input:-webkit-autofill:focus',
+		'textarea:-webkit-autofill',
+		'select:-webkit-autofill',
+		'.ux-input:-webkit-autofill:focus'
+	]) {
+		assert.ok(appCss.includes(selector), `app.css missing autofill selector: ${selector}`);
+	}
+});

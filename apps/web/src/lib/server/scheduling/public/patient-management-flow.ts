@@ -1,15 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { ManagementResultUncertainError } from '../internal/management-contract';
 import { isAvailabilityDate } from '$lib/availability/windows';
-import { zonedDate } from '$lib/availability/calculate';
+import { buildPublicDateWindow } from '$lib/scheduling/date-window';
 import { InvalidDataContractError } from '$lib/contracts/json';
 import type { CitaSupabaseClient } from '$lib/types/database';
 import type { PatientManagementFeedback, PatientManagementPanelData } from '$lib/scheduling/patient-management-page';
 import { readBoundedBookingForm } from '$lib/server/platform/form-data';
 import { logServerFailure } from '$lib/server/platform/logging';
+import { summarizeSlotsByDate } from './public-booking';
 import {
- applyPatientManagementCommand, listPatientManagementSlots, loadPatientManagementView, patientManagementErrorMessage, sameManagementInstant,
- type PatientManagementAccess, type PatientManagementCommand
+ applyPatientManagementCommand,
+ listPatientManagementSlots,
+ loadPatientManagementBusinessLimits,
+ loadPatientManagementView,
+ patientManagementErrorMessage,
+ sameManagementInstant,
+ type PatientManagementAccess,
+ type PatientManagementCommand
 } from './patient-management';
 
 export const loadPatientManagementScreen = async (client: CitaSupabaseClient, access: PatientManagementAccess, url: URL) => {
@@ -20,8 +27,10 @@ export const loadPatientManagementScreen = async (client: CitaSupabaseClient, ac
  const view = await loadPatientManagementView(client, access, target);
  if (!view) return null;
  const { appointment } = view;
- const requestedDate = url.searchParams.get('fecha') ?? '';
- const date = isAvailabilityDate(requestedDate) ? requestedDate : zonedDate(new Date(view.now), appointment.business.timezone);
+ const rawRequestedDate = (url.searchParams.get('fecha') ?? '').trim();
+ const requestedDate = isAvailabilityDate(rawRequestedDate) ? rawRequestedDate : '';
+ const rawDatesFrom = (url.searchParams.get('dates_from') ?? '').trim();
+ const requestedDatesFrom = isAvailabilityDate(rawDatesFrom) ? rawDatesFrom : null;
  const desired = url.searchParams.get('accion');
  const mode = desired === 'cancelar' && appointment.can_cancel ? 'cancel' :
   desired === 'reprogramar' && appointment.can_request_reschedule ? 'reschedule' : 'overview';
@@ -37,22 +46,83 @@ export const loadPatientManagementScreen = async (client: CitaSupabaseClient, ac
   currentPriceQuote: appointment.price_quote_snapshot ?? null,
   reschedulePriceQuote: view.reschedulePriceQuote ?? null,
   practicePhone: appointment.business.phone ?? null,
-  date, slots: [], selectedStart: null, availabilityRevision: null, integrationRevision: view.integration?.revision ?? null,
-  durationMinutes: view.durationMinutes, financialTerms: view.financialTerms, financialSummary: view.financialSummary, unavailableMessage: null
+  date: '',
+  datesFrom: requestedDatesFrom,
+  days: [],
+  dateWindow: null,
+  slots: [],
+  selectedStart: null,
+  availabilityRevision: null,
+  integrationRevision: view.integration?.revision ?? null,
+  durationMinutes: view.durationMinutes,
+  financialTerms: view.financialTerms,
+  financialSummary: view.financialSummary,
+  unavailableMessage: null
  };
  if (mode === 'reschedule') {
   try {
-   const selection = await listPatientManagementSlots(client, view, date, date);
-   panel.slots = selection.slots.filter(slot => !sameManagementInstant(slot.starts_at, appointment.starts_at))
-    .map(slot => ({ starts_at: slot.starts_at, ends_at: slot.ends_at }));
-   panel.availabilityRevision = selection.availabilityRevision;
-   panel.selectedStart = target ? panel.slots.find(slot => sameManagementInstant(slot.starts_at, target))?.starts_at ?? null : null;
+   const business = await loadPatientManagementBusinessLimits(client, view);
+   const now = new Date(view.now);
+   const windowResult = buildPublicDateWindow(business, now, { datesFrom: requestedDatesFrom });
+   const fallbackWindow = windowResult.ok ? windowResult : buildPublicDateWindow(business, now);
+   if (!fallbackWindow.ok) {
+    panel.unavailableMessage = 'No hay otros horarios disponibles online en este momento. Tu turno actual se conserva.';
+    return { view, panel };
+   }
+   const { bounds, dateWindow } = fallbackWindow;
+   panel.dateWindow = dateWindow;
+   panel.datesFrom = dateWindow.fromDate;
+
+   const loadAvailableDays = async () => {
+    const windowSelection = await listPatientManagementSlots(client, view, dateWindow.fromDate, dateWindow.toDate, {
+     business,
+     // Dos slots por día alcanzan para garantizar >= 1 opción real aunque una coincida con el turno actual.
+     maxSlotsPerDate: 2
+    });
+    const otherSlots = windowSelection.slots.filter(slot => !sameManagementInstant(slot.starts_at, appointment.starts_at));
+    panel.days = summarizeSlotsByDate(otherSlots, business.timezone);
+    panel.availabilityRevision = windowSelection.availabilityRevision;
+   };
+
    // After saving, the page reloads with the same address: that time is now the appointment's own.
    const alreadyThere = target !== null && sameManagementInstant(target, appointment.starts_at);
-   if (requestedStart && panel.selectedStart === null && !alreadyThere) panel.unavailableMessage = 'Ese horario no está disponible. Elegí otro; tu turno actual se conserva.';
+   const dateInBounds = requestedDate !== '' && requestedDate >= bounds.earliestDate && requestedDate <= bounds.maxDate;
+
+   if (dateInBounds) {
+    const daySelection = await listPatientManagementSlots(client, view, requestedDate, requestedDate, { business });
+    const daySlots = daySelection.slots
+     .filter(slot => !sameManagementInstant(slot.starts_at, appointment.starts_at))
+     .map(slot => ({ starts_at: slot.starts_at, ends_at: slot.ends_at }));
+    panel.availabilityRevision = daySelection.availabilityRevision;
+    if (daySlots.length > 0) {
+     panel.date = requestedDate;
+     panel.slots = daySlots;
+     panel.selectedStart = target ? daySlots.find(slot => sameManagementInstant(slot.starts_at, target))?.starts_at ?? null : null;
+     if (requestedStart && panel.selectedStart === null && !alreadyThere) {
+      panel.unavailableMessage = 'Ese horario ya no está disponible. Elegí otro de la lista; tu turno actual se conserva.';
+     }
+    } else {
+     await loadAvailableDays();
+     if (!alreadyThere) {
+      panel.unavailableMessage = requestedStart
+       ? 'Ese horario ya no está disponible. Elegí otro día de la lista; tu turno actual se conserva.'
+       : 'No quedan horarios disponibles para ese día. Elegí otro día de la lista; tu turno actual se conserva.';
+     }
+    }
+   } else {
+    await loadAvailableDays();
+    if ((rawRequestedDate || requestedStart) && !alreadyThere) {
+     panel.unavailableMessage = requestedStart
+      ? 'Ese horario ya no está disponible. Elegí otro día de la lista; tu turno actual se conserva.'
+      : 'No quedan horarios disponibles para ese día. Elegí otro día de la lista; tu turno actual se conserva.';
+    }
+   }
   } catch (error) {
    logServerFailure('Error consultando horarios de autogestión', error);
-   panel.unavailableMessage = 'No pudimos consultar los horarios. Tu turno se conserva; volvé a intentar en unos momentos.';
+   const raw = error instanceof Error ? error.message : '';
+   panel.unavailableMessage = raw.includes('APPOINTMENT_RESCHEDULE_UNAVAILABLE')
+    ? patientManagementErrorMessage(error)
+    : 'No pudimos consultar los horarios. Tu turno se conserva; volvé a intentar en unos momentos.';
   }
  }
  return { view, panel };
@@ -106,7 +176,12 @@ export const submitPatientManagementAction = async (client: CitaSupabaseClient, 
   const invalidForm = error instanceof InvalidDataContractError || error instanceof SyntaxError || /^(MANAGEMENT_FORM_INVALID|BOOKING_FORM_INVALID)$/.test(raw);
   const knownRejection = !(error instanceof ManagementResultUncertainError) && (invalidForm || raw.startsWith('APPOINTMENT_') || raw.startsWith('PRICE_') ||
    (typeof error === 'object' && error !== null && 'code' in error && error.code === '23P01'));
+  const reloadRescheduleDays = action === 'reschedule' && (
+   raw.includes('APPOINTMENT_RESCHEDULE_TIME_INVALID') ||
+   raw.includes('APPOINTMENT_SLOT_UNAVAILABLE') ||
+   raw.includes('APPOINTMENT_AVAILABILITY_CHANGED')
+  );
   return { success: false, action, message: invalidForm ? 'Revisá el turno y sus condiciones antes de confirmar la acción.' : patientManagementErrorMessage(error),
-   submitted, retrySameOperation: !!submitted && !knownRejection };
+   submitted, retrySameOperation: !!submitted && !knownRejection, reloadRescheduleDays };
  }
 };

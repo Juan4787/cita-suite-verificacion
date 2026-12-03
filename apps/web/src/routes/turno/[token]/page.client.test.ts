@@ -457,7 +457,7 @@ describe('contextual auxiliary availability', () => {
 		expect(screen.queryByRole('button', { name: 'Enviar otra notificación de prueba' })).not.toBeInTheDocument();
 	});
 
-	it('mientras el navegador decide dice qué hacer, y no anuncia una prueba que todavía no existe', async () => {
+	it('mientras el navegador decide dice qué hacer sin mencionar una posición fija, y no anuncia una prueba que todavía no existe', async () => {
 		const environment = installNotificationEnvironment({ persistRequestedPermission: false });
 		let answer = (_value: NotificationPermission) => {};
 		environment.requestPermission.mockImplementation(() => new Promise<NotificationPermission>((resolve) => { answer = resolve; }));
@@ -465,7 +465,8 @@ describe('contextual auxiliary availability', () => {
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Activar recordatorio' }));
 
-		expect(await screen.findByText('Mirá arriba de todo')).toBeInTheDocument();
+		expect(await screen.findByText('Respondé el aviso del navegador')).toBeInTheDocument();
+		expect(screen.queryByText(/arriba de todo/i)).not.toBeInTheDocument();
 		expect(screen.queryByText(/vas a recibir la notificación de prueba/)).not.toBeInTheDocument();
 		answer('default');
 		expect(await screen.findByRole('button', { name: 'Preguntar de nuevo' })).toBeInTheDocument();
@@ -491,7 +492,7 @@ describe('contextual auxiliary availability', () => {
 		expect(environment.postRequests()).toBe(0);
 	});
 
-	it('en Chrome muestra juntos los dos ajustes, porque arreglar uno solo no alcanza', async () => {
+	it('UX-027: en Chrome bloqueado muestra sólo la guía del sitio primero y pasa a Ajustes del teléfono si sigue bloqueado al tocar «Ya lo cambié»', async () => {
 		const environment = installNotificationEnvironment({ requestedPermission: 'denied' });
 		render(Page, {
 			data: {
@@ -505,23 +506,32 @@ describe('contextual auxiliary availability', () => {
 		expect(await screen.findByText('Permití los avisos de este sitio en Chrome')).toBeInTheDocument();
 		expect(screen.getByText('Tocá “Controles de sitios”.')).toBeInTheDocument();
 		expect(screen.getByText(/Restablecer permisos/)).toBeInTheDocument();
-		expect(screen.getByText('Permití que Chrome muestre avisos en el teléfono')).toBeInTheDocument();
-		expect(screen.getByText('Activá el interruptor principal, arriba de todo.')).toBeInTheDocument();
+		// Nunca apila las dos guías completas a la vez.
+		expect(screen.queryByText('Permití que Chrome muestre avisos en el teléfono')).not.toBeInTheDocument();
 		expect(screen.queryByText(/a la izquierda de la dirección/)).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Ya estaba activado' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Ya lo permití' })).not.toBeInTheDocument();
 		expect(environment.postRequests()).toBe(0);
+
+		await clickWhenEnabled(screen.getByRole('button', { name: 'Ya lo cambié' }));
+
+		expect(await screen.findByText('Permití que Chrome muestre avisos en el teléfono')).toBeInTheDocument();
+		expect(screen.getByText('Activá el interruptor principal, arriba de todo.')).toBeInTheDocument();
+		expect(screen.queryByText('Permití los avisos de este sitio en Chrome')).not.toBeInTheDocument();
 	});
 
-	it('pide primero el ajuste de Android: con Chrome apagado, «Suscribirse» no hace nada', async () => {
-		installNotificationEnvironment({ requestedPermission: 'denied' });
+	it('UX-027: en estado undecided muestra «Preguntar de nuevo» primero y la guía del sitio como respaldo colapsado', async () => {
+		installNotificationEnvironment({ persistRequestedPermission: false });
 		render(Page, { data: { ...pageData, notificationBrowser: notificationBrowserProfile(USER_AGENT.chrome) } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Activar recordatorio' }));
 
-		const site = await screen.findByText('Permití los avisos de este sitio en Chrome');
-		const phone = screen.getByText('Permití que Chrome muestre avisos en el teléfono');
-		expect(phone.compareDocumentPosition(site) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const retry = await screen.findByRole('button', { name: 'Preguntar de nuevo' });
+		const backup = document.querySelector('[data-site-guide-backup]') as HTMLDetailsElement;
+		expect(backup).not.toBeNull();
+		expect(backup.open).toBe(false);
+		expect(retry.compareDocumentPosition(backup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(screen.queryByText('Permití que Chrome muestre avisos en el teléfono')).not.toBeInTheDocument();
 	});
 
 	it('si restablecen un permiso concedido deja de decir que está dado y ofrece activarlo', async () => {
@@ -616,7 +626,7 @@ describe('contextual auxiliary availability', () => {
 		expect(screen.queryByText('¿Tu teléfono es de otra marca?')).not.toBeInTheDocument();
 	});
 
-	it('ofrece Google gestionado sólo si está disponible, y explica que se actualiza solo', async () => {
+	it('ofrece Google gestionado sólo si está disponible, con el texto unificado, prioridad en Chrome Android y línea preventiva (UX-028/UX-033)', async () => {
 		installNotificationEnvironment({ persistRequestedPermission: false });
 		render(Page, {
 			data: {
@@ -628,8 +638,13 @@ describe('contextual auxiliary availability', () => {
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Activar recordatorio' }));
 
-		expect(await screen.findByRole('link', { name: 'Conectar mi cuenta Google' })).toHaveAttribute('href', '/turno/public-token/google-calendar/connect');
-		expect(screen.getAllByText(/si cambia lo actualizamos solos/).length).toBeGreaterThan(0);
+		const googleLink = await screen.findByRole('link', { name: 'Guardar en Google Calendar' });
+		expect(googleLink).toHaveAttribute('href', '/turno/public-token/google-calendar/connect');
+		expect(googleLink.className).toContain('ux-btn-primary');
+		const icsLink = screen.getByRole('link', { name: 'Guardar en mi calendario' });
+		expect(icsLink.className).toContain('ux-btn-secondary');
+		expect(googleLink.compareDocumentPosition(icsLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(screen.getByText(/Google te va a pedir permiso: marcá la casilla del calendario/)).toBeInTheDocument();
 	});
 
 	it('sin Google gestionado no ofrece conectar la cuenta', async () => {
@@ -639,17 +654,28 @@ describe('contextual auxiliary availability', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Activar recordatorio' }));
 
 		await screen.findByRole('link', { name: 'Guardar en mi calendario' });
+		expect(screen.queryByRole('link', { name: 'Guardar en Google Calendar' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('link', { name: 'Conectar mi cuenta Google' })).not.toBeInTheDocument();
 	});
 
-	it('no promete avisos exactos para un archivo de calendario', async () => {
-		installNotificationEnvironment({ persistRequestedPermission: false });
+	it('UX-030: quita el párrafo gris largo debajo del botón .ics y muestra «Si apareció “Abrir”, tocalo» recién en la tarjeta de confirmación', async () => {
+		const environment = installNotificationEnvironment({ persistRequestedPermission: false });
 		render(Page, { data: { ...pageData, notificationBrowser: notificationBrowserProfile(USER_AGENT.chrome) } });
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Activar recordatorio' }));
 
-		expect(await screen.findByText(/Cada calendario usa sus propios avisos/)).toBeInTheDocument();
-		expect(screen.getByText(/hay que volver a guardarlo/)).toBeInTheDocument();
+		const icsLink = await screen.findByRole('link', { name: 'Guardar en mi calendario' });
+		expect(screen.queryByText(/El navegador descarga un archivo/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/Si apareció “Abrir”/)).not.toBeInTheDocument();
+
+		preventLinkNavigation(icsLink);
+		await fireEvent.click(icsLink);
+		environment.setVisibility('hidden');
+		environment.setVisibility('visible');
+
+		expect(await screen.findByText('¿Pudiste guardar el turno en tu calendario?')).toBeInTheDocument();
+		expect(screen.getByText('Si apareció “Abrir”, tocalo para elegir tu calendario.')).toBeInTheDocument();
+		expect(screen.queryByText(/arriba/i)).not.toBeInTheDocument();
 	});
 
 	// Decisión de Juan del 1 de diciembre de 2026: «te vamos a recordar el turno por correo» incentivaba a
@@ -690,8 +716,9 @@ describe('contextual auxiliary availability', () => {
 			await screen.findByText('¿Pudiste guardar el turno en tu calendario?')
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole('heading', { name: 'Falta un paso: Confirmá el calendario' })
+			screen.getByRole('heading', { name: 'Confirmá el calendario' })
 		).toBeInTheDocument();
+		expect(screen.queryByText('Falta un paso')).not.toBeInTheDocument();
 		expect(screen.queryByRole('link', { name: 'Guardar en mi calendario' })).not.toBeInTheDocument();
 		const requestsBeforeAnswer = vi.mocked(fetch).mock.calls.length;
 		await fireEvent.click(screen.getByRole('button', { name: 'Sí, quedó guardado' }));
@@ -705,7 +732,7 @@ describe('contextual auxiliary availability', () => {
 		expect(environment.postRequests()).toBe(1);
 	});
 
-	it('reabre el calendario sólo al tocar No y vuelve a preguntar al regresar', async () => {
+	it('UX-029: «No, volver a intentarlo» abre las opciones y no repite la pregunta en esa pestaña', async () => {
 		const environment = installNotificationEnvironment();
 		render(Page, {
 			data: {
@@ -723,24 +750,20 @@ describe('contextual auxiliary availability', () => {
 		environment.setVisibility('visible');
 		await screen.findByText('¿Pudiste guardar el turno en tu calendario?');
 
-		const retryLink = screen.getByRole('link', { name: 'No, volver a intentarlo' });
-		expect(retryLink).toHaveAttribute('href', '/turno/public-token/calendario.ics?p=phone');
-		preventLinkNavigation(retryLink);
+		const retryButton = screen.getByRole('button', { name: 'No, volver a intentarlo' });
 		const requestsBeforeRetry = vi.mocked(fetch).mock.calls.length;
-		await fireEvent.click(retryLink);
+		await fireEvent.click(retryButton);
 		expect(
 			screen.queryByText('¿Pudiste guardar el turno en tu calendario?')
 		).not.toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Guardar en mi calendario' })).toBeInTheDocument();
 		expect(vi.mocked(fetch).mock.calls).toHaveLength(requestsBeforeRetry);
 
 		environment.setVisibility('hidden');
 		environment.setVisibility('visible');
 		expect(
-			await screen.findByText('¿Pudiste guardar el turno en tu calendario?')
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole('heading', { name: 'Falta un paso: Confirmá el calendario' })
-		).toBeInTheDocument();
+			screen.queryByText('¿Pudiste guardar el turno en tu calendario?')
+		).not.toBeInTheDocument();
 		expect(environment.postRequests()).toBe(1);
 	});
 
@@ -1046,14 +1069,18 @@ describe('tarjeta de recordatorios y orden de la página', () => {
 		expect(screen.queryByText('Recordatorio guardado en tu calendario')).toBeNull();
 	});
 
-	it('en una computadora el calendario es la acción principal y el aviso del navegador es secundario', () => {
+	it('en una computadora el calendario es la acción principal directa (UX-033) y el aviso del navegador es secundario', () => {
 		installNotificationEnvironment();
 		render(Page, { data: { ...pageData, device: 'desktop' as never, created: true } });
 		expect(screen.getByRole('heading', { name: 'Último paso: Guardá el turno en tu calendario' })).toBeInTheDocument();
-		const summary = reminderCard()!.querySelector('[data-reminder-calendar-options] summary')!;
-		expect(summary).toHaveTextContent('Agregar a mi calendario');
-		expect(summary.className).toContain('ux-btn-primary');
-		expect(summary).toHaveAttribute('data-attention', 'on');
+		const primary = reminderCard()!.querySelector('[data-reminder-primary-action]')!;
+		expect(primary).toHaveTextContent('Guardar en Google Calendar');
+		expect(primary).toHaveAttribute('href', '/turno/public-token/ir/google');
+		expect(primary).toHaveAttribute('target', '_blank');
+		expect(primary.className).toContain('ux-btn-primary');
+		expect(primary).toHaveAttribute('data-attention', 'on');
+		expect(reminderCard()!.querySelector('[data-reminder-calendar-options] summary')).toHaveTextContent('Otras opciones de calendario');
+		expect(screen.getByText(/Tu navegador te va a pedir permiso/)).toBeInTheDocument();
 	});
 });
 
@@ -1166,16 +1193,12 @@ describe('calendario en iPhone', () => {
 		expect(
 			await screen.findByText('¿Pudiste guardar el turno en tu calendario?')
 		).toBeInTheDocument();
-		const retryLink = screen.getByRole('link', { name: 'No, volver a intentarlo' });
-		expect(retryLink).toHaveAttribute(
-			'href',
-			'/turno/public-token/calendario.ics?p=phone'
-		);
-		preventLinkNavigation(retryLink);
-		await fireEvent.click(retryLink);
+		const retryButton = screen.getByRole('button', { name: 'No, volver a intentarlo' });
+		await fireEvent.click(retryButton);
 		expect(
 			screen.queryByText('¿Pudiste guardar el turno en tu calendario?')
 		).not.toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Agregar al calendario' })).toBeInTheDocument();
 		expect(fetch).not.toHaveBeenCalled();
 	});
 
@@ -1572,5 +1595,146 @@ describe('seña del turno', () => {
 		});
 		expect(screen.queryByRole('link', { name: 'Reservar otro turno' })).toBeNull();
 		expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+	});
+});
+
+describe('Lote 8: UX-028, UX-029, UX-031 (< 2 h) y UX-033', () => {
+	beforeEach(() => {
+		window.history.replaceState({}, '', '/turno/public-token');
+		sessionStorage.clear();
+		localStorage.clear();
+		vi.stubGlobal('fetch', vi.fn());
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it('UX-028: al volver sin tildar la casilla muestra mensaje claro y botón «Volver a intentar» con consentimiento forzado', () => {
+		render(Page, {
+			data: {
+				...pageData,
+				device: 'desktop' as never,
+				notificationBrowser: notificationBrowserProfile(USER_AGENT.chrome),
+				googleCalendar: { ...pageData.googleCalendar, available: true },
+				calendarStatus: 'permission_missing',
+				calendarMessage: 'Faltó marcar la casilla del calendario en Google. Volvé a intentar y tildala antes de tocar “Continuar”.'
+			}
+		});
+		expect(screen.getByText(/Faltó marcar la casilla del calendario en Google/)).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Volver a intentar' })).toHaveAttribute(
+			'href',
+			'/turno/public-token/google-calendar/connect?reauthorize=1'
+		);
+	});
+
+	it('UX-029: en computadora pregunta al volver del enlace directo, persiste «Sí» en localStorage entre pestañas y limpia claves vencidas', async () => {
+		localStorage.setItem(
+			'cita-suite:calendar-handoff:turno-viejo:2026-07-01T12:00:00.000Z',
+			JSON.stringify({ version: 1, provider: 'google', stage: 'saved', updatedAt: 1, away: false, startsAt: '2026-07-01T12:00:00.000Z' })
+		);
+		const firstTab = render(Page, {
+			data: { ...pageData, device: 'desktop' as never, created: true }
+		});
+		expect(localStorage.getItem('cita-suite:calendar-handoff:turno-viejo:2026-07-01T12:00:00.000Z')).toBeNull();
+
+		const primary = screen.getByRole('link', { name: 'Guardar en Google Calendar' });
+		preventLinkNavigation(primary);
+		await fireEvent.click(primary);
+		window.dispatchEvent(new Event('blur'));
+		window.dispatchEvent(new Event('focus'));
+
+		expect(await screen.findByText('¿Pudiste guardar el turno en tu calendario?')).toBeInTheDocument();
+		expect(screen.queryByText('Último paso')).not.toBeInTheDocument();
+		expect(document.querySelector('[data-attention="on"]')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'Sí, quedó guardado' }));
+		expect(await screen.findByRole('heading', { name: 'Guardado en tu calendario' })).toBeInTheDocument();
+		firstTab.unmount();
+
+		// Simula reabrir desde el correo en OTRA pestaña (sessionStorage vacío, servidor con clicked_google).
+		sessionStorage.clear();
+		render(Page, {
+			data: {
+				...pageData,
+				device: 'desktop' as never,
+				created: false,
+				appointment: { ...appointment, calendar_action_status: 'clicked_google' }
+			}
+		});
+		expect(await screen.findByRole('heading', { name: 'Guardado en tu calendario' })).toBeInTheDocument();
+		expect(screen.queryByText('¿Pudiste guardar el turno en tu calendario?')).not.toBeInTheDocument();
+		expect(document.querySelector('[data-attention="on"]')).toBeNull();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('UX-029: al reabrir con clic vigente en servidor y sin «Sí» guardado, muestra la pregunta sin pulso y las 4 condiciones la controlan', async () => {
+		const { unmount } = render(Page, {
+			data: {
+				...pageData,
+				device: 'desktop' as never,
+				appointment: { ...appointment, calendar_action_status: 'clicked_google' }
+			}
+		});
+		expect(screen.getByText('¿Pudiste guardar el turno en tu calendario?')).toBeInTheDocument();
+		expect(screen.queryByText('Falta un paso')).not.toBeInTheDocument();
+		expect(document.querySelector('[data-attention="on"]')).toBeNull();
+
+		// Al tocar «No, volver a intentarlo» abre las opciones y no repite la pregunta en esa pestaña.
+		await fireEvent.click(screen.getByRole('button', { name: 'No, volver a intentarlo' }));
+		expect(screen.queryByText('¿Pudiste guardar el turno en tu calendario?')).not.toBeInTheDocument();
+		const details = document.querySelector('[data-reminder-calendar-options]') as HTMLDetailsElement;
+		expect(details.open).toBe(true);
+		unmount();
+
+		// Con Google conectado vigente, no muestra la pregunta aunque el clic previo exista.
+		render(Page, {
+			data: {
+				...pageData,
+				device: 'desktop' as never,
+				appointment: { ...appointment, calendar_action_status: 'clicked_google' },
+				googleCalendar: { available: true, state: 'active' as const, current: true, reminderLabel: '24 horas y 2 horas antes' }
+			}
+		});
+		expect(screen.queryByText('¿Pudiste guardar el turno en tu calendario?')).not.toBeInTheDocument();
+	});
+
+	it('UX-033: en navegador embebido nunca ofrece OAuth y pide abrir el turno en Chrome con botón para copiar', () => {
+		const embedded = notificationBrowserProfile(
+			'Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36 Instagram 334.0.0.42.95 Android'
+		);
+		render(Page, {
+			data: {
+				...pageData,
+				device: 'android' as const,
+				vapidPublicKey: null,
+				notificationBrowser: embedded,
+				googleCalendar: { ...pageData.googleCalendar, available: true }
+			}
+		});
+		expect(screen.queryByRole('link', { name: 'Guardar en Google Calendar' })).not.toBeInTheDocument();
+		expect(screen.getByText('Para guardar en Google Calendar, abrí este turno en Chrome.')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Copiar enlace del turno' })).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Guardar en mi calendario' })).toHaveAttribute(
+			'href',
+			'/turno/public-token/calendario.ics?p=phone'
+		);
+	});
+
+	it('UX-031: con ?accion=calendario a menos de 2 horas del inicio igual entrega la opción directa del calendario', () => {
+		render(Page, {
+			data: {
+				...pageData,
+				device: 'android' as const,
+				suggestedAction: 'calendario',
+				management: { ...pageData.management, now: '2026-08-10T13:30:00.000Z' }
+			}
+		});
+		expect(document.querySelector('[data-calendar-soon-fallback]')).not.toBeNull();
+		expect(screen.getByRole('link', { name: 'Guardar en mi calendario' })).toHaveAttribute(
+			'href',
+			'/turno/public-token/calendario.ics?p=phone'
+		);
 	});
 });

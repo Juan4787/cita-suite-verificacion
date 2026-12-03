@@ -16,10 +16,14 @@ const {createPatientGoogleCalendarConnect}=await import('$lib/server/integration
 const token='a'.repeat(64);
 const client={rpc:vi.fn().mockResolvedValue({data:true,error:null})};
 
-const callGet = (url = 'https://app.test/turno/token/google-calendar/connect') =>
+const callGet = (
+	url = 'https://app.test/turno/token/google-calendar/connect',
+	userAgent = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36'
+) =>
 	GET({
 		params: { token }, getClientAddress:()=> '192.0.2.2',
 		fetch: vi.fn(),
+		request: new Request(url, { headers: { 'user-agent': userAgent } }),
 		url: new URL(url)
 	} as unknown as Parameters<typeof GET>[0]);
 
@@ -80,6 +84,31 @@ describe('inicio público de Google Calendar', () => {
  it('does not create an attempt after the rate limit is denied',async()=>{
   client.rpc.mockResolvedValue({data:false,error:null});await callGet();
   expect(mocks.createGoogleCalendarAuthorizationUrl).not.toHaveBeenCalled();
+ });
+
+ it('frena navegadores embebidos antes de salir a Google (evita error 403) en /turno y /gestion', async () => {
+  const embeddedAgents = [
+   'Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36 Instagram 334.0.0.42.95 Android',
+   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21F79 [FBAN/FBIOS;FBAV/460.0.0.49.107]'
+  ];
+  for (const ua of embeddedAgents) {
+   const legacyResponse = await callGet(`https://app.test/turno/${token}/google-calendar/connect?reauthorize=1`, ua);
+   expect(legacyResponse.status).toBe(303);
+   expect(legacyResponse.headers.get('location')).toBe(`/turno/${token}?calendar=embedded_browser&accion=calendario`);
+
+   const managementEvent = {
+    params: { token },
+    url: new URL(`https://app.test/gestion/${token}/google-calendar/connect`),
+    request: new Request(`https://app.test/gestion/${token}/google-calendar/connect`, { headers: { 'user-agent': ua } }),
+    fetch: vi.fn(),
+    getClientAddress: () => '192.0.2.4'
+   };
+   const managementResponse = await createPatientGoogleCalendarConnect(false)(managementEvent as never);
+   expect(managementResponse.status).toBe(303);
+   expect(managementResponse.headers.get('location')).toBe(`/gestion/${token}?calendar=embedded_browser&accion=calendario`);
+  }
+  expect(mocks.createGoogleCalendarAuthorizationUrl).not.toHaveBeenCalled();
+  expect(mocks.loadAppointmentForManagementAccess).not.toHaveBeenCalled();
  });
 
 });

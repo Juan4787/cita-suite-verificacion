@@ -83,12 +83,18 @@ const escapeHtml = (value: string) =>
 export const headerText = (value: string, limit = 150) =>
 	value.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, limit);
 
-const button = (href: string, label: string, primary: boolean) =>
-	`<a href="${escapeHtml(href)}" class="${primary ? 'em-btn-pri' : 'em-btn-sec'}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none;` +
+const buttonRow = (href: string, label: string, primary: boolean, isLast: boolean) =>
+	`<tr><td style="padding:0 0 ${isLast ? '0' : '12px'} 0;">` +
+	`<a href="${escapeHtml(href)}" class="${primary ? 'em-btn-pri' : 'em-btn-sec'}" style="display:block;width:100%;box-sizing:border-box;padding:14px 20px;border-radius:10px;font-size:16px;line-height:1.35;font-weight:600;text-align:center;text-decoration:none;` +
 	(primary
 		? `background:${color('--accent-strong')};color:${color('--on-accent')};`
 		: `background:${color('--surface')};color:${color('--accent-text')};border:1px solid ${color('--border-strong')};`) +
-	`">${escapeHtml(label)}</a>`;
+	`">${escapeHtml(label)}</a></td></tr>`;
+
+const secondaryLinkRow = (href: string, label: string, isLast: boolean) =>
+	`<tr><td style="padding:0 0 ${isLast ? '0' : '6px'} 0;">` +
+	`<a class="em-link" href="${escapeHtml(href)}" style="display:block;padding:12px 0;font-size:16px;line-height:1.4;font-weight:600;color:${color('--accent-text')};text-decoration:underline;">${escapeHtml(label)}</a>` +
+	`</td></tr>`;
 
 const paragraph = (value: string) =>
 	`<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(value).replace(/\n/g, '<br>')}</p>`;
@@ -283,7 +289,10 @@ export const buildAppointmentEmail = (
 			primary: !links.some((link) => link.primary)
 		});
 	}
-	const calendarUrl = base && !cancelled ? `${base}/calendario.ics` : null;
+	// UX-031: abre la tarjeta de recordatorio/calendario del turno (elige la mejor opción según aparato;
+	// a menos de 2 h del inicio la página entrega igual la opción directa del .ics). Las rutas /calendario.ics
+	// siguen activas para correos ya enviados.
+	const calendarUrl = base && !cancelled ? `${base}?accion=calendario${sentFor ? `&${sentFor}` : ''}` : null;
 	const unsubscribeUrl = `${options.siteUrl}/correo/baja/${work.unsubscribeToken}`;
 
 	const details: string[] = [];
@@ -406,7 +415,7 @@ export const buildAppointmentEmail = (
 				`Este turno está dentro de ${hoursText} antes de la consulta y no admite cambios ni cancelaciones online. Si necesitás coordinar un cambio, escribile al consultorio por WhatsApp: ${waUrl}`
 			);
 			closingHtml.push(
-				`<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:${color('--text')};">${escapeHtml(`Este turno está dentro de ${hoursText} antes de la consulta y no admite cambios ni cancelaciones online. Si necesitás coordinar un cambio, `)}<a href="${escapeHtml(waUrl)}" style="color:${color('--accent-text')};text-decoration:underline;">escribile al consultorio por WhatsApp</a>.</p>`
+				`<p class="em-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${color('--text')};">${escapeHtml(`Este turno está dentro de ${hoursText} antes de la consulta y no admite cambios ni cancelaciones online. Si necesitás coordinar un cambio, `)}<a class="em-link" href="${escapeHtml(waUrl)}" style="color:${color('--accent-text')};text-decoration:underline;">escribile al consultorio por WhatsApp</a>.</p>`
 			);
 		} else {
 			const line = `Este turno está dentro de ${hoursText} antes de la consulta y no admite cambios ni cancelaciones online. Si necesitás coordinar un cambio, contactá al consultorio.`;
@@ -463,6 +472,10 @@ export const buildAppointmentEmail = (
 
 	const darkModeStyle = `<style>@media (prefers-color-scheme:dark){body,.em-bg{background:${darkColor('--bg')}!important;}.em-card{background:${darkColor('--surface')}!important;border-color:${darkColor('--border-strong')}!important;}.em-box{background:${darkColor('--surface-2')}!important;}.em-warn{background:${darkColor('--warning-soft')}!important;}.em-text{color:${darkColor('--text')}!important;}.em-muted{color:${darkColor('--text-muted')}!important;}.em-link{color:${darkColor('--accent-text')}!important;}.em-btn-sec{background:${darkColor('--surface')}!important;color:${darkColor('--accent-text')}!important;border-color:${darkColor('--border-strong')}!important;}}</style>`;
 
+	const secondaryLinks: Array<{ label: string; href: string }> = [];
+	if (calendarUrl) secondaryLinks.push({ label: 'Agregar a mi calendario', href: calendarUrl });
+	if (mapsUrl && !virtual && !cancelled) secondaryLinks.push({ label: 'Cómo llegar', href: mapsUrl });
+
 	const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(subject)}</title>${darkModeStyle}</head>` +
 		`<body class="em-bg" style="margin:0;padding:0;background:${color('--bg')};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">` +
 		`<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>` +
@@ -476,9 +489,12 @@ export const buildAppointmentEmail = (
 		(depositLines.length ? `<div class="em-warn" style="margin:16px 0;padding:14px 16px;background:${color('--warning-soft')};border-radius:10px;">${depositLines.map(paragraph).join('')}</div>` : '') +
 		(bringHtmlParts.length ? `<div class="em-box" style="margin:16px 0;padding:14px 16px;background:${color('--surface-2')};border-radius:10px;">${bringHtmlParts.join('')}</div>` : '') +
 		closingHtml.join('') +
-		(links.length ? `<div style="margin:20px 0 8px;">${links.map((link) => button(link.href, link.label, link.primary)).join('')}</div>` : '') +
-		(calendarUrl ? `<p style="margin:8px 0;font-size:16px;"><a class="em-link" href="${escapeHtml(calendarUrl)}" style="color:${color('--accent-text')};">Agregar a mi calendario</a></p>` : '') +
-		(mapsUrl && !virtual && !cancelled ? `<p style="margin:8px 0;font-size:16px;"><a class="em-link" href="${escapeHtml(mapsUrl)}" style="color:${color('--accent-text')};">Cómo llegar</a></p>` : '') +
+		(links.length
+			? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0;">${links.map((link, index) => buttonRow(link.href, link.label, link.primary, index === links.length - 1)).join('')}</table>`
+			: '') +
+		(secondaryLinks.length
+			? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;">${secondaryLinks.map((link, index) => secondaryLinkRow(link.href, link.label, index === secondaryLinks.length - 1)).join('')}</table>`
+			: '') +
 		`<hr style="margin:24px 0 16px;border:0;border-top:1px solid ${color('--border')};">` +
 		footer.map(small).join('') +
 		`<p style="margin:8px 0 0;font-size:14px;"><a class="em-muted" href="${escapeHtml(unsubscribeUrl)}" style="color:${color('--text-muted')};">Dejar de recibir estos correos</a></p>` +

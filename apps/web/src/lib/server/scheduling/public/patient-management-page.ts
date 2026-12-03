@@ -43,7 +43,6 @@ import type { Actions, RequestEvent } from '@sveltejs/kit';
 import { loadPatientManagementScreen, submitPatientManagementAction } from './patient-management-flow';
 import { loadPatientManagementView, type PatientManagementAccess } from './patient-management';
 import type { PatientManagementPanelData } from '$lib/scheduling/patient-management-page';
-import { zonedDate } from '$lib/availability/calculate';
 import {
 	depositPaymentNoticeRateLimitRules,
 	enforceRateLimits,
@@ -137,7 +136,7 @@ const load = async (event: RequestEvent) => {
    url: `/${legacy ? 'turno' : 'gestion'}/${token}`, revision: '0'.repeat(64), operationId: crypto.randomUUID(),
    mode: url.searchParams.get('accion') === 'cancelar' ? 'cancel' : url.searchParams.get('accion') === 'reprogramar' ? 'reschedule' : 'overview',
    startsAt: appointment.starts_at, timezone: appointment.business.timezone, now, canCancel: true, canReschedule: true,
-   date: zonedDate(new Date(now),appointment.business.timezone), slots: [], selectedStart: null, availabilityRevision: null, integrationRevision: null,
+   date: '', datesFrom: null, days: [], dateWindow: null, slots: [], selectedStart: null, availabilityRevision: null, integrationRevision: null,
    durationMinutes: 30, financialTerms: null, financialSummary: {appliedAmount:'0',forfeitedAmount:'0',unresolvedAmount:'0'}, unavailableMessage: 'La demostración no guarda cambios ni ofrece horarios reales.'
   };
   return { management,
@@ -158,6 +157,7 @@ const load = async (event: RequestEvent) => {
 			notificationBrowser,
 			androidCalendarIntent: androidCalendarIntentFor(appointment, device, userAgent, url, access),
 			googleCalendar: unavailableGoogleCalendarState(),
+			calendarStatus: url.searchParams.get('calendar'),
 			calendarMessage: getGoogleCalendarPublicMessage(url.searchParams.get('calendar'))
 		};
 	}
@@ -256,6 +256,7 @@ const load = async (event: RequestEvent) => {
 			notificationBrowser,
 			androidCalendarIntent: remindersEnabled ? androidCalendarIntentFor(appointment, device, userAgent, url, access) : null,
 			googleCalendar,
+			calendarStatus: url.searchParams.get('calendar'),
 			calendarMessage: getGoogleCalendarPublicMessage(url.searchParams.get('calendar'), googleCalendar)
 		};
 	} catch (error) {
@@ -280,6 +281,7 @@ const load = async (event: RequestEvent) => {
 			notificationBrowser,
 			androidCalendarIntent: null,
 			googleCalendar: unavailableGoogleCalendarState(),
+			calendarStatus: null,
 			calendarMessage: null
 		};
 	}

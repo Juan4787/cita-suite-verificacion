@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadPatientManagementView, parsePatientManagementView, listPatientManagementSlots, applyPatientManagementCommand, patientManagementErrorMessage } from './patient-management';
+import { loadPatientManagementView, parsePatientManagementView, listPatientManagementSlots, loadPatientManagementBusinessLimits, applyPatientManagementCommand, patientManagementErrorMessage } from './patient-management';
 import { ManagementResultUncertainError } from '../internal/management-contract';
 import { getAvailabilitySelection } from './availability';
+import { getPublicBusinessBySlug } from './public-booking';
 vi.mock('./availability', () => ({ getAvailabilitySelection: vi.fn() }));
+vi.mock('./public-booking', () => ({ getPublicBusinessBySlug: vi.fn() }));
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$env/dynamic/public', () => ({ env: {} }));
 
@@ -27,15 +29,31 @@ const fixture = () => ({
   public_booking_enabled: true, cancellation_policy: null, whatsapp_contact_phone: null }
 });
 
+const publicBusiness = (overrides: Record<string, unknown> = {}) => ({
+ id: id(4),
+ name: 'Consultorio',
+ slug: 'consultorio',
+ timezone: 'America/Argentina/Cordoba',
+ is_active: true,
+ public_booking_enabled: true,
+ allow_same_day_booking: true,
+ min_booking_notice_minutes: 60,
+ max_booking_days_ahead: 90,
+ ...overrides
+});
+
 describe('patient management command adapter', () => {
  const access = { token: 'c'.repeat(64), legacy: false };
  const move = () => ({ operationId: id(8), expectedRevision: 'a'.repeat(64), action: 'reschedule' as const,
   startsAt: '2026-12-02T12:00:00.000Z', availabilityRevision: 9, integrationRevision: null, financialTerms: terms() });
  const result = () => ({ appointment_id: id(1), changed: true, status: 'reserved', starts_at: move().startsAt,
   ends_at: '2026-12-02T12:45:00.000Z', schedule_revision: 2, revision: 'd'.repeat(64), idempotent_replay: false });
- const client = () => ({ rpc: vi.fn().mockImplementation(async (name: string) => ({ error: null, data:
-  name === 'recover_patient_appointment_management' ? null : name === 'get_patient_appointment_management_view' ? { ...fixture(), financial_terms: terms() } : result()
- })) });
+ const client = () => {
+  vi.mocked(getPublicBusinessBySlug).mockResolvedValue(publicBusiness() as never);
+  return { rpc: vi.fn().mockImplementation(async (name: string) => ({ error: null, data:
+   name === 'recover_patient_appointment_management' ? null : name === 'get_patient_appointment_management_view' ? { ...fixture(), financial_terms: terms() } : result()
+  })) };
+ };
  it('checks the real selected slot before mutation, retaining the observed revision and accepted conditions', async () => {
   const db = client(); const selected = move();
   vi.mocked(getAvailabilitySelection).mockResolvedValue({ slots: [{ date: '2026-12-02', time: '09:00', starts_at: selected.startsAt,
@@ -167,14 +185,50 @@ describe('patient management snapshot boundary', () => {
   const error = { message: 'connection failed' }; const rpc = vi.fn().mockResolvedValue({ data: null, error });
   await expect(loadPatientManagementView({ rpc } as never, { token: 'c'.repeat(64), legacy: true })).rejects.toBe(error);
  });
- it('fixes exclusion, team, service and modality in the authorized snapshot; returns versions from the calculation', async () => {
+ it('fixes exclusion, team, service and modality in the authorized snapshot; passes real business limits from getPublicBusinessBySlug', async () => {
+  vi.mocked(getPublicBusinessBySlug).mockResolvedValue(
+   publicBusiness({ allow_same_day_booking: false, min_booking_notice_minutes: 120, max_booking_days_ahead: 45 }) as never
+  );
   vi.mocked(getAvailabilitySelection).mockResolvedValue({ slots: [], configurationRevision: 4, availabilityRevision: 9, durationMinutes: 45 });
   const view = parsePatientManagementView(fixture());
-  const selection = await listPatientManagementSlots({} as never, view, '2026-12-02', '2026-12-03');
+  const selection = await listPatientManagementSlots({} as never, view, '2026-12-02', '2026-12-16');
   expect(selection.availabilityRevision).toBe(9);
+  expect(getPublicBusinessBySlug).toHaveBeenLastCalledWith(expect.anything(), 'consultorio');
   expect(getAvailabilitySelection).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
-   excludeAppointmentId: id(1), professionalIds: [id(3)], serviceId: id(2), readScope: 'public', publicOnly: true, ignoreBreak: false
+   excludeAppointmentId: id(1), professionalIds: [id(3)], serviceId: id(2), readScope: 'public', publicOnly: true, ignoreBreak: false,
+   business: expect.objectContaining({
+    allow_same_day_booking: false,
+    min_booking_notice_minutes: 120,
+    max_booking_days_ahead: 45
+   })
   }));
+ });
+ it('UX-032: rechaza si el consultorio no se lee o tiene la reserva online apagada (nunca vuelve a 0 min / 365 días)', async () => {
+  vi.mocked(getAvailabilitySelection).mockClear();
+  const view = parsePatientManagementView(fixture());
+  for (const invalidBusiness of [null, publicBusiness({ public_booking_enabled: false }), publicBusiness({ is_active: false })]) {
+   vi.mocked(getPublicBusinessBySlug).mockResolvedValueOnce(invalidBusiness as never);
+   await expect(loadPatientManagementBusinessLimits({} as never, view)).rejects.toThrow('APPOINTMENT_RESCHEDULE_UNAVAILABLE');
+  }
+  expect(getAvailabilitySelection).not.toHaveBeenCalled();
+ });
+ it('UX-032: aplica anticipación mínima, allow_same_day_booking y horizonte 1..365 igual que la base y traduce APPOINTMENT_RESCHEDULE_TIME_INVALID', async () => {
+  // view.now = 2026-11-03T14:00:00Z (11:00 Córdoba). Con 180 min de anticipación, 16:30Z queda fuera y 17:00Z entra;
+  // con horizonte 30 días, 2026-12-04 queda fuera.
+  vi.mocked(getPublicBusinessBySlug).mockResolvedValue(
+   publicBusiness({ allow_same_day_booking: true, min_booking_notice_minutes: 180, max_booking_days_ahead: 30 }) as never
+  );
+  vi.mocked(getAvailabilitySelection).mockResolvedValue({
+   slots: [
+    { date: '2026-11-03', time: '13:30', starts_at: '2026-11-03T16:30:00.000Z', ends_at: '2026-11-03T17:15:00.000Z', professional_id: id(3), professional_name: 'Profesional' },
+    { date: '2026-11-03', time: '14:00', starts_at: '2026-11-03T17:00:00.000Z', ends_at: '2026-11-03T17:45:00.000Z', professional_id: id(3), professional_name: 'Profesional' },
+    { date: '2026-12-04', time: '09:00', starts_at: '2026-12-04T12:00:00.000Z', ends_at: '2026-12-04T12:45:00.000Z', professional_id: id(3), professional_name: 'Profesional' }
+   ],
+   configurationRevision: 4, availabilityRevision: 9, durationMinutes: 45
+  });
+  const selection = await listPatientManagementSlots({} as never, parsePatientManagementView(fixture()), '2026-11-03', '2026-11-10');
+  expect(selection.slots.map(slot => slot.starts_at)).toEqual(['2026-11-03T17:00:00.000Z']);
+  expect(patientManagementErrorMessage(new Error('APPOINTMENT_RESCHEDULE_TIME_INVALID'))).toContain('Ese horario ya no está disponible');
  });
  it('does not query availability for an unauthorized move or an unbounded date range', async () => {
   vi.mocked(getAvailabilitySelection).mockClear();

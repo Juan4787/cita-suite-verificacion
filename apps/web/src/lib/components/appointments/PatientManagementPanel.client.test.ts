@@ -8,10 +8,11 @@ import type { ComponentProps } from 'svelte';
 import { tick } from 'svelte';
 import type { SubmitFunction } from '@sveltejs/kit';
 const renderPanel = (props: ComponentProps<typeof Panel>) => render(Panel, { props });
-const enhancement = vi.hoisted(() => ({ submitters: new Map<HTMLFormElement, SubmitFunction>() }));
+const enhancement = vi.hoisted(() => ({ submitters: new Map<HTMLFormElement, SubmitFunction>(), goto: vi.fn(async () => {}) }));
 vi.mock('$app/forms', () => ({ enhance: (node: HTMLFormElement, submit: SubmitFunction) => {
  enhancement.submitters.set(node, submit); return { destroy() { enhancement.submitters.delete(node); } };
 } }));
+vi.mock('$app/navigation', () => ({ goto: enhancement.goto }));
 afterEach(cleanup);
 const context = (overrides: Partial<PatientManagementPanelData> = {}): PatientManagementPanelData => ({
  url: '/gestion/personal-token', revision: 'observed-revision', operationId: 'original-operation', mode: 'overview',
@@ -47,8 +48,32 @@ describe('contextual patient management panel', () => {
   expect(screen.getByRole('link', { name: 'Prefiero cancelar sin reprogramar' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Confirmar reprogramación' })).not.toBeInTheDocument();
  });
- it('removes the old date slots and accepted summary while a different date has not been consulted', async () => {
-  renderPanel({ context: context({ mode: 'reschedule', selectedStart: '2026-12-02T12:00:00Z',
+ it('UX-032: muestra sólo días disponibles con PublicBookingDates (sin input date) y permite pasar al día, cambiarlo y confirmar', async () => {
+  renderPanel({
+   context: context({
+    mode: 'reschedule',
+    date: '',
+    days: [{ date: '2026-12-02', label: 'Miércoles 2\u00a0de\u00a0diciembre', count: 3 }],
+    dateWindow: { fromDate: '2026-12-01', toDate: '2026-12-14', previousFromDate: null, nextFromDate: '2026-12-15', horizonEnd: '2027-01-31' }
+   })
+  });
+  expect(document.querySelector('input[type="date"]')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ver horarios' })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Elegí un día' })).toBeVisible();
+  expect(screen.getByRole('link', { name: /Miércoles 2\s+de\s+diciembre/i })).toHaveAttribute(
+   'href',
+   '/gestion/personal-token?accion=reprogramar&fecha=2026-12-02'
+  );
+  expect(screen.getByRole('link', { name: 'Fechas siguientes' })).toHaveAttribute(
+   'href',
+   '/gestion/personal-token?accion=reprogramar&dates_from=2026-12-15'
+  );
+  expect(screen.queryByText(/Cambiar el profesional|Cambiar el servicio/)).not.toBeInTheDocument();
+  cleanup();
+
+  // Paso 2 y 3 con día y horario elegidos: ofrece «Cambiar» el día y recarga los días si el horario venció al confirmar.
+  enhancement.goto.mockClear();
+  renderPanel({ context: context({ mode: 'reschedule', date: '2026-12-02', selectedStart: '2026-12-02T12:00:00Z',
    slots: [{ starts_at: '2026-12-02T12:00:00Z', ends_at: '2026-12-02T12:45:00Z' }],
    financialTerms: { kind: 'none', unavailable_reason: null, required: false, amount: null, base_amount: null, currency: 'ARS',
     previous_applicable_payment_amount: '0', previous_payment_disposition: 'none', forfeit_amount: '0', credit_amount: '0',
@@ -56,13 +81,38 @@ describe('contextual patient management panel', () => {
     terms_informed: false, current_deposit_status: null, current_deposit_amount: null, current_payment_allocation: null,
     request_days: null, deadline_hours: null, min_payment_hours: null }
   }) });
-  expect(screen.getByRole('button', { name: 'Confirmar reprogramación' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Cambiar' })).toHaveAttribute('href', '/gestion/personal-token?accion=reprogramar');
   expect(screen.getByLabelText('Horarios disponibles')).toBeVisible();
-  await fireEvent.input(document.querySelector('[name="fecha"]')!, { target: { value: '2026-12-03' } });
-  expect(screen.queryByLabelText('Horarios disponibles')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Confirmar reprogramación' })).not.toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('Consultá los horarios de la fecha elegida.');
-  expect(screen.getByRole('link', { name: 'Conservar mi turno' })).toBeVisible();
+  const confirmButton = screen.getByRole('button', { name: 'Confirmar reprogramación' });
+  const form = confirmButton.closest('form')!;
+  const submit = enhancement.submitters.get(form)!;
+  const complete = await submit({
+   action: new URL(form.action),
+   formData: new FormData(form),
+   formElement: form,
+   controller: new AbortController(),
+   cancel: vi.fn(),
+   submitter: confirmButton
+  });
+  await complete!({
+   action: new URL(form.action),
+   formData: new FormData(form),
+   formElement: form,
+   update: vi.fn(),
+   result: {
+    type: 'failure',
+    status: 409,
+    data: {
+     success: false,
+     action: 'reschedule',
+     reloadRescheduleDays: true,
+     message: 'Ese horario ya no está disponible. Elegí otro de la lista; tu turno actual se conserva.'
+    }
+   }
+  });
+  await tick();
+  expect(enhancement.goto).toHaveBeenCalledWith('/gestion/personal-token?accion=reprogramar', { invalidateAll: true });
+  expect(screen.getByRole('alert')).toHaveTextContent('Ese horario ya no está disponible');
  });
  it('does not offer a hidden/denied alternative and keeps the no-change exit', () => {
   renderPanel({ context: context({ mode: 'cancel', canReschedule: false }) });

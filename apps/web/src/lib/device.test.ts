@@ -73,10 +73,12 @@ describe('notificationBrowserProfile', () => {
 
 	it('en Chrome guía por el menú, la única entrada que existe en Chrome 156 en un sitio HTTPS', () => {
 		const steps = notificationBrowserProfile(UA.android).sitePermissionGuide?.steps ?? [];
+		expect(steps).toHaveLength(4);
 		expect(steps.slice(0, 3)).toEqual(['Tocá los tres puntos de Chrome, arriba a la derecha.', 'Tocá “Controles de sitios”.', 'Tocá “Permisos”.']);
 		expect(steps[3]).toContain('Suscribirse');
 		expect(steps[3]).toContain('Restablecer permisos');
 		expect(steps.join(' ')).not.toContain('a la izquierda de la dirección');
+		expect(steps.join(' ')).not.toContain('Volvé a este turno');
 	});
 
 	it('entrega una guía propia para Firefox en vez de reutilizar Chrome', () => {

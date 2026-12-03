@@ -275,9 +275,10 @@ test('@candidate-behavior Fase C lote 2: orden de la página del turno y tarjeta
 		await expect(card(page)).toHaveAttribute('data-reminder-state', 'pending');
 		await expect(card(page).getByRole('heading', { level: 2 })).toHaveText(/^Último paso:?\s*Guardá el turno en tu calendario$/);
 		await expect(card(page)).not.toContainText(/correo/i);
-		const summary = card(page).locator('[data-reminder-calendar-options] summary');
-		await expect(summary).toHaveText(/Agregar a mi calendario/);
-		await expect(summary).toHaveAttribute('data-attention', 'on');
+		const primaryAction = card(page).locator('[data-reminder-primary-action]');
+		await expect(primaryAction).toHaveText(/Guardar en Google Calendar/);
+		await expect(primaryAction).toHaveAttribute('data-attention', 'on');
+		await expect(card(page).locator('[data-reminder-calendar-options] summary')).toHaveText(/Otras opciones de calendario/);
 		const summaryHeading = page.getByRole('heading', { name: 'Resumen de la reserva' });
 		await expect(summaryHeading).toBeVisible();
 		expect(await card(page).evaluate((element, heading) => Boolean(element.compareDocumentPosition(heading!) & Node.DOCUMENT_POSITION_FOLLOWING), await summaryHeading.elementHandle())).toBe(true);

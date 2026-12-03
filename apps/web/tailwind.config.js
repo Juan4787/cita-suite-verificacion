@@ -14,10 +14,13 @@ const themeVariables = plugin(({ addBase }) => {
 		':root': { colorScheme: 'light', ...cssVariables('light') },
 		':root.dark': dark(),
 		'@media (prefers-color-scheme: dark)': { ':root.theme-system': dark() },
-		// Natalia's booking appearance keeps its look from before the light mode: inside its scope, the
-		// app variables it does not redefine keep their dark values, whatever mode the visitor chose.
-		// :where() has no specificity, so its own variables (BookingAppearance.svelte) always win.
-		':where(.booking-natalia, .booking-control-menu-natalia)': cssVariables('dark')
+		// Natalia's booking appearance inherits the app palette that matches her own mode (light by
+		// default, dark only under her three dark selectors, kept in lockstep with
+		// BookingAppearance.svelte). Both blocks live in :where() (zero specificity) with dark after
+		// light so her own variables always win (UX-034).
+		':where(.booking-natalia, .booking-control-menu-natalia)': cssVariables('light'),
+		":where(.booking-natalia[data-booking-color-mode='dark'], html[data-booking-color-mode='dark'] .booking-natalia:not([data-booking-color-mode]), html[data-booking-color-mode='dark'] .booking-control-menu-natalia)":
+			cssVariables('dark')
 	});
 });
 

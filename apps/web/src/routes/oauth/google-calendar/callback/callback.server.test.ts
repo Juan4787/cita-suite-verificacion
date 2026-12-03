@@ -1,13 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+	env: { DEMO_MODE: 'false' } as Record<string, string>,
 	createSupabaseAdminClient: vi.fn(),
 	consumeGoogleCalendarOAuthAttempt: vi.fn(),
 	authorizeGoogleCalendarAppointment: vi.fn(),
-	processGoogleCalendarEvent: vi.fn()
+	processGoogleCalendarEvent: vi.fn(),
+	recordCalendarMetric: vi.fn(),
+	logServerFailure: vi.fn()
 }));
+vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
 vi.mock('$lib/server/platform/supabase', () => ({
 	createSupabaseAdminClient: mocks.createSupabaseAdminClient
+}));
+vi.mock('$lib/server/platform/logging', () => ({
+	logServerFailure: mocks.logServerFailure
+}));
+vi.mock('$lib/server/integrations/public/calendar-tracking', () => ({
+	recordCalendarMetric: mocks.recordCalendarMetric
 }));
 vi.mock('$lib/server/integrations/public/google-calendar', () => ({
 	consumeGoogleCalendarOAuthAttempt: mocks.consumeGoogleCalendarOAuthAttempt,
@@ -29,7 +39,9 @@ const callGet = (query: string) =>
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	mocks.env.DEMO_MODE = 'false';
 	mocks.createSupabaseAdminClient.mockResolvedValue(supabase);
+	mocks.recordCalendarMetric.mockResolvedValue(undefined);
 	mocks.consumeGoogleCalendarOAuthAttempt.mockResolvedValue({
 		attemptId: 'attempt', access,
 		businessId: 'business',
@@ -135,6 +147,56 @@ describe('callback OAuth Google Calendar', () => {
   const response=await callGet('state=opaque-state&code=authorization-code');
   expect(response.headers.get('location')).toBe(`/gestion/${token}?calendar=unavailable`);
   expect(mocks.processGoogleCalendarEvent).not.toHaveBeenCalled();
+ });
+
+ it('registra google_permission_missing (not_forced) y redirige a permission_missing cuando faltó tildar la casilla', async () => {
+  mocks.authorizeGoogleCalendarAppointment.mockRejectedValueOnce(new Error('calendar_scope_missing'));
+  const response = await callGet('state=opaque-state&code=authorization-code');
+  expect(response.status).toBe(303);
+  expect(response.headers.get('location')).toBe(`/gestion/${token}?calendar=permission_missing`);
+  expect(mocks.recordCalendarMetric).toHaveBeenCalledExactlyOnceWith(
+   supabase,
+   access,
+   'google_permission_missing',
+   'not_forced'
+  );
+  expect(mocks.processGoogleCalendarEvent).not.toHaveBeenCalled();
+ });
+
+ it('registra variante forced cuando faltó tildar la casilla en un intento con consentimiento forzado', async () => {
+  mocks.consumeGoogleCalendarOAuthAttempt.mockResolvedValueOnce({
+   attemptId: 'attempt', access, businessId: 'business', appointmentId: 'appointment', codeVerifier: 'verifier', forceConsent: true
+  });
+  mocks.authorizeGoogleCalendarAppointment.mockRejectedValueOnce(new Error('calendar_scope_missing'));
+  const response = await callGet('state=opaque-state&code=authorization-code');
+  expect(response.headers.get('location')).toBe(`/gestion/${token}?calendar=permission_missing`);
+  expect(mocks.recordCalendarMetric).toHaveBeenCalledExactlyOnceWith(
+   supabase,
+   access,
+   'google_permission_missing',
+   'forced'
+  );
+ });
+
+ it('si el registro de la métrica falla, registra el error con logServerFailure y nunca frena al paciente', async () => {
+  mocks.authorizeGoogleCalendarAppointment.mockRejectedValueOnce(new Error('calendar_scope_missing'));
+  mocks.recordCalendarMetric.mockRejectedValueOnce(new Error('db_timeout'));
+  const response = await callGet('state=opaque-state&code=authorization-code');
+  expect(response.status).toBe(303);
+  expect(response.headers.get('location')).toBe(`/gestion/${token}?calendar=permission_missing`);
+  expect(mocks.logServerFailure).toHaveBeenCalledWith(
+   'No se pudo registrar métrica de permiso faltante de Google Calendar',
+   expect.objectContaining({ appointmentId: 'appointment', code: 'db_timeout' })
+  );
+ });
+
+ it('en DEMO_MODE no registra la métrica de permiso faltante pero redirige igual', async () => {
+  mocks.env.DEMO_MODE = 'true';
+  mocks.authorizeGoogleCalendarAppointment.mockRejectedValueOnce(new Error('calendar_scope_missing'));
+  const response = await callGet('state=opaque-state&code=authorization-code');
+  expect(response.status).toBe(303);
+  expect(response.headers.get('location')).toBe(`/gestion/${token}?calendar=permission_missing`);
+  expect(mocks.recordCalendarMetric).not.toHaveBeenCalled();
  });
 
 });

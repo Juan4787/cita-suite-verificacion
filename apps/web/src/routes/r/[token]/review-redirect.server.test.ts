@@ -38,9 +38,13 @@ describe('GET /r/[token]', () => {
 		expect(JSON.stringify(rpc.mock.calls)).not.toContain(token);
 	});
 
-	it('rechaza un token mal formado sin consultar la base', async () => {
+	it('rechaza un token mal formado sin consultar la base y devuelve una tarjeta HTML legible', async () => {
 		const response = await callGet('invalido');
 		expect(response.status).toBe(404);
+		expect(response.headers.get('content-type')).toContain('text/html');
+		const body = await response.text();
+		expect(body).toContain('Este enlace para compartir tu opinión ya no está disponible');
+		expect(body).toContain('prefers-color-scheme:dark');
 		expect(mocks.createSupabaseAdminClient).not.toHaveBeenCalled();
 	});
 

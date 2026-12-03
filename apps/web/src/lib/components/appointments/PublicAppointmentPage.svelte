@@ -23,6 +23,12 @@
 	} from '$lib/device';
 	import { revealNotice } from '$lib/ui/reveal-notice';
 	import { attentionPulse } from '$lib/ui/attention-pulse';
+	import {
+		EMBEDDED_BROWSER_GOOGLE_CALENDAR_MESSAGE,
+		GOOGLE_CALENDAR_OPTION_LABEL,
+		resolveCalendarOptionOrder,
+		type CalendarOptionId
+	} from '$lib/scheduling/calendar-options';
 	import type { PublicAppointmentView } from '$lib/scheduling/public-appointment';
 	import type { PatientManagementPanelData, PatientManagementFeedback } from '$lib/scheduling/patient-management-page';
 
@@ -56,6 +62,7 @@
 			};
 			emailRemindersActive?: boolean;
 			scheduleChangedSinceMessage?: boolean;
+			calendarStatus?: string | null;
 			calendarMessage: string | null;
 			bookingInformationEnabled?: boolean;
    remindersEnabled: boolean;
@@ -137,6 +144,7 @@
 	let activeTestDeliveryId = $state<string | null>(null);
 	let activeTestPhase: TestPhase | null = null;
 	let pushMessage = $state('');
+	let deniedRetryAttempted = $state(false);
 	let pollRun = 0;
 	let mounted = false;
 	let notificationPermissionStatus: PermissionStatus | null = null;
@@ -153,7 +161,8 @@
 
 	const base = $derived(appointment ? `/turno/${appointment.token}` : '');
  const managementBase = $derived(data.management?.url ?? base);
-	type CalendarHandoffProvider = 'google' | 'phone';
+	const isEmbeddedBrowser = $derived(data.notificationBrowser.id === 'embedded');
+	type CalendarHandoffProvider = 'google' | 'outlook' | 'phone';
 	type CalendarHandoffStage = 'idle' | 'waiting' | 'asking' | 'saved';
 	type StoredCalendarHandoff = {
 		version: 1;
@@ -161,30 +170,143 @@
 		stage: Exclude<CalendarHandoffStage, 'idle'>;
 		updatedAt: number;
 		away: boolean;
+		startsAt?: string;
 	};
+	const CALENDAR_HANDOFF_PREFIX = 'cita-suite:calendar-handoff:';
 	const CALENDAR_HANDOFF_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+	const MANUAL_CALENDAR_ACTIONS = new Set([
+		'clicked_google',
+		'clicked_ics',
+		'downloaded_ics',
+		'clicked_outlook',
+		'clicked_phone_calendar'
+	]);
+	const inMemorySavedCalendarKeys = new Set<string>();
 	let calendarHandoffStage = $state<CalendarHandoffStage>('idle');
 	let calendarHandoffProvider = $state<CalendarHandoffProvider | null>(null);
 	let calendarHandoffWasAway = false;
 	let calendarHandoffRevealTimer: ReturnType<typeof setTimeout> | null = null;
 	let calendarHandoffMounted = false;
 	let activeCalendarHandoffStorageKey = '';
-	const calendarHandoffAllowed = $derived(device === 'ios' || device === 'android');
-	const calendarHandoffRetryHref = $derived(
-		calendarHandoffProvider === 'phone'
-			? `${managementBase}/calendario.ics?p=phone`
-			: `${managementBase}/ir/google`
-	);
+	let calendarQuestionDismissedInTab = $state(false);
+	let calendarOptionsOpen = $state(false);
+	let turnLinkCopied = $state(false);
+	let reminderSectionEl = $state<HTMLElement>();
+	const currentReferenceNowMs = () => {
+		const parsed = data.management?.now ? Date.parse(data.management.now) : Number.NaN;
+		return Number.isFinite(parsed) ? parsed : Date.now();
+	};
+	const inferServerCalendarProvider = (): CalendarHandoffProvider => {
+		const status = appointment?.calendar_action_status;
+		if (status === 'clicked_outlook') return 'outlook';
+		if (status === 'clicked_google') return 'google';
+		return 'phone';
+	};
 	const calendarHandoffStorageKey = () =>
 		appointment
-			? `cita-suite:calendar-handoff:${appointment.token}:${appointment.starts_at}`
+			? `${CALENDAR_HANDOFF_PREFIX}${appointment.token}:${appointment.starts_at}`
 			: 'cita-suite:calendar-handoff';
 	const clearCalendarHandoffRevealTimer = () => {
 		if (calendarHandoffRevealTimer === null) return;
 		clearTimeout(calendarHandoffRevealTimer);
 		calendarHandoffRevealTimer = null;
 	};
+	const extractStartsAtFromSavedKey = (key: string): string | null => {
+		if (!key.startsWith(CALENDAR_HANDOFF_PREFIX)) return null;
+		const rest = key.slice(CALENDAR_HANDOFF_PREFIX.length);
+		const sep = rest.indexOf(':');
+		return sep >= 0 ? rest.slice(sep + 1) : null;
+	};
+	const pruneExpiredCalendarSavedEntries = () => {
+		try {
+			const nowMs = currentReferenceNowMs();
+			const keysToRemove: string[] = [];
+			for (let index = 0; index < localStorage.length; index += 1) {
+				const key = localStorage.key(index);
+				if (!key || !key.startsWith(CALENDAR_HANDOFF_PREFIX)) continue;
+				let startsAt: string | null = null;
+				try {
+					const raw = localStorage.getItem(key);
+					const parsed = raw ? (JSON.parse(raw) as Partial<StoredCalendarHandoff>) : null;
+					startsAt =
+						typeof parsed?.startsAt === 'string'
+							? parsed.startsAt
+							: extractStartsAtFromSavedKey(key);
+				} catch {
+					keysToRemove.push(key);
+					continue;
+				}
+				const startsAtMs = startsAt ? Date.parse(startsAt) : Number.NaN;
+				if (!Number.isFinite(startsAtMs) || startsAtMs <= nowMs) {
+					keysToRemove.push(key);
+				}
+			}
+			for (const key of keysToRemove) {
+				localStorage.removeItem(key);
+				inMemorySavedCalendarKeys.delete(key);
+			}
+		} catch {
+			// Si el almacenamiento está bloqueado, el estado sigue en memoria durante esta carga.
+		}
+	};
+	const readStoredCalendarSaved = (): StoredCalendarHandoff | null => {
+		const key = calendarHandoffStorageKey();
+		const startsAtMs = appointment ? Date.parse(appointment.starts_at) : Number.NaN;
+		const nowMs = currentReferenceNowMs();
+		if (Number.isFinite(startsAtMs) && startsAtMs <= nowMs) {
+			inMemorySavedCalendarKeys.delete(key);
+			try {
+				localStorage.removeItem(key);
+			} catch {
+				// Sin almacenamiento disponible.
+			}
+			return null;
+		}
+		if (inMemorySavedCalendarKeys.has(key)) {
+			return {
+				version: 1,
+				provider: calendarHandoffProvider ?? inferServerCalendarProvider(),
+				stage: 'saved',
+				updatedAt: nowMs,
+				away: false,
+				startsAt: appointment?.starts_at
+			};
+		}
+		try {
+			const raw = localStorage.getItem(key);
+			if (!raw) return null;
+			const stored = JSON.parse(raw) as Partial<StoredCalendarHandoff>;
+			const provider = stored.provider;
+			const updatedAt = stored.updatedAt;
+			const validProvider = provider === 'google' || provider === 'outlook' || provider === 'phone';
+			const validTime = typeof updatedAt === 'number' && Number.isFinite(updatedAt);
+			const storedStartsAt = typeof stored.startsAt === 'string' ? stored.startsAt : appointment?.starts_at;
+			const storedStartsAtMs = storedStartsAt ? Date.parse(storedStartsAt) : Number.NaN;
+			if (
+				stored.version !== 1 ||
+				stored.stage !== 'saved' ||
+				!validProvider ||
+				!validTime ||
+				(Number.isFinite(storedStartsAtMs) && storedStartsAtMs <= nowMs)
+			) {
+				localStorage.removeItem(key);
+				return null;
+			}
+			return {
+				version: 1,
+				provider,
+				stage: 'saved',
+				updatedAt,
+				away: false,
+				startsAt: storedStartsAt
+			};
+		} catch {
+			return null;
+		}
+	};
 	const readStoredCalendarHandoff = (): StoredCalendarHandoff | null => {
+		const saved = readStoredCalendarSaved();
+		if (saved) return saved;
 		try {
 			const raw = sessionStorage.getItem(calendarHandoffStorageKey());
 			if (!raw) return null;
@@ -192,12 +314,39 @@
 			const provider = stored.provider;
 			const stage = stored.stage;
 			const updatedAt = stored.updatedAt;
-			const validProvider = provider === 'google' || provider === 'phone';
+			const validProvider = provider === 'google' || provider === 'outlook' || provider === 'phone';
 			const validStage = stage === 'waiting' || stage === 'asking' || stage === 'saved';
 			const validTime = typeof updatedAt === 'number' && Number.isFinite(updatedAt);
 			if (!validProvider || !validStage || !validTime || stored.version !== 1) {
 				sessionStorage.removeItem(calendarHandoffStorageKey());
 				return null;
+			}
+			if (stage === 'saved') {
+				// Migra una confirmación previa de sessionStorage a localStorage.
+				sessionStorage.removeItem(calendarHandoffStorageKey());
+				try {
+					localStorage.setItem(
+						calendarHandoffStorageKey(),
+						JSON.stringify({
+							version: 1,
+							provider,
+							stage: 'saved',
+							updatedAt,
+							away: false,
+							startsAt: appointment?.starts_at
+						})
+					);
+				} catch {
+					inMemorySavedCalendarKeys.add(calendarHandoffStorageKey());
+				}
+				return {
+					version: 1,
+					provider,
+					stage: 'saved',
+					updatedAt,
+					away: false,
+					startsAt: appointment?.starts_at
+				};
 			}
 			if (
 				Date.now() - updatedAt > CALENDAR_HANDOFF_MAX_AGE_MS ||
@@ -224,6 +373,29 @@
 	) => {
 		calendarHandoffStage = stage;
 		calendarHandoffProvider = provider;
+		const key = calendarHandoffStorageKey();
+		if (stage === 'saved') {
+			inMemorySavedCalendarKeys.add(key);
+			const stored: StoredCalendarHandoff = {
+				version: 1,
+				provider,
+				stage: 'saved',
+				updatedAt: Date.now(),
+				away: false,
+				startsAt: appointment?.starts_at
+			};
+			try {
+				localStorage.setItem(key, JSON.stringify(stored));
+			} catch {
+				// El estado en memoria conserva la confirmación durante esta carga.
+			}
+			try {
+				sessionStorage.removeItem(key);
+			} catch {
+				// Sin almacenamiento de sesión disponible.
+			}
+			return;
+		}
 		try {
 			const stored: StoredCalendarHandoff = {
 				version: 1,
@@ -232,18 +404,20 @@
 				updatedAt: Date.now(),
 				away
 			};
-			sessionStorage.setItem(calendarHandoffStorageKey(), JSON.stringify(stored));
+			sessionStorage.setItem(key, JSON.stringify(stored));
 		} catch {
 			// La pregunta sigue funcionando durante esta carga aunque el almacenamiento esté bloqueado.
 		}
 	};
 	const showCalendarHandoffQuestion = () => {
+		if (calendarQuestionDismissedInTab) return;
 		if (calendarHandoffStage !== 'waiting' || !calendarHandoffProvider) return;
 		clearCalendarHandoffRevealTimer();
 		calendarHandoffWasAway = false;
 		persistCalendarHandoff('asking', calendarHandoffProvider, false);
 	};
 	const scheduleCalendarHandoffQuestion = () => {
+		if (calendarQuestionDismissedInTab) return;
 		clearCalendarHandoffRevealTimer();
 		calendarHandoffRevealTimer = setTimeout(() => {
 			calendarHandoffRevealTimer = null;
@@ -251,6 +425,7 @@
 		}, 1500);
 	};
 	const beginCalendarHandoff = (provider: CalendarHandoffProvider) => {
+		if (calendarQuestionDismissedInTab) return;
 		calendarHandoffWasAway = false;
 		persistCalendarHandoff('waiting', provider, false);
 		// Si el sistema abre una hoja nativa sin ocultar formalmente el navegador, la
@@ -264,18 +439,36 @@
 		persistCalendarHandoff('waiting', calendarHandoffProvider, true);
 	};
 	const continueAfterCalendarHandoff = () => {
+		if (calendarQuestionDismissedInTab) return;
 		if (calendarHandoffStage !== 'waiting') return;
 		const stored = readStoredCalendarHandoff();
 		if (calendarHandoffWasAway || stored?.away) showCalendarHandoffQuestion();
 	};
 	const confirmCalendarSaved = () => {
-		if (calendarHandoffStage !== 'asking' || !calendarHandoffProvider) return;
+		if (!calendarQuestionVisible) return;
+		const provider = calendarHandoffProvider ?? inferServerCalendarProvider();
 		// Estado deliberadamente local: esta respuesta orienta la UI y jamás se usa
 		// para incluir o excluir el turno de “Turnos para recordar”.
-		persistCalendarHandoff('saved', calendarHandoffProvider, false);
+		clearCalendarHandoffRevealTimer();
+		calendarQuestionDismissedInTab = false;
+		persistCalendarHandoff('saved', provider, false);
+	};
+	const retryCalendarOptions = () => {
+		clearCalendarHandoffRevealTimer();
+		calendarHandoffWasAway = false;
+		calendarHandoffStage = 'idle';
+		calendarHandoffProvider = null;
+		calendarQuestionDismissedInTab = true;
+		calendarOptionsOpen = true;
+		try {
+			sessionStorage.removeItem(calendarHandoffStorageKey());
+		} catch {
+			// Sin almacenamiento de sesión disponible.
+		}
 	};
 	const restoreCalendarHandoff = () => {
 		clearCalendarHandoffRevealTimer();
+		pruneExpiredCalendarSavedEntries();
 		const stored = readStoredCalendarHandoff();
 		if (!stored) {
 			calendarHandoffStage = 'idle';
@@ -286,7 +479,7 @@
 		calendarHandoffStage = stored.stage;
 		calendarHandoffProvider = stored.provider;
 		calendarHandoffWasAway = stored.away;
-		if (stored.stage === 'waiting') {
+		if (stored.stage === 'waiting' && !calendarQuestionDismissedInTab) {
 			if (stored.away) queueMicrotask(showCalendarHandoffQuestion);
 			else scheduleCalendarHandoffQuestion();
 		}
@@ -725,7 +918,11 @@
 		}
 		if (currentPermission === 'denied') {
 			pushState = 'denied';
-			pushMessage = 'Chrome sigue bloqueando los avisos de este sitio. Revisá los pasos de arriba.';
+			deniedRetryAttempted = true;
+			const browserName = data.notificationBrowser.label ?? 'El navegador';
+			pushMessage = phoneNotificationGuide
+				? `${browserName} sigue bloqueando los avisos de este sitio. Si ya lo permitiste ahí, revisá los ajustes del teléfono.`
+				: `${browserName} sigue bloqueando los avisos de este sitio. Revisá los pasos de abajo.`;
 			return;
 		}
 		pushState = 'asking';
@@ -789,6 +986,7 @@
 			return;
 		}
 		if (currentPermission === 'default') {
+			deniedRetryAttempted = false;
 			if (pushState === 'denied') {
 				pushState = 'undecided';
 				pushMessage = 'Listo: ya no está bloqueado. Ahora tocá “Preguntar de nuevo”.';
@@ -897,11 +1095,11 @@
 			? form.paymentNoticeAt
 			: (appointment?.deposit?.patient_payment_notice_at ?? null)
 	);
+	const hasManualCalendarAction = $derived(
+		appointment !== null && MANUAL_CALENDAR_ACTIONS.has(appointment.calendar_action_status)
+	);
 	const hasCalendarAction = $derived(
-		appointment !== null &&
-			['clicked_google', 'clicked_ics', 'downloaded_ics', 'clicked_outlook', 'clicked_phone_calendar', 'synced_google'].includes(
-				appointment.calendar_action_status
-			)
+		hasManualCalendarAction || appointment?.calendar_action_status === 'synced_google'
 	);
 	const managedGoogleCalendar = $derived(data.googleCalendar.available);
 	const googleCalendarIsUpdating = $derived(data.googleCalendar.state === 'updating');
@@ -912,10 +1110,11 @@
 		managedGoogleCalendar &&
 			['active', 'preparing', 'updating', 'removing'].includes(data.googleCalendar.state)
 	);
-	const pushReminderIsActive = $derived(renderedPushState === 'subscribed');
-	const calendarHandoffSaved = $derived(
-		calendarHandoffAllowed && calendarHandoffStage === 'saved'
+	const googleCalendarCoversReminder = $derived(
+		googleCalendarIsCurrent || googleCalendarIsUpdating || data.googleCalendar.state === 'preparing'
 	);
+	const pushReminderIsActive = $derived(renderedPushState === 'subscribed');
+	const calendarHandoffSaved = $derived(calendarHandoffStage === 'saved');
 	// Ningún estado del aviso del teléfono deja a la persona sin salida: mientras el aviso no esté
 	// activo y comprobado, el calendario se ofrece aunque nunca se haya podido enviar una prueba.
 	const showCalendarAlternative = $derived(
@@ -925,6 +1124,53 @@
 		Boolean(appointment?.calendar_update_required_at) &&
 		!googleCalendarIsUpdating &&
 		!googleCalendarIsCurrent
+	);
+	// UX-029: la pregunta aparece en cualquier aparato al volver del calendario o al reabrir la página
+	// si se cumplen las 4 condiciones: clic vigente en servidor (o retorno inmediato), sin «Sí» guardado,
+	// sin conexión Google vigente y sin aviso del teléfono activo.
+	const serverCalendarQuestionEligible = $derived(
+		hasManualCalendarAction &&
+			!needsCalendarUpdate &&
+			!calendarHandoffSaved &&
+			!googleCalendarCoversReminder &&
+			!pushReminderIsActive &&
+			!calendarQuestionDismissedInTab
+	);
+	const activeClickCalendarQuestion = $derived(
+		calendarHandoffStage === 'asking' &&
+			!calendarHandoffSaved &&
+			!googleCalendarCoversReminder &&
+			!pushReminderIsActive &&
+			!calendarQuestionDismissedInTab
+	);
+	const calendarQuestionVisible = $derived(
+		activeClickCalendarQuestion || serverCalendarQuestionEligible
+	);
+	const showIcsOpenHint = $derived(
+		activeClickCalendarQuestion && calendarHandoffProvider === 'phone' && device !== 'desktop'
+	);
+	const calendarOptionOrder = $derived(
+		resolveCalendarOptionOrder({
+			device,
+			browserId: data.notificationBrowser.id,
+			managedGoogleAvailable: managedGoogleCalendar && !googleCalendarHasVisibleStatus,
+			needsGoogleReconnect: data.googleCalendar.state === 'needs_reconnect'
+		})
+	);
+	const primaryCalendarOption = $derived<CalendarOptionId | null>(calendarOptionOrder[0] ?? null);
+	const secondaryCalendarOptions = $derived<CalendarOptionId[]>(calendarOptionOrder.slice(1));
+	const googleConnectHref = $derived(
+		`${managementBase}/google-calendar/connect${
+			data.googleCalendar.state === 'needs_reconnect' || data.calendarStatus === 'permission_missing'
+				? '?reauthorize=1'
+				: ''
+		}`
+	);
+	const showPermissionMissingRetry = $derived(
+		isActive &&
+			data.calendarStatus === 'permission_missing' &&
+			!googleCalendarIsCurrent &&
+			!googleCalendarHasVisibleStatus
 	);
 
 	// Los momentos reales de los avisos, espejo de las ventanas del programador (24 y 2 horas antes,
@@ -945,12 +1191,19 @@
 	});
 	// A menos de 2 horas ya no queda ningún aviso que programar: la tarjeta no se muestra.
 	const reminderWindowOpen = $derived(msUntilStart > 2 * HOUR_MS);
+	const showCalendarSoonFallback = $derived(
+		isActive && data.remindersEnabled && !reminderWindowOpen && data.suggestedAction === 'calendario'
+	);
 	const reminderDone = $derived(pushReminderIsActive || googleCalendarIsCurrent || calendarHandoffSaved);
 	const reminderProblem = $derived(showCalendarAlternative && !reminderDone);
 	// Con la seña pendiente sin avisar, la seña es lo primero: la tarjeta no reclama atención (sección 5).
 	const depositNeedsAttention = $derived(depositPending && !paymentNoticeAt);
 	const reminderEyebrow = $derived(
-		reminderDone || googleCalendarIsUpdating || data.googleCalendar.state === 'preparing' || depositNeedsAttention
+		reminderDone ||
+			calendarQuestionVisible ||
+			googleCalendarIsUpdating ||
+			data.googleCalendar.state === 'preparing' ||
+			depositNeedsAttention
 			? null
 			: data.created
 				? 'Último paso'
@@ -962,6 +1215,9 @@
 			!depositNeedsAttention &&
 			!needsCalendarUpdate &&
 			!googleCalendarHasVisibleStatus &&
+			!calendarQuestionVisible &&
+			!hasManualCalendarAction &&
+			!calendarQuestionDismissedInTab &&
 			calendarHandoffStage === 'idle' &&
 			(device !== 'android' || renderedPushState === 'idle')
 	);
@@ -972,7 +1228,7 @@
 		if (pushReminderIsActive) return 'Recordatorio activado';
 		if (googleCalendarIsCurrent) return 'Guardado en tu Google Calendar';
 		if (calendarHandoffSaved) return 'Guardado en tu calendario';
-		if (calendarHandoffAllowed && calendarHandoffStage === 'asking') return 'Confirmá el calendario';
+		if (calendarQuestionVisible) return 'Confirmá el calendario';
 		if (googleCalendarIsUpdating) return 'Actualizando tu calendario';
 		if (data.googleCalendar.state === 'preparing') return 'Guardando el turno en tu calendario';
 		if (needsCalendarUpdate) return 'Actualizá tu calendario';
@@ -987,7 +1243,7 @@
 			return `Con avisos ${data.googleCalendar.reminderLabel}. Si el turno cambia, lo actualizamos solos.`;
 		}
 		if (calendarHandoffSaved) return 'Tu calendario va a usar sus propios avisos. Si el turno cambia, te vamos a avisar para que lo actualices.';
-		if (calendarHandoffAllowed && calendarHandoffStage === 'asking') return 'Confirmá abajo si pudiste guardar el turno.';
+		if (calendarQuestionVisible) return 'Confirmá abajo si pudiste guardar el turno.';
 		if (googleCalendarIsUpdating) return 'Ya estamos pasando la nueva fecha y hora al mismo evento. No tenés que volver a agregarlo.';
 		if (data.googleCalendar.state === 'preparing') {
 			return 'Estamos creando el evento con su horario y sus avisos. Esta pantalla se actualiza al volver a abrirla.';
@@ -1009,23 +1265,17 @@
 		if (device === 'ios') return `Queda en el calendario de tu iPhone con ${calendarLabel}.`;
 		return `Queda en tu calendario con ${calendarLabel}.`;
 	});
-	const calendarSummaryClass = $derived(reminderDone ? 'ux-btn-secondary' : 'ux-btn-primary ux-btn-cta');
 
-	type CalendarOption = { label: string; href: string; hint?: string };
-	const calendarOptions = $derived.by((): CalendarOption[] => {
-		if (!appointment) return [];
-		if (device === 'desktop') {
-			return [
-				{ label: 'Google Calendar', href: `${managementBase}/ir/google`, hint: 'Recomendado' },
-				{ label: 'Outlook', href: `${managementBase}/ir/outlook` },
-				{ label: 'Descargar calendario', href: `${managementBase}/calendario-descargar.ics` }
-			];
+	const copyTurnUrl = async () => {
+		try {
+			const cleanUrl = `${currentSiteOrigin ?? data.publicSiteUrl}${managementBase}`;
+			await navigator.clipboard.writeText(cleanUrl);
+			turnLinkCopied = true;
+			setTimeout(() => (turnLinkCopied = false), 2500);
+		} catch {
+			turnLinkCopied = false;
 		}
-		return [
-			{ label: 'Agregar al calendario', href: `${managementBase}/calendario.ics`, hint: 'Recomendado' },
-			{ label: 'Google Calendar', href: `${managementBase}/ir/google` }
-		];
-	});
+	};
 
 	const copyDetailsText = $derived.by(() => {
 		if (!appointment || !whenLabels) return '';
@@ -1120,6 +1370,14 @@
 	// announce again something that happened before.
 	let informationSavedNotice = $state<HTMLParagraphElement>();
 	onMount(() => {
+		if (data.suggestedAction === 'calendario' && isActive && data.remindersEnabled) {
+			calendarOptionsOpen = true;
+			void tick().then(() => {
+				if (reminderSectionEl && typeof reminderSectionEl.scrollIntoView === 'function') {
+					reminderSectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+				}
+			});
+		}
 		if (!data.informationSaved) return;
 		revealNotice(informationSavedNotice);
 		const clean = new URL(window.location.href);
@@ -1149,7 +1407,7 @@
 				<!-- Activado: la tarjeta lo dice en su título y en su bajada, que se anuncian. -->
 			{:else if renderedPushState === 'asking'}
 				<div class="ux-alert ux-alert-warning" aria-live="polite">
-					<p class="font-bold text-fg bk-text">Mirá arriba de todo</p>
+					<p class="font-bold text-fg bk-text">Respondé el aviso del navegador</p>
 					<p class="mt-1">Si el navegador te pregunta, tocá “{permissionChoiceLabel}” enseguida: la pregunta dura unos segundos.</p>
 				</div>
 			{:else if renderedPushState === 'working'}
@@ -1209,7 +1467,7 @@
 					<Icon name="bell" />Activar recordatorio
 				</button>
 				<p class="mt-3 text-center text-sm leading-relaxed text-copy-subtle bk-muted">
-					Tu teléfono te va a pedir permiso: tocá “{permissionChoiceLabel}” enseguida. Después te mandamos una prueba para confirmar que llega.
+					{device === 'android' ? 'Tu teléfono' : 'Tu navegador'} te va a pedir permiso: tocá “{permissionChoiceLabel}” enseguida. Después te mandamos una prueba para confirmar que llega.
 				</p>
 			{/if}
 		</div>
@@ -1245,27 +1503,146 @@
 	{/if}
 {/snippet}
 
-{#snippet phoneCalendarOption(primary: boolean)}
-	<a
-		href={`${managementBase}/calendario.ics?p=phone`}
-		onclick={() => beginCalendarHandoff('phone')}
-		class={primary ? 'ux-btn-primary ux-btn-cta flex w-full px-3 text-center text-cta font-bold' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
-	>
-		<Icon name="calendar" />Guardar en mi calendario
-	</a>
-	<p class="mt-2 text-sm leading-relaxed text-fg-60 bk-muted">
-		El navegador descarga un archivo: tocá “Abrir” y elegí tu calendario. Cada calendario usa sus propios avisos. Si el turno cambia, hay que volver a guardarlo.
-	</p>
+{#snippet embeddedBrowserNotice()}
+	<div class="ux-soft-card mt-4 p-4" data-embedded-browser-notice>
+		<p class="text-sm font-bold text-fg bk-text">{EMBEDDED_BROWSER_GOOGLE_CALENDAR_MESSAGE}</p>
+		<p class="mt-1 text-sm leading-relaxed text-fg-70 bk-muted">
+			En navegadores internos de otras aplicaciones, Google bloquea el acceso a tu calendario.
+		</p>
+		<button type="button" class="ux-btn-secondary mt-3 w-full" onclick={copyTurnUrl}>
+			{#if turnLinkCopied}<Icon name="check" class="h-4 w-4 shrink-0" />Enlace copiado{:else}Copiar enlace del turno{/if}
+		</button>
+	</div>
 {/snippet}
 
-{#snippet managedCalendarOption()}
-	{#if managedGoogleCalendar && !googleCalendarHasVisibleStatus}
-		<a href={`${managementBase}/google-calendar/connect${data.googleCalendar.state === 'needs_reconnect' ? '?reauthorize=1' : ''}`} class="ux-btn-secondary mt-4 flex w-full px-3 text-center font-bold">
-			Conectar mi cuenta Google
+{#snippet primaryCalendarControl(option: CalendarOptionId)}
+	{#if option === 'google_direct'}
+		<a
+			href={`${managementBase}/ir/google`}
+			target="_blank"
+			rel="noreferrer"
+			onclick={() => beginCalendarHandoff('google')}
+			use:attentionPulse={{ enabled: pulseEnabled }}
+			data-attention={pulseEnabled ? 'on' : 'off'}
+			data-reminder-primary-action="google_direct"
+			class="ux-btn-primary ux-btn-cta flex w-full px-3 text-center text-cta font-bold"
+		>
+			<Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{GOOGLE_CALENDAR_OPTION_LABEL}
+		</a>
+	{:else if option === 'google_managed'}
+		<a
+			href={googleConnectHref}
+			use:attentionPulse={{ enabled: pulseEnabled }}
+			data-attention={pulseEnabled ? 'on' : 'off'}
+			data-reminder-primary-action="google_managed"
+			class="ux-btn-primary ux-btn-cta flex w-full px-3 text-center text-cta font-bold"
+		>
+			<Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{GOOGLE_CALENDAR_OPTION_LABEL}
 		</a>
 		<p class="mt-2 text-sm leading-relaxed text-fg-60 bk-muted">
-			Guardamos el turno en tu Google Calendar con avisos {data.googleCalendar.reminderLabel}, y si cambia lo actualizamos solos. Sirve si usás esa cuenta en tu calendario.
+			Se guarda con avisos {data.googleCalendar.reminderLabel} y se actualiza solo si el turno cambia. Google te va a pedir permiso: marcá la casilla del calendario.
 		</p>
+	{:else if option === 'ics_phone'}
+		<a
+			href={`${managementBase}/calendario.ics?p=phone`}
+			onclick={() => beginCalendarHandoff('phone')}
+			use:attentionPulse={{ enabled: pulseEnabled }}
+			data-attention={pulseEnabled ? 'on' : 'off'}
+			data-reminder-primary-action="ics_phone"
+			class="ux-btn-primary ux-btn-cta flex w-full px-3 text-center text-cta font-bold"
+		>
+			<Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{device === 'ios' ? (needsCalendarUpdate ? 'Guardar el nuevo horario' : 'Agregar al calendario') : 'Guardar en mi calendario'}
+		</a>
+	{:else if option === 'outlook'}
+		<a
+			href={`${managementBase}/ir/outlook`}
+			target="_blank"
+			rel="noreferrer"
+			onclick={() => beginCalendarHandoff('outlook')}
+			use:attentionPulse={{ enabled: pulseEnabled }}
+			data-attention={pulseEnabled ? 'on' : 'off'}
+			data-reminder-primary-action="outlook"
+			class="ux-btn-primary ux-btn-cta flex w-full px-3 text-center text-cta font-bold"
+		>
+			<Icon name="calendar" />Outlook
+		</a>
+	{:else if option === 'ics_download'}
+		<a
+			href={`${managementBase}/calendario-descargar.ics`}
+			onclick={() => beginCalendarHandoff('phone')}
+			use:attentionPulse={{ enabled: pulseEnabled }}
+			data-attention={pulseEnabled ? 'on' : 'off'}
+			data-reminder-primary-action="ics_download"
+			class="ux-btn-primary ux-btn-cta flex w-full px-3 text-center text-cta font-bold"
+		>
+			<Icon name="calendar" />Descargar archivo de calendario
+		</a>
+	{/if}
+{/snippet}
+
+{#snippet secondaryCalendarControl(option: CalendarOptionId, style: 'button' | 'choice')}
+	{#if option === 'google_managed'}
+		{#if style === 'choice'}
+			<div class="rounded-xl border border-line bg-surface p-4 bk-line bk-soft">
+				<a
+					href={googleConnectHref}
+					class="ux-choice flex items-center justify-between gap-2 px-4 py-3"
+				>
+					<span class="font-bold text-fg bk-text">{GOOGLE_CALENDAR_OPTION_LABEL}</span>
+					<span class="ux-badge shrink-0">Se actualiza solo</span>
+				</a>
+				<p class="mt-2 text-sm leading-relaxed text-fg-60 bk-muted">
+					Con avisos {data.googleCalendar.reminderLabel}. Si el turno cambia, lo actualizamos solos. Google te va a pedir permiso: marcá la casilla del calendario.
+				</p>
+			</div>
+		{:else}
+			<a
+				href={googleConnectHref}
+				class="ux-btn-secondary flex w-full px-3 text-center font-bold"
+			>
+				<Icon name="calendar" />{GOOGLE_CALENDAR_OPTION_LABEL}
+			</a>
+			<p class="mt-2 text-sm leading-relaxed text-fg-60 bk-muted">
+				Con avisos {data.googleCalendar.reminderLabel}. Si el turno cambia, lo actualizamos solos. Google te va a pedir permiso: marcá la casilla del calendario.
+			</p>
+		{/if}
+	{:else if option === 'google_direct'}
+		<a
+			href={`${managementBase}/ir/google`}
+			target="_blank"
+			rel="noreferrer"
+			onclick={() => beginCalendarHandoff('google')}
+			class={style === 'choice' ? 'ux-choice flex items-center justify-between px-5 py-4' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
+		>
+			<span class="font-bold text-fg bk-text">{GOOGLE_CALENDAR_OPTION_LABEL}</span>
+			{#if style === 'choice'}<span class="ux-badge shrink-0">Sin conectar cuenta</span>{/if}
+		</a>
+	{:else if option === 'ics_phone'}
+		<a
+			href={`${managementBase}/calendario.ics?p=phone`}
+			onclick={() => beginCalendarHandoff('phone')}
+			class={style === 'choice' ? 'ux-choice flex items-center justify-between px-5 py-4' : 'ux-btn-secondary flex w-full px-3 text-center font-bold'}
+		>
+			<Icon name="calendar" />Guardar en mi calendario
+		</a>
+	{:else if option === 'outlook'}
+		<a
+			href={`${managementBase}/ir/outlook`}
+			target="_blank"
+			rel="noreferrer"
+			onclick={() => beginCalendarHandoff('outlook')}
+			class="ux-choice flex items-center justify-between px-5 py-4"
+		>
+			<span class="font-bold text-fg bk-text">Outlook</span>
+		</a>
+	{:else if option === 'ics_download'}
+		<a
+			href={`${managementBase}/calendario-descargar.ics`}
+			onclick={() => beginCalendarHandoff('phone')}
+			class="ux-choice flex items-center justify-between px-5 py-4"
+		>
+			<span class="font-bold text-fg bk-text">Descargar archivo de calendario</span>
+		</a>
 	{/if}
 {/snippet}
 
@@ -1275,44 +1652,95 @@
 			Prefiero recibir el aviso en este teléfono
 		</summary>
 		<div class="border-t border-line p-5 bk-line">
-			<!-- Android va primero: con Chrome apagado ahí, «Suscribirse» no cambia nada (plan, 4.1). -->
-			{#if phoneNotificationGuide}
-				{@render instructionList(phoneNotificationGuide)}
-			{/if}
-			{#if renderedPushState !== 'needs_device_check' && sitePermissionGuide}
-				<div class={phoneNotificationGuide ? 'mt-6' : ''}>
-					{@render instructionList(sitePermissionGuide)}
-				</div>
-			{/if}
-			{#if !sitePermissionGuide && !phoneNotificationGuide}
-				<p class="text-sm leading-relaxed text-fg-70 bk-muted">Revisá los permisos de notificaciones del navegador en los ajustes del teléfono.</p>
-			{/if}
-			{#if pushMessage}
-				<p class="ux-alert ux-alert-warning mt-4" role="status">{pushMessage}</p>
-			{/if}
-			<button
-				type="button"
-				class="ux-btn-primary mt-5 w-full"
-				aria-label={renderedPushState === 'needs_device_check' ? 'Enviar otra notificación de prueba' : undefined}
-				disabled={syncing}
-				onclick={enablePush}
-			>
-				<Icon name="bell" />{renderedPushState === 'needs_device_check' ? 'Enviar otra prueba' : renderedPushState === 'denied' ? 'Ya lo cambié' : 'Preguntar de nuevo'}
-			</button>
-			{#if renderedPushState === 'undecided' && sitePermissionGuide}
-				<p class="mt-3 text-center text-sm leading-relaxed text-fg-60 bk-muted">
-					Si no ves “Permisos”, tocá “Preguntar de nuevo” y volvé a entrar.
+			{#if renderedPushState === 'undecided'}
+				<p class="text-sm leading-relaxed text-fg-70 bk-muted">
+					La pregunta del navegador se cierra sola si pasa rápido: tocá “Preguntar de nuevo” y elegí “{permissionChoiceLabel}”.
 				</p>
+				{#if pushMessage}
+					<p class="ux-alert ux-alert-warning mt-4" role="status">{pushMessage}</p>
+				{/if}
+				<button
+					type="button"
+					class="ux-btn-primary mt-4 w-full"
+					disabled={syncing}
+					onclick={enablePush}
+				>
+					<Icon name="bell" />Preguntar de nuevo
+				</button>
+				{#if sitePermissionGuide || phoneNotificationGuide}
+					<details class="mt-4 rounded-xl border border-line bg-surface p-4 bk-line bk-soft" data-site-guide-backup>
+						<summary class="cursor-pointer list-none text-sm font-bold text-fg-80 underline underline-offset-4 bk-muted">
+							No aparece la pregunta
+						</summary>
+						<div class="mt-4">
+							{#if sitePermissionGuide}
+								{@render instructionList(sitePermissionGuide)}
+							{:else if phoneNotificationGuide}
+								{@render instructionList(phoneNotificationGuide)}
+							{/if}
+						</div>
+					</details>
+				{/if}
+			{:else if renderedPushState === 'denied'}
+				{#if !deniedRetryAttempted && sitePermissionGuide}
+					{@render instructionList(sitePermissionGuide)}
+				{:else if phoneNotificationGuide}
+					{@render instructionList(phoneNotificationGuide)}
+				{:else if sitePermissionGuide}
+					{@render instructionList(sitePermissionGuide)}
+				{:else}
+					<p class="text-sm leading-relaxed text-fg-70 bk-muted">Revisá los permisos de notificaciones del navegador en los ajustes del teléfono.</p>
+				{/if}
+				{#if pushMessage}
+					<p class="ux-alert ux-alert-warning mt-4" role="status">{pushMessage}</p>
+				{/if}
+				<button
+					type="button"
+					class="ux-btn-primary mt-5 w-full"
+					disabled={syncing}
+					onclick={enablePush}
+				>
+					<Icon name="bell" />Ya lo cambié
+				</button>
+			{:else}
+				{#if phoneNotificationGuide}
+					{@render instructionList(phoneNotificationGuide)}
+				{:else}
+					<p class="text-sm leading-relaxed text-fg-70 bk-muted">Revisá los permisos de notificaciones del navegador en los ajustes del teléfono.</p>
+				{/if}
+				{#if pushMessage}
+					<p class="ux-alert ux-alert-warning mt-4" role="status">{pushMessage}</p>
+				{/if}
+				<button
+					type="button"
+					class="ux-btn-primary mt-5 w-full"
+					aria-label="Enviar otra notificación de prueba"
+					disabled={syncing}
+					onclick={enablePush}
+				>
+					<Icon name="bell" />Enviar otra prueba
+				</button>
 			{/if}
 		</div>
 	</details>
 {/snippet}
 
 {#snippet reminderAlternatives()}
-	{#if showCalendarAlternative && calendarHandoffStage === 'idle'}
+	{#if showCalendarAlternative && !calendarQuestionVisible && !calendarHandoffSaved}
 		<div class="mt-5" aria-live="polite">
-			{@render phoneCalendarOption(true)}
-			{@render managedCalendarOption()}
+			{#if primaryCalendarOption}
+				{@render primaryCalendarControl(primaryCalendarOption)}
+			{/if}
+			{#if secondaryCalendarOptions.length > 0}
+				<div class="mt-4 space-y-3">
+					{#each secondaryCalendarOptions as option}
+						{@render secondaryCalendarControl(option, 'button')}
+					{/each}
+				</div>
+			{/if}
+			{#if isEmbeddedBrowser && data.calendarStatus !== 'embedded_browser'}
+				{@render embeddedBrowserNotice()}
+			{/if}
 			{#if renderedPushState !== 'unsupported'}
 				{@render phoneRecovery()}
 			{/if}
@@ -1321,26 +1749,28 @@
 {/snippet}
 
 {#snippet calendarHandoffFeedback()}
-	{#if calendarHandoffAllowed && calendarHandoffStage === 'asking'}
+	{#if calendarQuestionVisible}
 		<div
-			class="mt-5 rounded-2xl border border-accent-300-30 bg-accent-400-10 p-5 shadow-[0_16px_36px_rgba(76,29,149,0.16)] bk-notice-fill bk-notice-line"
+			class="mt-5 rounded-2xl border border-accent-300-30 bg-accent-400-10 p-5 bk-notice-fill bk-notice-line"
 			aria-live="polite"
 			aria-labelledby="calendar-handoff-question"
+			data-calendar-handoff-question
 		>
 			<h3 id="calendar-handoff-question" class="text-lg font-bold leading-snug text-fg bk-text">
 				¿Pudiste guardar el turno en tu calendario?
 			</h3>
+			{#if showIcsOpenHint}
+				<p class="mt-2 text-sm leading-relaxed text-fg-70 bk-muted">
+					Si apareció “Abrir”, tocalo para elegir tu calendario.
+				</p>
+			{/if}
 			<div class="mt-4 grid gap-3 sm:grid-cols-2">
 				<button type="button" class="ux-btn-primary w-full" onclick={confirmCalendarSaved}>
 					Sí, quedó guardado
 				</button>
-				<a
-					href={calendarHandoffRetryHref}
-					class="ux-btn-secondary w-full text-center"
-					onclick={() => beginCalendarHandoff(calendarHandoffProvider ?? 'google')}
-				>
+				<button type="button" class="ux-btn-secondary w-full text-center" onclick={retryCalendarOptions}>
 					No, volver a intentarlo
-				</a>
+				</button>
 			</div>
 		</div>
 	{/if}
@@ -1489,6 +1919,8 @@
 	     una sola acción principal por aparato, los momentos reales del aviso, y la tarjeta se achica
 	     cuando el aviso ya está. -->
 	<section
+		id="calendario-del-turno"
+		bind:this={reminderSectionEl}
 		class={reminderDone ? 'ux-card' : 'ux-card border border-accent-300-30 bg-accent-400-10 bk-notice-fill bk-notice-line'}
 		data-reminder-card
 		data-reminder-state={reminderDone ? 'done' : reminderProblem ? 'problem' : 'pending'}
@@ -1516,17 +1948,25 @@
 		{#if device === 'android'}
 			{#if googleCalendarHasVisibleStatus}
 				<div class="mt-4">{@render googleCalendarBlock()}</div>
+			{:else if calendarQuestionVisible}
+				{@render calendarHandoffFeedback()}
 			{:else}
-				{@render pushBlock(!reminderDone)}
+				{#if !calendarHandoffSaved}
+					{@render pushBlock(!reminderDone)}
+				{/if}
 				{@render reminderAlternatives()}
-				{#if !showCalendarAlternative && calendarHandoffStage === 'idle' && (reminderDone || renderedPushState === 'idle')}
-					<details class="mt-4" data-reminder-alternative>
+				{#if !showCalendarAlternative && !calendarHandoffSaved && (reminderDone || renderedPushState === 'idle')}
+					<details class="mt-4" bind:open={calendarOptionsOpen} data-reminder-alternative>
 						<summary class="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center justify-center px-3 text-center font-bold text-fg-80 underline underline-offset-4 bk-muted">
 							{needsCalendarUpdate ? 'Guardar el nuevo horario en mi calendario' : reminderDone ? 'Agregar también al calendario' : 'Prefiero guardarlo en mi calendario'}
 						</summary>
-						<div class="mt-3 rounded-2xl border border-line bg-fill-04 p-4 bk-line bk-soft">
-							{@render phoneCalendarOption(false)}
-							{@render managedCalendarOption()}
+						<div class="mt-3 space-y-3 rounded-2xl border border-line bg-fill-04 p-4 bk-line bk-soft">
+							{#each calendarOptionOrder as option}
+								{@render secondaryCalendarControl(option, 'button')}
+							{/each}
+							{#if isEmbeddedBrowser && data.calendarStatus !== 'embedded_browser'}
+								{@render embeddedBrowserNotice()}
+							{/if}
 						</div>
 					</details>
 				{/if}
@@ -1534,64 +1974,106 @@
 		{:else if device === 'ios'}
 			{#if googleCalendarHasVisibleStatus}
 				<div class="mt-4">{@render googleCalendarBlock()}</div>
-			{:else if calendarHandoffStage === 'idle'}
-				<a
-					href={`${managementBase}/calendario.ics?p=phone`}
-					onclick={() => beginCalendarHandoff('phone')}
-					use:attentionPulse={{ enabled: pulseEnabled }}
-					data-attention={pulseEnabled ? 'on' : 'off'}
-					class={`${reminderDone ? 'ux-btn-secondary' : 'ux-btn-primary ux-btn-cta'} mt-5 flex w-full px-3 text-center text-cta font-bold`}
-				>
-					<Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{needsCalendarUpdate ? 'Guardar el nuevo horario' : 'Agregar al calendario'}
-				</a>
-				<p class="mt-3 text-center text-sm leading-relaxed text-copy-subtle bk-muted">
-					El evento queda preparado con la fecha y la hora. Si el turno cambia, hay que volver a guardarlo.
-				</p>
-				{#if managedGoogleCalendar}
-					<details class="mt-4" data-reminder-alternative>
+			{:else if calendarQuestionVisible}
+				{@render calendarHandoffFeedback()}
+			{:else if !calendarHandoffSaved}
+				{#if primaryCalendarOption}
+					<div class="mt-5">{@render primaryCalendarControl(primaryCalendarOption)}</div>
+				{/if}
+				{#if isEmbeddedBrowser && data.calendarStatus !== 'embedded_browser'}
+					{@render embeddedBrowserNotice()}
+				{/if}
+				{#if secondaryCalendarOptions.length > 0}
+					<details class="mt-4" bind:open={calendarOptionsOpen} data-reminder-alternative>
 						<summary class="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center justify-center px-3 text-center font-bold text-fg-80 underline underline-offset-4 bk-muted">
 							Prefiero Google Calendar
 						</summary>
-						<div class="mt-1">{@render managedCalendarOption()}</div>
+						<div class="mt-3 space-y-3 rounded-2xl border border-line bg-fill-04 p-4 bk-line bk-soft">
+							{#each secondaryCalendarOptions as option}
+								{@render secondaryCalendarControl(option, 'button')}
+							{/each}
+						</div>
 					</details>
 				{/if}
 			{/if}
 		{:else}
 			{#if googleCalendarHasVisibleStatus}
 				<div class="mt-4">{@render googleCalendarBlock()}</div>
+			{:else if calendarQuestionVisible}
+				{@render calendarHandoffFeedback()}
 			{:else}
-				<details class="mt-5 rounded-2xl border border-line bg-fill-04 bk-line bk-soft" data-reminder-calendar-options>
-					<summary use:attentionPulse={{ enabled: pulseEnabled }} data-attention={pulseEnabled ? 'on' : 'off'} class={`${calendarSummaryClass} block w-full cursor-pointer list-none text-center`}>
-						<span class="inline-flex items-center justify-center gap-2"><Icon name={needsCalendarUpdate ? 'refresh' : 'calendar'} />{needsCalendarUpdate ? 'Guardar el nuevo horario' : 'Agregar a mi calendario'}</span>
-					</summary>
-					<div class="border-t border-line p-4 bk-line">
-						{#if hasCalendarAction && !needsCalendarUpdate}
-							<p class="ux-alert ux-alert-warning mb-4">
-								Ya registramos una acción de calendario para este turno. Si lo agregás otra vez,
-								podrías recibir avisos duplicados.
+				{#if !calendarHandoffSaved && primaryCalendarOption}
+					<div class="mt-5">{@render primaryCalendarControl(primaryCalendarOption)}</div>
+				{/if}
+				{#if isEmbeddedBrowser && data.calendarStatus !== 'embedded_browser'}
+					{@render embeddedBrowserNotice()}
+				{/if}
+				{#if (calendarHandoffSaved ? calendarOptionOrder.length : secondaryCalendarOptions.length) > 0}
+					<details
+						class="mt-4 rounded-2xl border border-line bg-fill-04 bk-line bk-soft"
+						bind:open={calendarOptionsOpen}
+						data-reminder-calendar-options
+					>
+						<summary class="flex min-h-11 cursor-pointer list-none items-center justify-center px-4 py-2 text-center text-sm font-bold text-fg-80 underline underline-offset-4 bk-muted">
+							{calendarHandoffSaved ? 'Guardar en otro calendario' : 'Otras opciones de calendario'}
+						</summary>
+						<div class="border-t border-line p-4 bk-line">
+							{#if hasCalendarAction && !needsCalendarUpdate}
+								<p class="ux-alert ux-alert-warning mb-4">
+									Ya registramos una acción de calendario para este turno. Si lo agregás otra vez,
+									podrías recibir avisos duplicados.
+								</p>
+							{/if}
+							<div class="grid gap-3">
+								{#each calendarHandoffSaved ? calendarOptionOrder : secondaryCalendarOptions as option}
+									{@render secondaryCalendarControl(option, 'choice')}
+								{/each}
+							</div>
+							<p class="mt-4 text-sm text-copy-subtle bk-muted">
+								El evento incluye {isVirtual ? 'las indicaciones de acceso' : 'la dirección'} y este enlace. Cada calendario usa sus propios avisos.
 							</p>
-						{/if}
-						<div class="grid gap-3">
-							{#each calendarOptions as option}
-								<a href={option.href} class="ux-choice flex items-center justify-between px-5 py-4">
-									<span class="font-bold text-fg bk-text">{option.label}</span>
-									{#if option.hint}
-										<span class="ux-badge">{option.hint}</span>
-									{/if}
-								</a>
-							{/each}
 						</div>
-						<p class="mt-4 text-sm text-copy-subtle bk-muted">
-							El evento incluye {isVirtual ? 'las indicaciones de acceso' : 'la dirección'} y este enlace. Cada calendario usa sus propios avisos.
-						</p>
-						{@render managedCalendarOption()}
-					</div>
-				</details>
-				{@render pushBlock(false)}
+					</details>
+				{/if}
+				{#if !calendarHandoffSaved}
+					{@render pushBlock(false)}
+				{/if}
 			{/if}
 		{/if}
+	</section>
+{/snippet}
 
-		{@render calendarHandoffFeedback()}
+{#snippet calendarSoonFallbackCard()}
+	<section id="calendario-del-turno" bind:this={reminderSectionEl} class="ux-card" data-calendar-soon-fallback>
+		<h2 class="ux-section-title">Guardá el turno en tu calendario</h2>
+		<p class="mt-2 text-base leading-relaxed text-fg-70 bk-muted">
+			Tu turno empieza pronto. Si querés guardarlo igual en tu calendario, usá esta opción directa.
+		</p>
+		<div class="mt-4 grid gap-3">
+			{#if device === 'desktop' || device === 'unknown'}
+				<a
+					href={`${managementBase}/ir/google`}
+					target="_blank"
+					rel="noreferrer"
+					class="ux-btn-primary w-full text-center"
+				>
+					<Icon name="calendar" />{GOOGLE_CALENDAR_OPTION_LABEL}
+				</a>
+				<a
+					href={`${managementBase}/calendario-descargar.ics`}
+					class="ux-btn-secondary w-full text-center"
+				>
+					<Icon name="calendar" />Descargar archivo de calendario
+				</a>
+			{:else}
+				<a
+					href={`${managementBase}/calendario.ics?p=phone`}
+					class="ux-btn-primary w-full text-center"
+				>
+					<Icon name="calendar" />Guardar en mi calendario
+				</a>
+			{/if}
+		</div>
 	</section>
 {/snippet}
 
@@ -1649,7 +2131,30 @@
 				<p class={form.success ? 'ux-alert ux-alert-success mt-5' : 'ux-alert mt-5'}>{form.message}</p>
 			{/if}
 			{#if data.calendarMessage}
-				<p class="ux-alert mt-5">{data.calendarMessage}</p>
+				{#if showPermissionMissingRetry}
+					<div class="ux-alert ux-alert-warning mt-5" role="status" data-calendar-permission-missing>
+						<p>{data.calendarMessage}</p>
+						{#if isEmbeddedBrowser}
+							<p class="mt-2 text-sm">{EMBEDDED_BROWSER_GOOGLE_CALENDAR_MESSAGE}</p>
+							<button type="button" class="ux-btn-secondary mt-3 w-full" onclick={copyTurnUrl}>
+								{#if turnLinkCopied}<Icon name="check" class="h-4 w-4 shrink-0" />Enlace copiado{:else}Copiar enlace del turno{/if}
+							</button>
+						{:else if managedGoogleCalendar}
+							<a href={`${managementBase}/google-calendar/connect?reauthorize=1`} class="ux-btn-primary mt-3 w-full text-center">
+								Volver a intentar
+							</a>
+						{/if}
+					</div>
+				{:else if data.calendarStatus === 'embedded_browser' && isActive}
+					<div class="ux-alert ux-alert-warning mt-5" role="status" data-calendar-embedded-warning>
+						<p>{data.calendarMessage}</p>
+						<button type="button" class="ux-btn-secondary mt-3 w-full" onclick={copyTurnUrl}>
+							{#if turnLinkCopied}<Icon name="check" class="h-4 w-4 shrink-0" />Enlace copiado{:else}Copiar enlace del turno{/if}
+						</button>
+					</div>
+				{:else}
+					<p class="ux-alert mt-5">{data.calendarMessage}</p>
+				{/if}
 			{/if}
 			{#if data.scheduleChangedSinceMessage}
 				<p class="ux-alert ux-alert-warning mt-5" role="status">Este turno cambió después de ese correo. Lo que ves acá es la fecha y la hora actuales.</p>
@@ -1669,6 +2174,8 @@
 			{/if}
 			{#if isActive && data.remindersEnabled && reminderWindowOpen}
 				{@render reminderCard()}
+			{:else if showCalendarSoonFallback}
+				{@render calendarSoonFallbackCard()}
 			{/if}
 			{#if data.bookingInformationEnabled && isActive}
 				<section class="ux-soft-card p-5"><h2 class="ux-section-title">Información para tu consulta</h2><p class="mt-2 text-fg-65 bk-muted">Podés ampliar la información para la profesional. Los campos configurados se incorporan a tu perfil. Tu reserva se conserva.</p><a class="ux-btn-primary mt-4" href={`${data.management?.url ?? base}/informacion`}>Ver y ampliar mis datos</a></section>

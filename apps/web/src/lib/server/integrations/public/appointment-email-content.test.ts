@@ -518,3 +518,36 @@ describe('Lote 7 (6.16): bloque «Qué traer» en correos activos con privacidad
 		expect(built.html.indexOf('Alias consultorio.sena')).toBeLessThan(built.html.indexOf('Qué traer'));
 	});
 });
+
+describe('Lote 8 (UX-031): ergonomía táctil de botones/enlaces y destino de calendario', () => {
+	it('apila cada botón en su propia fila de tabla con separación vertical real y bloques táctiles >= 44px para calendario y mapa', () => {
+		const built = build(
+			work('booking_receipt', {}, {
+				schedule_revision: 4,
+				business: { ...snapshot().business, maps_url: 'https://maps.app.goo.gl/ejemplo' }
+			})
+		);
+		expect(built.html).toContain(`<tr><td style="padding:0 0 12px 0;"><a href="${siteUrl}/gestion/${token}?desde=4" class="em-btn-pri" style="display:block;width:100%;box-sizing:border-box;padding:14px 20px;`);
+		expect(built.html).toContain(`<tr><td style="padding:0 0 12px 0;"><a href="${siteUrl}/gestion/${token}?accion=reprogramar&amp;desde=4" class="em-btn-sec" style="display:block;width:100%;`);
+		expect(built.html).toContain(`<tr><td style="padding:0 0 0 0;"><a href="${siteUrl}/gestion/${token}?accion=cancelar&amp;desde=4" class="em-btn-sec" style="display:block;width:100%;`);
+		expect(built.html).toContain(`href="${siteUrl}/gestion/${token}?accion=calendario&amp;desde=4" style="display:block;padding:12px 0;font-size:16px;`);
+		expect(built.html).toContain(`href="https://maps.app.goo.gl/ejemplo" style="display:block;padding:12px 0;font-size:16px;`);
+		expect(built.text).toContain(`Agregar a mi calendario: ${siteUrl}/gestion/${token}?accion=calendario&desde=4`);
+		expect(built.html).not.toContain('/calendario.ics');
+	});
+
+	it('también mantiene >= 16px y clases de modo oscuro en el aviso de ventana cerrada con WhatsApp', () => {
+		const built = build(
+			work('reminder_24h', {}, {
+				can_cancel: false,
+				can_reschedule: false,
+				self_management_cutoff_hours: 48,
+				self_management_window_closed: true,
+				business: { ...snapshot().business, whatsapp_contact_phone: '+5493415550123' }
+			})
+		);
+		expect(built.html).not.toMatch(/font-size:\s*(1[0-3]|15)px/);
+		expect(built.html).toContain('<p class="em-text" style="margin:0 0 12px;font-size:16px;');
+		expect(built.html).toContain('<a class="em-link" href="https://wa.me/5493415550123');
+	});
+});

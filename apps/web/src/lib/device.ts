@@ -36,8 +36,7 @@ const chromeSitePermissionGuide = (): NotificationGuide => ({
 		'Tocá los tres puntos de Chrome, arriba a la derecha.',
 		'Tocá “Controles de sitios”.',
 		'Tocá “Permisos”.',
-		'Tocá “Suscribirse”. Si dice “Bloqueado de forma automática”, tocá “Restablecer permisos” y confirmá.',
-		'Volvé a este turno.'
+		'Tocá “Suscribirse”. Si dice “Bloqueado de forma automática”, tocá “Restablecer permisos” y confirmá.'
 	]
 });
 

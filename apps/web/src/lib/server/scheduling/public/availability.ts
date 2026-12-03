@@ -26,6 +26,7 @@ export type AvailabilityInput = {
 	ignoreBreak?: boolean;
 	maxSlots?: number;
 	maxSlotsPerDate?: number;
+	now?: Date;
 };
 
 
@@ -59,7 +60,7 @@ export const getAvailabilitySelection = async (client: CitaSupabaseClient, input
   (!publicOnly || (row.is_public && hasVisibleProfessionalName(row))) &&
   (requiredProfessionalIds.length ? requiredProfessionalIds.includes(row.id) : !professionalId || row.id === professionalId));
  if (!professionals.length || (requiredProfessionalIds.length && professionals.length !== requiredProfessionalIds.length)) return selection([]);
- const now = new Date();
+ const now = input.now ?? new Date();
  const dates = clampRangeToBusinessRules(catalog.business, input.fromDate, input.toDate, now, publicOnly);
  if (!dates.length) return selection([]);
  const rows = await loadAvailabilityWindowRows(client, catalog, {

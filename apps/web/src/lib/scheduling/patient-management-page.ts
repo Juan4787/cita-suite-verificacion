@@ -1,4 +1,5 @@
 import type { PriceQuote } from '$lib/booking/pricing';
+import type { BookingDateWindow, BookingDay } from '$lib/scheduling/booking-view';
 import type { CancellationDepositOutcome } from './deposits';
 import type { RescheduleFinancialTerms } from './reschedule-terms';
 
@@ -15,12 +16,16 @@ export type PatientManagementPanelData = {
  practiceWhatsApp?: { whatsappUrl: string; whatsappWebUrl: string } | null;
  practicePhone?: string | null;
  device?: 'android' | 'ios' | 'desktop' | 'unknown';
- date: string; slots: { starts_at: string; ends_at: string }[]; selectedStart: string | null;
+ date: string;
+ datesFrom?: string | null;
+ days?: BookingDay[];
+ dateWindow?: BookingDateWindow | null;
+ slots: { starts_at: string; ends_at: string }[]; selectedStart: string | null;
  availabilityRevision: number | null; integrationRevision: number | null; durationMinutes: number | null; financialTerms: RescheduleFinancialTerms | null;
  unavailableMessage: string | null; financialSummary: { appliedAmount: string; forfeitedAmount: string; unresolvedAmount: string };
 };
 export type PatientManagementFeedback = {
  success?: boolean; message?: string; action?: 'cancel' | 'reschedule' | 'report_deposit_payment';
- retrySameOperation?: boolean; submitted?: Record<string, string>;
+ retrySameOperation?: boolean; reloadRescheduleDays?: boolean; submitted?: Record<string, string>;
  paymentNoticeAt?: string | null; alreadyRecorded?: boolean;
 };

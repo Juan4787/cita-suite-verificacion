@@ -3,14 +3,16 @@ import { InvalidDataContractError, readArray, readBoolean, readNullableText, rea
 import { parsePriceQuote } from '$lib/scheduling/price-contracts';
 import { parseAppointmentDeposit, parseCancellationDepositOutcome } from '$lib/scheduling/deposits';
 import { parseRescheduleFinancialTerms } from '$lib/scheduling/reschedule-terms';
-import { isAvailabilityDate } from '$lib/availability/windows';
+import { AVAILABILITY_WINDOW_DAYS, isAvailabilityDate } from '$lib/availability/windows';
 import { zonedDate } from '$lib/availability/calculate';
+import { isSlotAllowedByBusinessRules, resolveBusinessHorizonBounds } from '$lib/scheduling/date-window';
 import { sanitizePublicImageUrl } from '$lib/server/sites/public/public-image';
 import { resolveMapsUrl } from '$lib/sites/location';
 import { normalizeArgentineWhatsAppPhone } from '$lib/utils/phone';
 import type { CitaSupabaseClient } from '$lib/types/database';
 import { APPOINTMENT_STATUS_LABELS, isAppointmentStatus } from './appointments';
 import { getAvailabilitySelection } from './availability';
+import { getPublicBusinessBySlug, type PublicBookingBusiness } from './public-booking';
 import type { PublicAppointmentView } from './public-appointments';
 
 import { managementId as uuid, managementRevision as token, managementCounter as counter, managementInstant as instant,
@@ -142,21 +144,58 @@ export const loadPatientManagementView = async (client: CitaSupabaseClient, acce
  return view;
 };
 
+export type PatientManagementBusinessLimits = Pick<
+ PublicBookingBusiness,
+ 'id' | 'is_active' | 'public_booking_enabled' | 'timezone' | 'allow_same_day_booking' | 'min_booking_notice_minutes' | 'max_booking_days_ahead'
+>;
+
+// UX-032: lee los límites reales del consultorio; si no está disponible o apagó la reserva online,
+// nunca vuelve a 0 minutos / 365 días.
+export const loadPatientManagementBusinessLimits = async (
+ client: CitaSupabaseClient,
+ view: PatientManagementView
+): Promise<PatientManagementBusinessLimits> => {
+ const business = await getPublicBusinessBySlug(client, view.appointment.business.slug);
+ if (!business || business.id !== view.appointment.business.id || !business.is_active || !business.public_booking_enabled) {
+  throw new Error('APPOINTMENT_RESCHEDULE_UNAVAILABLE');
+ }
+ const bounds = resolveBusinessHorizonBounds(business, new Date(view.now));
+ return {
+  id: business.id,
+  is_active: true,
+  public_booking_enabled: true,
+  timezone: business.timezone || view.appointment.business.timezone,
+  allow_same_day_booking: bounds.allowSameDayBooking,
+  min_booking_notice_minutes: bounds.minNoticeMinutes,
+  max_booking_days_ahead: bounds.horizonDays
+ };
+};
+
 /** No patient-controlled tenant, excluded appointment, team, service or modality. */
-export const listPatientManagementSlots = async (client: CitaSupabaseClient, view: PatientManagementView, fromDate: string, toDate: string) => {
+export const listPatientManagementSlots = async (
+ client: CitaSupabaseClient,
+ view: PatientManagementView,
+ fromDate: string,
+ toDate: string,
+ options: { business?: PatientManagementBusinessLimits; maxSlotsPerDate?: number } = {}
+) => {
  if (!view.appointment.can_request_reschedule || !view.serviceId) throw new Error('APPOINTMENT_RESCHEDULE_UNAVAILABLE');
  if (!isAvailabilityDate(fromDate) || !isAvailabilityDate(toDate) || fromDate > toDate ||
-  Date.parse(toDate) - Date.parse(fromDate) > 13 * 86400000) throw new Error('APPOINTMENT_RESCHEDULE_TIME_INVALID');
+  Date.parse(toDate) - Date.parse(fromDate) > (AVAILABILITY_WINDOW_DAYS - 1) * 86400000) throw new Error('APPOINTMENT_RESCHEDULE_TIME_INVALID');
+ const business = options.business ?? await loadPatientManagementBusinessLimits(client, view);
+ const now = new Date(view.now);
  const selection = await getAvailabilitySelection(client, {
-  business: { id: view.appointment.business.id, is_active: true, public_booking_enabled: true,
-   timezone: view.appointment.business.timezone, min_booking_notice_minutes: 0, max_booking_days_ahead: 365 },
+  business,
   readScope: 'public', publicOnly: true, serviceId: view.serviceId, professionalIds: view.professionalIds,
   excludeAppointmentId: view.appointment.id, ignoreBreak: false, fromDate, toDate,
   modality: view.appointment.booking_context?.modality ?? 'in_person', modalityWindows: view.integration?.modalityWindows,
-  maxSlots: 1500, maxSlotsPerDate: 150
+  maxSlots: 1500, maxSlotsPerDate: options.maxSlotsPerDate ?? 150, now
  });
  if (selection.availabilityRevision === null || selection.durationMinutes !== view.durationMinutes) throw new Error('APPOINTMENT_AVAILABILITY_CHANGED');
- return selection;
+ return {
+  ...selection,
+  slots: selection.slots.filter(slot => isSlotAllowedByBusinessRules(slot.starts_at, business, now))
+ };
 };
 
 export type PatientManagementCommand = {
@@ -229,6 +268,6 @@ export const patientManagementErrorMessage = (error: unknown): string => {
  if (raw.includes('APPOINTMENT_CANNOT_CANCEL')) return 'Este turno ya no admite cancelación online. Revisá su estado y, si necesitás ayuda, contactá al consultorio.';
  if (raw.includes('APPOINTMENT_DEPOSIT_PENDING')) return 'El turno se confirma cuando el consultorio registra la seña. Si ya transferiste, enviales el comprobante.';
  if (raw.includes('APPOINTMENT_CANNOT_CONFIRM')) return 'Este turno ya no admite esa confirmación. Revisá su estado actual.';
- if (raw.includes('APPOINTMENT_RESCHEDULE_TIME_INVALID')) return 'Elegí un horario válido de la lista antes de continuar.';
+ if (raw.includes('APPOINTMENT_RESCHEDULE_TIME_INVALID')) return 'Ese horario ya no está disponible. Elegí otro de la lista; tu turno actual se conserva.';
  return 'No pudimos comprobar el resultado. Revisá el turno y volvé a intentar la misma acción; si sigue ocurriendo, contactá al consultorio.';
 };

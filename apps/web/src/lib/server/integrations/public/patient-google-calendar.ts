@@ -1,4 +1,5 @@
 import type { RequestHandler } from '@sveltejs/kit';
+import { notificationBrowserProfile } from '$lib/device';
 import { createGoogleCalendarAuthorizationUrl } from './google-calendar';
 import { loadAppointmentForManagementAccess } from '$lib/server/scheduling/public/appointment-token';
 import { hashRateLimitSubject } from '$lib/server/platform/rate-limits';
@@ -15,7 +16,16 @@ const privateHeaders = {
  */
 export const createPatientGoogleCalendarConnect = (legacy: boolean): RequestHandler => async event => {
  const access: PatientManagementAccess = {token:event.params.token ?? '', legacy};
- const returnPath = `/${legacy ? 'turno' : 'gestion'}/${encodeURIComponent(access.token)}?calendar=unavailable`;
+ const basePath = `/${legacy ? 'turno' : 'gestion'}/${encodeURIComponent(access.token)}`;
+ const returnPath = `${basePath}?calendar=unavailable`;
+ const userAgent = event.request?.headers?.get('user-agent') ?? null;
+ // Google bloquea OAuth en WebViews embebidos (403 disallowed_useragent): frenar antes de salir.
+ if (notificationBrowserProfile(userAgent).id === 'embedded') {
+  return new Response(null, {
+   status: 303,
+   headers: { ...privateHeaders, location: `${basePath}?calendar=embedded_browser&accion=calendario` }
+  });
+ }
  try {
   const {appointment,supabase,demo} = await loadAppointmentForManagementAccess(event.fetch,access);
   if (!demo && appointment && supabase && !appointment.is_past) {

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy() {} }) }));
 vi.mock('$app/navigation', () => ({
 	afterNavigate: () => undefined,
+	goto: vi.fn(async () => {}),
 	invalidateAll: vi.fn(async () => {}),
 	replaceState: () => undefined
 }));

@@ -830,10 +830,24 @@ input::file-selector-button {
 input::file-selector-button:hover {
   background: var(--file-button-hover);
 }
-input:-webkit-autofill {
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--text);
   box-shadow: 0 0 0 1000px var(--surface-2) inset;
   caret-color: var(--accent-text);
+}
+.ux-input:-webkit-autofill:focus,
+.ux-select:-webkit-autofill:focus,
+.ux-textarea:-webkit-autofill:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1000px var(--surface-2) inset, 0 0 0 3px var(--accent-soft);
 }
 progress {
   appearance: none;

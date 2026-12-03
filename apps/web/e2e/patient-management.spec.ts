@@ -123,12 +123,24 @@ for (const brand of ['cita-suite', 'natalia'] as const) {
     const choice = new URL(page.url()); choice.searchParams.set('color_mode', theme); await page.goto(choice.href);
     await expect(page.getByRole('heading', { name: '¿Querés reprogramar este turno?' })).toBeInViewport();
     await page.screenshot({ path: info.outputPath(`first-selection-${theme}.jpg`), type: 'jpeg', quality: 65 });
-    await matrix(page, info, `day-selection-${theme}`, page.getByRole('button', { name: /^Día para el nuevo turno/ }), issues);
+    await matrix(page, info, `day-selection-${theme}`, page.getByRole('heading', { name: 'Elegí un día' }), issues);
    }
-   await page.locator('[name="fecha"]').fill(targetDate);
-   await page.getByRole('button', { name: 'Ver horarios', exact: true }).click();
+   await expect(page.locator('input[type="date"]')).toHaveCount(0);
+   for (let pageStep = 0; pageStep < 5; pageStep += 1) {
+    if (await page.locator(`[aria-label="Días disponibles"] a[href*="fecha=${targetDate}"]`).count() > 0) break;
+    const more = page.getByRole('button', { name: 'Ver más días' });
+    if (await more.isVisible()) {
+     await more.click();
+     continue;
+    }
+    const next = page.getByRole('link', { name: 'Fechas siguientes', exact: true });
+    const nextHref = await next.getAttribute('href');
+    await next.click();
+    await expect(page).toHaveURL(new RegExp(nextHref!.split('?')[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+   }
+   await page.locator(`[aria-label="Días disponibles"] a[href*="fecha=${targetDate}"]`).first().click();
    await expect(page).toHaveURL(url => url.searchParams.get('fecha') === targetDate);
-   await expect(page.locator('[name="fecha"]')).toHaveValue(targetDate);
+   await expect(page.locator('[data-reschedule-selected-day]')).toBeVisible();
    await expect(page.locator('[aria-label="Horarios disponibles"] a').first()).toHaveAttribute('href', new RegExp(`horario=${targetDate}T`));
    await page.locator('[aria-label="Horarios disponibles"] a').first().click();
    await expect(page.getByRole('heading', { name: 'Revisá el cambio antes de confirmar' })).toBeVisible();

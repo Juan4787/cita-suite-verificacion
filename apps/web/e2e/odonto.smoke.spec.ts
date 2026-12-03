@@ -104,8 +104,9 @@ test.describe('Reserva pública - modo demo', () => {
 		const locationCard = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Dónde es' }) });
 		await expect(locationCard.getByText('Av. Demo 123')).toBeVisible();
 		await expect(locationCard.getByRole('link', { name: 'Cómo llegar' })).toBeVisible();
-		// En la computadora el calendario es la acción principal (diseño del 1 de diciembre de 2026).
-		await expect(page.locator('summary').filter({ hasText: 'Agregar a mi calendario' })).toBeVisible();
+		// En la computadora el calendario es la acción principal directa (UX-033, lote 8).
+		await expect(page.getByRole('link', { name: 'Guardar en Google Calendar' })).toBeVisible();
+		await expect(page.locator('summary').filter({ hasText: 'Otras opciones de calendario' })).toBeVisible();
 		await expect(page.locator('summary').filter({ hasText: 'Copiar detalles del turno' })).toBeVisible();
 		// La confirmación de asistencia se quitó (decisión de Juan del 1 de diciembre de 2026).
 		await expect(page.getByRole('button', { name: 'Confirmo que voy' })).toHaveCount(0);

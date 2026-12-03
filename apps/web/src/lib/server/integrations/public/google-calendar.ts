@@ -1214,6 +1214,10 @@ export const getGoogleCalendarPublicMessage = (code: string | null, state?: Goog
 	if (code === 'preparing') return 'Estamos terminando de guardar el turno con sus avisos.';
 	if (code === 'removed') return 'El turno se quitó de tu cuenta Google.';
 	if (code === 'cancelled') return 'No se hicieron cambios en tu calendario.';
+	if (code === 'permission_missing')
+		return 'Faltó marcar la casilla del calendario en Google. Volvé a intentar y tildala antes de tocar “Continuar”.';
+	if (code === 'embedded_browser')
+		return 'Para guardar en Google Calendar, abrí este turno en Chrome.';
 	if (code === 'reconnect') return 'Volvé a elegir tu cuenta Google para actualizar los avisos.';
 	if (code === 'unavailable') return 'No pudimos comprobar el calendario. Revisá su estado antes de volver a intentarlo.';
 	return null;

@@ -44,6 +44,13 @@ describe('patient Calendar commands carry authority through the final write', ()
    p_token: access.token, p_legacy: false, p_kind: 'android_intent', p_variant: 'data'
   });
  });
+ it('records google_permission_missing with its consent variant without changing calendar coverage', async () => {
+  const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+  await recordCalendarMetric({ rpc } as never, access, 'google_permission_missing', 'not_forced');
+  expect(rpc).toHaveBeenCalledExactlyOnceWith('record_patient_calendar_metric', {
+   p_token: access.token, p_legacy: false, p_kind: 'google_permission_missing', p_variant: 'not_forced'
+  });
+ });
  it('recovers an absent local link without asserting an unobserved provider deletion', async () => {
   const rpc = vi.fn().mockResolvedValue({ data: { appointment_id: appointmentId, event_row_id: null, status: 'not_connected' }, error: null });
   const fetchFn = vi.fn();

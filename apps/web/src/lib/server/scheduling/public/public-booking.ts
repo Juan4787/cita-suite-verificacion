@@ -34,6 +34,7 @@ import { loadAvailabilityCatalog, loadAvailabilityWindowRows } from '$lib/server
 import type { AvailabilityCatalog } from '$lib/availability/contracts';
 import type { IntegratedAvailabilityRows } from '$lib/availability/rows';
 import { AVAILABILITY_WINDOW_DAYS, isAvailabilityDate, MAX_BOOKING_DAYS_AHEAD } from '$lib/availability/windows';
+import { buildPublicDateWindow, resolveBusinessHorizonBounds } from '$lib/scheduling/date-window';
 import { InvalidDataContractError } from '$lib/contracts/json';
 import { isRecord } from '$lib/contracts/json';
 import { isUuid } from '@cita-suite/shared/uuid';
@@ -506,9 +507,8 @@ export const loadPublicBookingState = async (
  // Calculation settings belong to the consistent catalog, not the preceding
  // presentation/business lookup, which could have observed an older version.
  business = { ...business, ...catalog.business };
- const today = todayForBusiness(business);
- const earliestDate = business.allow_same_day_booking === false ? addDaysToDateString(today, 1) : today;
- const maxDate = addDaysToDateString(today, Math.min(Math.max(business.max_booking_days_ahead, 1), MAX_BOOKING_DAYS_AHEAD));
+ const now = new Date();
+ const { earliestDate, maxDate } = resolveBusinessHorizonBounds(business, now);
  const services = reservableServices(catalog, input.scope);
  const professionals = input.serviceId ? reservableProfessionals(catalog, input.serviceId, input.scope) : [];
 	if (services.length === 0) {
@@ -556,21 +556,12 @@ export const loadPublicBookingState = async (
 	if (!selectedDateIsValid) {
 		return { business, services, professionals, slots: [], days: [], issue: 'no_availability' };
 	}
- const requestedFrom = String(input.datesFrom ?? '').trim();
- if (requestedFrom && (!isAvailabilityDate(requestedFrom) || requestedFrom < today || requestedFrom > maxDate))
-  throw new InvalidDataContractError('availability.publicWindow');
- const effectiveRequestedFrom = requestedFrom && requestedFrom < earliestDate ? earliestDate : requestedFrom;
- const scanFromDate = selectedDate || effectiveRequestedFrom || earliestDate;
- if (scanFromDate > maxDate) {
+ const windowResult = buildPublicDateWindow(business, now, { selectedDate, datesFrom: input.datesFrom });
+ if (!windowResult.ok) {
+  if (windowResult.reason === 'invalid_window') throw new InvalidDataContractError('availability.publicWindow');
   return { business, services, professionals, slots: [], days: [], issue: 'no_availability' };
  }
- const scanToDate = selectedDate || [addDaysToDateString(scanFromDate, AVAILABILITY_WINDOW_DAYS - 1), maxDate].sort()[0];
- const previousDate = addDaysToDateString(scanFromDate, -AVAILABILITY_WINDOW_DAYS);
- const dateWindow: PublicDateWindow = {
-  fromDate: scanFromDate, toDate: scanToDate, horizonEnd: maxDate,
-  previousFromDate: scanFromDate > earliestDate ? (previousDate < earliestDate ? earliestDate : previousDate) : null,
-  nextFromDate: scanToDate < maxDate ? addDaysToDateString(scanToDate, 1) : null
- };
+ const { scanFromDate, scanToDate, dateWindow } = windowResult;
  const rows = await loadAvailabilityWindowRows(supabase, catalog, {
   serviceId: selectedService.id, professionalIds: selectedProfessionalIds, fromDate: scanFromDate, toDate: scanToDate
  });

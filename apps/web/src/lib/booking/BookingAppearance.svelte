@@ -44,14 +44,23 @@
     :global(.booking-natalia), :global(.booking-control-menu-natalia) {
         --paper: #f3eee5; --surface: #fffaf2; --text: #1e1a16;
         --text-muted: #463e36; --text-subtle: #6b6155;
-        --accent: #a94b22; --accent-strong: #8e3d1a; --accent-text: #8e3d1a;
+        --accent: #a94b22; --accent-strong: #8e3d1a; --accent-text: #8e3d1a; --accent-press: #753214;
         --accent-soft: rgba(169,75,34,.09); --on-accent: #fff8f0; --border-strong: rgba(30,26,22,.2);
         --shadow-accent: 0 6px 18px rgba(169,75,34,.16);
         --border: rgba(30,26,22,.13); --shadow: 0 8px 24px rgba(30,26,22,.07);
+        --bg: var(--paper); --surface-2: var(--paper); --surface-raised: var(--surface);
+        --field: var(--paper); --field-hover: #ebe3d7; --field-border: #7c7063;
+        --ring: var(--accent); --hover: var(--accent-soft); --selection: rgba(169,75,34,.22);
+        --menu-selected-text: var(--accent-strong); --option-bg: var(--surface); --option-text: var(--text);
+        --secondary-bg: transparent; --secondary-bg-hover: var(--accent-soft); --secondary-hover-border: var(--accent);
+        --choice-hover-border: var(--accent); --choice-active-glow: rgba(169,75,34,.14);
+        --empty-border: var(--border-strong); --empty-bg: var(--accent-soft);
+        --scrollbar-thumb: #b7aa99; --scrollbar-thumb-hover: #998a78; --file-button-hover: var(--accent-soft);
 		--error-text: #9c2d19; --error-bg: #fbece8; --error-border: #d69b8f;
-		--success-text: #26623b; --success-bg: #eef5ea; --success-border: #93b59c;
-		--notice-text: #67417f; --notice-bg: #f0e8f6; --notice-border: #b6a0c5;
-		--warning-text: #805a0b; --warning-bg: #fbf2de; --warning-border: #c8aa67;
+		--danger-text: var(--error-text); --danger-soft: var(--error-bg); --danger-border: var(--error-border);
+		--success-text: #26623b; --success-bg: #eef5ea; --success-border: #93b59c; --success-soft: var(--success-bg);
+		--notice-text: #67417f; --notice-bg: #f0e8f6; --notice-border: #b6a0c5; --info-soft: var(--notice-bg); --info-text: var(--notice-text);
+		--warning-text: #805a0b; --warning-bg: #fbf2de; --warning-border: #c8aa67; --warning-soft: var(--warning-bg);
         color: var(--text); background: var(--paper); color-scheme: light;
         font-family: 'Hanken Grotesk', system-ui, sans-serif;
         caret-color: var(--accent);
@@ -59,14 +68,23 @@
     :global(.booking-natalia[data-booking-color-mode='dark']), :global(html[data-booking-color-mode='dark'] .booking-natalia:not([data-booking-color-mode])), :global(html[data-booking-color-mode='dark'] .booking-control-menu-natalia) {
         --paper: #1a1612; --surface: #211c17; --text: #efe8dc;
         --text-muted: #cfc5b6; --text-subtle: #a39888;
-        --accent: #e07a4f; --accent-strong: #ec9068; --accent-text: #ec9068;
+        --accent: #e07a4f; --accent-strong: #ec9068; --accent-text: #ec9068; --accent-press: #f2a683;
         --shadow-accent: 0 6px 18px rgba(224,122,79,.12);
         --accent-soft: rgba(224,122,79,.13); --on-accent: #1e1a16; --border-strong: rgba(241,234,223,.24);
         --border: rgba(241,234,223,.14); color-scheme: dark;
+        --bg: var(--paper); --surface-2: var(--paper); --surface-raised: var(--surface);
+        --field: var(--paper); --field-hover: #2a231c; --field-border: #9e9081;
+        --ring: var(--accent); --hover: var(--accent-soft); --selection: rgba(224,122,79,.28);
+        --menu-selected-text: var(--accent-strong); --option-bg: var(--surface); --option-text: var(--text);
+        --secondary-bg: transparent; --secondary-bg-hover: var(--accent-soft); --secondary-hover-border: var(--accent);
+        --choice-hover-border: var(--accent); --choice-active-glow: rgba(224,122,79,.18);
+        --empty-border: var(--border-strong); --empty-bg: var(--accent-soft);
+        --scrollbar-thumb: #635648; --scrollbar-thumb-hover: #7f705f; --file-button-hover: var(--accent-soft);
 		--error-text: #ffb09d; --error-bg: #4a201a; --error-border: #a25443;
-		--success-text: #abd9b4; --success-bg: #203526; --success-border: #477b53;
-		--notice-text: #d9c4ec; --notice-bg: #302139; --notice-border: #79598c;
-		--warning-text: #f2ce82; --warning-bg: #3d301a; --warning-border: #91743a;
+		--danger-text: var(--error-text); --danger-soft: var(--error-bg); --danger-border: var(--error-border);
+		--success-text: #abd9b4; --success-bg: #203526; --success-border: #477b53; --success-soft: var(--success-bg);
+		--notice-text: #d9c4ec; --notice-bg: #302139; --notice-border: #79598c; --info-soft: var(--notice-bg); --info-text: var(--notice-text);
+		--warning-text: #f2ce82; --warning-bg: #3d301a; --warning-border: #91743a; --warning-soft: var(--warning-bg);
     }
     :global(.booking-natalia main) { background: var(--paper) !important; color: var(--text) !important; }
     :global(.booking-natalia .ux-card), :global(.booking-natalia .ux-hero), :global(.booking-natalia .ux-panel) {
