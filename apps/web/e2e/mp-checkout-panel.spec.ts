@@ -22,12 +22,14 @@ import { chooseTheme, contrastViolations, expectRenderedTheme, type ContrastViol
 const CONTROLS = ['a', 'button', 'input:not(.ux-native-source):not(.sr-only):not([type="hidden"])', 'textarea', '.ux-control-trigger']
 	.map((control) => `main ${control}:visible`)
 	.join(', ');
-const WIDTHS = [320, 360, 390, 430, 600, 768, 1024, 1280, 1440];
+// 640 es el ancho más angosto con dos columnas: el código y los botones tienen ahí su columna más chica.
+const WIDTHS = [320, 360, 390, 430, 600, 640, 768, 1024, 1280, 1440];
 const PANEL_TITLE = 'Pagá tu suscripción en Mercado Pago';
 const PASSWORD = 'E2ePagoCelular!2026';
 const PAYER = 'pagador.celular@example.test';
 
 type Fixture = { email: string; userId: string; businessId: string; preapprovalId: string; checkoutUrl: string };
+type PanelIssue = { check: 'qr-small' | 'qr-overflow' | 'title-covered' | 'email-split'; theme: string; width: number; detail: string };
 
 const createFixture = async (admin: FixtureClient): Promise<Fixture> => {
 	const suffix = randomUUID().slice(0, 12);
@@ -129,6 +131,7 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 
 		const layout: (LayoutIssue & { theme: string; width: number })[] = [];
 		const contrast: (ContrastViolation & { theme: string; width: number })[] = [];
+		const panelIssues: PanelIssue[] = [];
 		for (const theme of ['light', 'dark'] as const) {
 			await chooseTheme(page, theme);
 			for (const width of WIDTHS) {
@@ -145,9 +148,45 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				await expect(qr).toBeVisible();
 				const qrBox = await box(page, qr);
 				const goBox = await box(page, go);
-				// Un código cómodo de escanear desde una pantalla, y cuadrado.
-				expect(qrBox.width).toBeGreaterThanOrEqual(180);
+				// Un código cómodo de escanear desde una pantalla, y cuadrado. Desde 768 px se escanea desde la computadora:
+				// más grande, porque a la misma distancia del celular zbar leyó 10 de 10 fotos con 256 px y 5 de 10 con
+				// 208 (docs/plans/cobros-mercadopago-20261118.md, sección 11.13).
+				const minimum = width >= 768 ? 250 : 180;
+				if (qrBox.width < minimum) panelIssues.push({ check: 'qr-small', theme, width, detail: `${Math.round(qrBox.width)} px, mínimo ${minimum}` });
 				expect(Math.abs(qrBox.width - qrBox.height)).toBeLessThanOrEqual(1);
+				// El recuadro blanco del código no se sale de su columna.
+				const overflow = await qr.evaluate((svg) => {
+					const paper = (svg.parentElement as HTMLElement).getBoundingClientRect();
+					const column = (svg.parentElement!.parentElement as HTMLElement).getBoundingClientRect();
+					return Math.round(paper.right - column.right);
+				});
+				if (overflow > 0) panelIssues.push({ check: 'qr-overflow', theme, width, detail: `${overflow} px fuera de la columna` });
+				// Así llega quien tocó «Activar»: el navegador salta a #pagar. La barra fija de arriba no tapa el título.
+				const arrival = await page.evaluate(() => {
+					document.getElementById('pagar')!.scrollIntoView({ block: 'start', behavior: 'instant' });
+					const inset = [...document.querySelectorAll('header')].reduce((maximum, header) => {
+						const position = getComputedStyle(header).position;
+						const headerBox = header.getBoundingClientRect();
+						return (position === 'sticky' || position === 'fixed') && headerBox.top <= 1 && headerBox.bottom > 0
+							? Math.max(maximum, headerBox.bottom)
+							: maximum;
+					}, 0);
+					return { title: Math.round(document.getElementById('pagar-titulo')!.getBoundingClientRect().top), inset: Math.round(inset) };
+				});
+				if (arrival.title < arrival.inset)
+					panelIssues.push({ check: 'title-covered', theme, width, detail: `título en ${arrival.title} px, barra hasta ${arrival.inset} px` });
+				// El correo de quien paga se corta sólo si no entra entero ni en un renglón solo.
+				const email = await panel.getByText(PAYER, { exact: true }).evaluate((span) => {
+					const paragraph = span.parentElement as HTMLElement;
+					const probe = span.cloneNode(true) as HTMLElement;
+					probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+					paragraph.appendChild(probe);
+					const natural = probe.getBoundingClientRect().width;
+					probe.remove();
+					return { lines: span.getClientRects().length, natural: Math.round(natural), available: Math.round(paragraph.clientWidth) };
+				});
+				if (email.lines > 1 && email.natural <= email.available)
+					panelIssues.push({ check: 'email-split', theme, width, detail: `${email.lines} renglones; mide ${email.natural} px y el renglón ${email.available} px` });
 				// En el teléfono el botón va primero; en pantallas anchas, el código queda a su derecha.
 				if (width < 640) expect(goBox.y + goBox.height).toBeLessThanOrEqual(qrBox.y);
 				else expect(qrBox.x).toBeGreaterThanOrEqual(goBox.x + goBox.width);
@@ -168,15 +207,21 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				layout.push(...(await layoutIssues(page, CONTROLS, 'main')).map((issue) => ({ ...issue, theme, width })));
 				contrast.push(...(await contrastViolations(page, '#pagar')).violations.map((violation) => ({ ...violation, theme, width })));
 				if (width === 390 || width === 1280) {
+					// Alto suficiente para que el panel entero quede debajo de la barra fija: si no entra, Playwright
+					// lo captura desplazado y la barra le tapa el título en la imagen, aunque en la pantalla no lo tape.
+					await page.setViewportSize({ width, height: 1400 });
 					await alignTaskForCapture(panel);
 					// La captura de un elemento pasa por la salud de render, que no cuenta el estilo que agrega Playwright.
 					await health.duringCapture(() => panel.screenshot({ path: info.outputPath(`panel-de-pago-${theme}-${width}.png`) }));
 				}
 			}
 		}
-		await info.attach('panel-de-pago', { body: JSON.stringify({ widths: WIDTHS, layout, contrast }, null, 2), contentType: 'application/json' });
-		expect(layout).toEqual([]);
-		expect(contrast).toEqual([]);
+		await info.attach('panel-de-pago', {
+			body: JSON.stringify({ widths: WIDTHS, layout, contrast, panel: panelIssues }, null, 2),
+			contentType: 'application/json'
+		});
+		// Una sola comparación: si algo falla, el mensaje muestra todos los problemas de todos los anchos juntos.
+		expect({ layout, contrast, panel: panelIssues }).toEqual({ layout: [], contrast: [], panel: [] });
 
 		// «Pagar con otra cuenta» abre el formulario del correo, vacío.
 		const panel = page.locator('#pagar');
