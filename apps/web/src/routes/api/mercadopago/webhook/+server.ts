@@ -90,7 +90,10 @@ export const POST: RequestHandler = async ({ request, url, fetch }) => {
 	});
 
 	if (result.status === 'error') {
-		logServerFailure('Error procesando webhook MP', result.detail);
+		// Un recurso que Mercado Pago avisó antes de mostrarlo es esperable: se pide reintento sin
+		// tratarlo como falla (MP_NOT_FOUND_RETRY_WINDOW_MS).
+		if (result.notFound) logServerWarning('Webhook MP: el recurso avisado todavía no aparece; se pide reintento', { topic: trunc(topic), resource_id: trunc(dataId) });
+		else logServerFailure('Error procesando webhook MP', result.detail);
 		// 500 para que MP reintente: la acreditación es idempotente, así que el
 		// reintento es inofensivo.
 		return json({ message: 'Error procesando la notificación.' }, { status: 500 });

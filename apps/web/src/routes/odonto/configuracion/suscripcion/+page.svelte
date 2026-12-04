@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 
+	import { tick } from 'svelte';
+	import { goto, invalidateAll } from '$app/navigation';
 	import BackLink from '$lib/components/BackLink.svelte';
 	import type { BusinessSubscriptionRow } from '$lib/access/commercial-access';
 	import { visibleCommercialAccessNote } from '$lib/utils/commercial-access-copy';
@@ -15,8 +17,8 @@
 	);
 	const mpSub = $derived(data.mpSubscription);
 	const mpReturn = $derived(data.mpReturn);
-	// Anti doble-click: los forms son POST nativos (sin enhance, porque el 303
-	// externo a MP no funciona con fetch); se deshabilita el botón al enviar.
+	// Los formularios son POST nativos: el envío recarga la página con el panel de pago o con el error. Se
+	// deshabilita el botón al enviar, contra el doble clic.
 	let mpSubmitting = $state(false);
 	// Cancelar no tiene vuelta atrás en Mercado Pago: se pide una confirmación explícita.
 	let confirmingCancel = $state(false);
@@ -43,6 +45,104 @@
 		)
 	);
 	const isManualBlock = $derived(!access.commercialAccessEnabled || Boolean(access.archivedAt));
+
+	// El panel de pago (decisión de Juan del 3-dic-2026): se paga en este dispositivo o desde un celular, con el
+	// código QR o con el enlace compartido. Mientras está abierto, la página pregunta por la solicitud y sigue sola
+	// cuando el aviso de Mercado Pago la marca autorizada.
+	const checkout = $derived(data.mpCheckout);
+	// «Pagar con otra cuenta» abre el formulario del correo. Tras un error con otro correo, la página vuelve con el
+	// formulario abierto y lo escrito, y el mismo botón lo cierra.
+	let choosingOtherPayer = $state(false);
+	const otherPayerFailed = $derived(
+		Boolean(checkout && form && 'payerEmail' in form && form.payerEmail && form.payerEmail !== checkout.payerEmail)
+	);
+	const showPayerForm = $derived(!checkout || (otherPayerFailed ? !choosingOtherPayer : choosingOtherPayer));
+	let copyMessage = $state('');
+	let copyFailed = $state(false);
+	let copyFallback = $state<HTMLInputElement | null>(null);
+	let pollingExpired = $state(false);
+	const PAYMENT_POLL_MS = 8000;
+	const PAYMENT_POLL_LIMIT_MS = 30 * 60 * 1000;
+
+	const whatsappHref = (link: string, payerEmail: string | null) =>
+		`https://wa.me/?text=${encodeURIComponent(
+			payerEmail
+				? `Para pagar la suscripción de Cita Suite, abrí este enlace y entrá a Mercado Pago con la cuenta de ${payerEmail}: ${link}`
+				: `Para pagar la suscripción de Cita Suite, abrí este enlace de Mercado Pago: ${link}`
+		)}`;
+
+	const copyCheckoutLink = async (link: string) => {
+		try {
+			await navigator.clipboard.writeText(link);
+			copyFailed = false;
+			copyMessage = 'Enlace copiado.';
+		} catch {
+			// Sin permiso del navegador para copiar, el enlace queda a la vista y seleccionado, para copiarlo a mano.
+			copyFailed = true;
+			copyMessage = 'No pudimos copiarlo: copiá el enlace de abajo.';
+			await tick();
+			copyFallback?.focus();
+			copyFallback?.select();
+		}
+	};
+
+	$effect(() => {
+		const preapprovalId = checkout?.preapprovalId;
+		if (!preapprovalId) return;
+		pollingExpired = false;
+		const startedAt = Date.now();
+		let stopped = false;
+		let inFlight = false;
+		const stop = () => {
+			stopped = true;
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', checkWhenVisible);
+			window.removeEventListener('focus', checkWhenVisible);
+		};
+		const check = async () => {
+			if (stopped || inFlight || document.visibilityState === 'hidden') return;
+			if (Date.now() - startedAt > PAYMENT_POLL_LIMIT_MS) {
+				stop();
+				pollingExpired = true;
+				return;
+			}
+			inFlight = true;
+			try {
+				const response = await fetch(
+					`/odonto/configuracion/suscripcion/estado?preapproval_id=${encodeURIComponent(preapprovalId)}`,
+					{ cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' } }
+				);
+				// Sin sesión o sin permiso no tiene sentido seguir preguntando; una falla pasajera se reintenta.
+				if (response.type === 'opaqueredirect' || [400, 401, 403].includes(response.status)) {
+					stop();
+					pollingExpired = true;
+					return;
+				}
+				if (!response.ok) return;
+				const body = (await response.json()) as { status?: string | null };
+				if (stopped) return;
+				if (body.status === 'authorized') {
+					stop();
+					await goto('/odonto/pago/procesando?mp=retorno');
+				} else if (body.status && body.status !== 'pending') {
+					stop();
+					await invalidateAll();
+				}
+			} catch {
+				// Sin conexión: se vuelve a preguntar en la próxima vuelta.
+			} finally {
+				inFlight = false;
+			}
+		};
+		// Al volver a esta pestaña, por ejemplo después de pagar en el celular, se pregunta en el acto.
+		const checkWhenVisible = () => {
+			if (document.visibilityState === 'visible') void check();
+		};
+		const timer = setInterval(check, PAYMENT_POLL_MS);
+		document.addEventListener('visibilitychange', checkWhenVisible);
+		window.addEventListener('focus', checkWhenVisible);
+		return stop;
+	});
 	// Plan pagado aparte, por ejemplo por transferencia (decisión de Juan del 18-nov-2026): mientras esté vigente
 	// no se ofrece Mercado Pago, para que nadie pague dos veces. Una suscripción de Mercado Pago que ya existe se
 	// sigue mostrando, para poder gestionarla o cancelarla.
@@ -219,8 +319,8 @@
 			<h2 class="ux-section-title">Suscripción con Mercado Pago</h2>
 			<p class="mt-2 text-sm text-fg-55">
 				Plan Cita Suite: <span class="font-bold text-fg">{money(data.mpAmount)}</span> por mes.
-				Serás redirigido a Mercado Pago para completar el pago de forma segura. Los medios
-				de pago disponibles los muestra Mercado Pago al momento de autorizar.
+				El pago se hace en Mercado Pago, en este dispositivo o desde un celular. Los medios de pago los
+				muestra Mercado Pago al pagar.
 			</p>
 			{#if data.mpPriceLocked}
 				<p class="mt-2 text-sm text-fg-55">
@@ -368,7 +468,108 @@
 					</div>
 				{/if}
 			{:else if canActivateWithMp}
-				{#if mpSub?.status === 'pending'}
+				{#if checkout}
+					<section
+						id="pagar"
+						tabindex="-1"
+						aria-labelledby="pagar-titulo"
+						class="mt-5 rounded-2xl border border-line p-5 focus:outline-none sm:p-6"
+					>
+						<h3 id="pagar-titulo" class="text-xl font-bold text-fg">Pagá tu suscripción en Mercado Pago</h3>
+						{#if checkout.payerEmail}
+							<p class="mt-2 text-sm text-fg-55">
+								Mercado Pago te va a pedir entrar con la cuenta de
+								<span class="break-all font-bold text-fg">{checkout.payerEmail}</span>.
+							</p>
+						{/if}
+						<div class="mt-5 grid gap-6 sm:grid-cols-2 sm:items-start">
+							<div>
+								<a
+									href={checkout.initPoint}
+									rel="noopener noreferrer"
+									class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
+								>
+									Ir a Mercado Pago
+								</a>
+								<p class="mt-2 text-sm text-copy-subtle">
+									<span class="sm:hidden">Para pagar en este celular.</span>
+									<span class="hidden sm:inline">Para pagar en esta computadora.</span>
+								</p>
+							</div>
+							<div>
+								<p class="font-bold text-fg">
+									<span class="sm:hidden">¿Paga otra persona o desde otro celular?</span>
+									<span class="hidden sm:inline">¿Preferís pagar con el celular?</span>
+								</p>
+								<!-- Blanco y negro en los dos modos: las cámaras leen mejor un código oscuro sobre fondo claro. -->
+								<div class="mt-3 inline-block rounded-xl bg-chip-white p-1 text-ink-n950">
+									<svg
+										viewBox={`0 0 ${checkout.qr.size} ${checkout.qr.size}`}
+										class="block h-48 w-48 sm:h-52 sm:w-52"
+										role="img"
+										aria-label="Código QR del enlace de pago"
+										shape-rendering="crispEdges"
+									>
+										<path d={checkout.qr.path} fill="currentColor" />
+									</svg>
+								</div>
+								<p class="mt-2 text-sm text-copy-subtle">Escanealo con la cámara del celular.</p>
+								<div class="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+									<button type="button" class="ux-btn-secondary" onclick={() => copyCheckoutLink(checkout.initPoint)}>
+										Copiar enlace
+									</button>
+									<a
+										href={whatsappHref(checkout.initPoint, checkout.payerEmail)}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="ux-btn-secondary inline-flex justify-center text-center"
+									>
+										Enviar por WhatsApp
+									</a>
+								</div>
+								<p class="mt-2 text-sm font-semibold text-fg-60" role="status">{copyMessage}</p>
+								{#if copyFailed}
+									<input
+										bind:this={copyFallback}
+										readonly
+										value={checkout.initPoint}
+										aria-label="Enlace de pago"
+										class="ux-input mt-2"
+										onfocus={(event) => event.currentTarget.select()}
+									/>
+								{/if}
+							</div>
+						</div>
+						<div class="mt-6 border-t border-line pt-5">
+							<p class="text-sm text-fg-55">
+								{pollingExpired
+									? 'Cuando termines de pagar, tocá «Ya pagué».'
+									: 'Cuando termines de pagar, esta página se actualiza sola.'}
+							</p>
+							<a href="/odonto/pago/procesando?mp=retorno" class="ux-btn-secondary mt-3 inline-flex">Ya pagué</a>
+						</div>
+						<div class="mt-4 flex flex-col items-start gap-1 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
+							<button
+								type="button"
+								class="ux-link inline-flex min-h-11 items-center text-left"
+								aria-expanded={showPayerForm}
+								aria-controls="pagar-otra-cuenta"
+								onclick={() => (choosingOtherPayer = !choosingOtherPayer)}
+							>
+								Pagar con otra cuenta de Mercado Pago
+							</button>
+							{#if checkout.payerEmail}
+								<form method="POST" action="?/subscribe" onsubmit={() => (mpSubmitting = true)}>
+									<input type="hidden" name="payer_email" value={checkout.payerEmail} />
+									<input type="hidden" name="nuevo" value="1" />
+									<button type="submit" disabled={mpSubmitting} class="ux-link inline-flex min-h-11 items-center text-left">
+										¿El enlace no funciona? Generar uno nuevo
+									</button>
+								</form>
+							{/if}
+						</div>
+					</section>
+				{:else if mpSub?.status === 'pending'}
 					<p class="mt-4 text-sm text-fg-55">
 						Hay una autorización pendiente sin completar{mpSub.payer_email ? ` para «${mpSub.payer_email}»` : ''}.
 						En Mercado Pago sólo se puede confirmar entrando con esa cuenta; si vas a pagar con otra, escribí su
@@ -379,7 +580,15 @@
 						Tu suscripción anterior fue cancelada. Podés suscribirte de nuevo cuando quieras.
 					</p>
 				{/if}
-				<form method="POST" action="?/subscribe" class="mt-5" onsubmit={() => (mpSubmitting = true)} aria-busy={mpSubmitting}>
+				{#if showPayerForm}
+				<form
+					id={checkout ? 'pagar-otra-cuenta' : undefined}
+					method="POST"
+					action="?/subscribe"
+					class="mt-5"
+					onsubmit={() => (mpSubmitting = true)}
+					aria-busy={mpSubmitting}
+				>
 					<label class="block max-w-md">
 						<span class="ux-label">Correo de tu cuenta de Mercado Pago</span>
 						<input
@@ -397,7 +606,11 @@
 						Cita Suite. Mercado Pago sólo deja pagar con ese correo. No se aceptan correos con «+».
 					</p>
 					<button type="submit" disabled={mpSubmitting} class="ux-btn-primary mt-4">
-						{mpSubmitting ? 'Creando enlace seguro en Mercado Pago…' : 'Activar suscripción con Mercado Pago'}
+						{mpSubmitting
+							? 'Preparando el pago en Mercado Pago…'
+							: checkout
+								? 'Preparar el pago con esta cuenta'
+								: 'Activar suscripción con Mercado Pago'}
 					</button>
 					{#if mpSubmitting}
 						<p class="mt-2 text-sm font-semibold text-fg-60">
@@ -405,10 +618,11 @@
 						</p>
 					{:else}
 						<p class="mt-2 text-sm text-copy-subtle">
-							Te redirigimos a Mercado Pago para autorizar el débito mensual de forma segura.
+							Después elegís si pagar en este dispositivo o desde un celular.
 						</p>
 					{/if}
 				</form>
+				{/if}
 			{/if}
 		</div>
 	{/if}

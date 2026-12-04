@@ -239,4 +239,37 @@ describe('POST /api/mercadopago/webhook', () => {
 			requires_attention: true
 		});
 	});
+
+	it('responde 500 sin marcar atención a la cuota que Mercado Pago avisa antes de mostrarla (3-dic-2026)', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout'] });
+		try {
+			const { admin, inserts } = createAdminMock();
+			// El primer aviso de la cuota: no hay avisos previos registrados.
+			const firstNotice = Promise.resolve({ data: null, error: null });
+			const chain = { eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: () => firstNotice };
+			const baseFrom = admin.from;
+			admin.from = vi.fn((table: string) =>
+				table === 'mp_webhook_events' ? { ...baseFrom(table), select: () => chain } : baseFrom(table)
+			) as typeof admin.from;
+			mocks.createSupabaseAdminClient.mockResolvedValue(admin);
+			const mpFetch = vi.fn(async (_input: RequestInfo | URL) => new Response('{}', { status: 404 }));
+			const { request, url } = buildSignedRequest({ dataId: '7034602659', topic: 'subscription_authorized_payment' });
+
+			const pending = callPost(request, url, mpFetch as unknown as typeof fetch);
+			await vi.advanceTimersByTimeAsync(2000);
+			const response = await pending;
+
+			expect(response.status).toBe(500);
+			expect(mpFetch).toHaveBeenCalledTimes(2);
+			expect(inserts).toHaveLength(1);
+			expect(inserts[0].payload).toMatchObject({
+				topic: 'subscription_authorized_payment',
+				resource_id: '7034602659',
+				processing_status: 'error',
+				requires_attention: false
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

@@ -1306,10 +1306,11 @@
 						<p class="text-sm font-bold text-warning-100">Cita Suite</p>
 						<p class="mt-1 text-2xl font-bold text-fg">{money(data?.mpAmount)} por mes</p>
 						<p class="mt-2 text-sm font-semibold text-warning-50-75">
-							Serás redirigido a Mercado Pago para completar el pago de forma segura.
+							El pago se hace en Mercado Pago, en este dispositivo o desde un celular.
 						</p>
 					</div>
-					<!-- Vencimiento o activación inicial pagable: el CTA inicia Mercado Pago, no una página intermedia. -->
+					<!-- Vencimiento o activación inicial pagable: el botón prepara el pago y lleva al panel de pago de la
+					     página de suscripción, que lo ofrece en este dispositivo o desde un celular (3-dic-2026). -->
 					<form
 						method="POST"
 						action="/odonto/configuracion/suscripcion?/subscribe"
@@ -1338,7 +1339,7 @@
 							disabled={mpSubmitting}
 							class="mt-4 inline-flex items-center justify-center rounded-2xl bg-chip-amber-400 px-6 py-3 text-sm font-bold text-ink-amber-950 shadow-lg transition hover:bg-chip-amber-300 disabled:cursor-not-allowed disabled:opacity-70"
 						>
-							{mpSubmitting ? 'Creando enlace seguro en Mercado Pago…' : 'Activar suscripción con Mercado Pago'}
+							{mpSubmitting ? 'Preparando el pago en Mercado Pago…' : 'Activar suscripción con Mercado Pago'}
 						</button>
 						{#if mpSubmitting}
 							<p class="mt-3 text-sm font-semibold text-warning-50-80">

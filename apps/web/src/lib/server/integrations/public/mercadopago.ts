@@ -394,6 +394,23 @@ export const payerEmailIssue = (email: string): string | null => {
 	return null;
 };
 
+// El enlace de pago de una solicitud, sólo si es una dirección segura de Mercado Pago. La página lo muestra como
+// botón, como código QR y para compartir (3-dic-2026): un valor guardado que no lo fuera, por ejemplo un
+// «javascript:», no llega nunca a un enlace.
+const MP_CHECKOUT_HOSTS = ['mercadopago.com.ar', 'mercadopago.com'];
+export const mercadoPagoCheckoutUrl = (value: unknown): string | null => {
+	if (typeof value !== 'string' || value.length > 2048) return null;
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return null;
+	}
+	if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+	const host = url.hostname.toLowerCase();
+	return MP_CHECKOUT_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`)) ? url.href : null;
+};
+
 // Los motivos con que Mercado Pago rechaza el correo del pagador al crear la suscripción.
 export const isPayerRejection = (result: MpApiResult<unknown>) =>
 	result.status === 400 &&
@@ -768,6 +785,8 @@ export type MpProcessResult = {
 	businessId: string | null;
 	grantId: string | null;
 	requiresAttention: boolean;
+	// La API de Mercado Pago respondió 404 al pedir el recurso del aviso (ver MP_NOT_FOUND_RETRY_WINDOW_MS).
+	notFound?: boolean;
 };
 
 // Estados de acceso que, tras acreditar un pago, significan "el cliente pagó
@@ -783,7 +802,9 @@ const CANCELLED_PAYMENT_STATUSES = new Set(['refunded', 'charged_back']);
 
 // Fallo de la API de MP: los transitorios (5xx/429) se devuelven como 'error'
 // para que el webhook responda 500 y MP reintente; un 4xx definitivo se salta
-// pero queda marcado (suele ser credenciales test/prod cruzadas).
+// pero queda marcado (suele ser credenciales test/prod cruzadas). Un 404 lleva
+// además la marca notFound: processMpWebhookEvent lo vuelve a pedir y, en la
+// primera hora del aviso, lo trata como transitorio.
 const apiFailureResult = (httpStatus: number, what: string): MpProcessResult => {
 	const transient = httpStatus >= 500 || httpStatus === 429;
 	return {
@@ -793,7 +814,68 @@ const apiFailureResult = (httpStatus: number, what: string): MpProcessResult => 
 		}`,
 		businessId: null,
 		grantId: null,
-		requiresAttention: !transient
+		requiresAttention: !transient,
+		...(httpStatus === 404 ? { notFound: true } : {})
+	};
+};
+
+// Mercado Pago a veces avisa un recurso un instante antes de que su API lo muestre. El 3 de
+// diciembre de 2026 avisó la cuota 7034602659, su API respondió 404, y el aviso quedó marcado para
+// revisar aunque el pago se acreditó un segundo después por su propio aviso (plan de cobros,
+// sección 11.2). Por eso un 404 del recurso avisado se vuelve a pedir a los 2 segundos y, mientras
+// no pase una hora desde el primer aviso de ese recurso, se le pide reintento a Mercado Pago (500)
+// en lugar de marcar atención. Pasada la hora, se marca como antes: un aviso de otro entorno o
+// de otra cuenta sigue llegando al panel, una hora más tarde.
+export const MP_NOT_FOUND_RETRY_DELAY_MS = 2000;
+export const MP_NOT_FOUND_RETRY_WINDOW_MS = 60 * 60 * 1000;
+
+const sleepFor = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// Cuándo llegó el primer aviso de un recurso: cada aviso firmado queda en mp_webhook_events, también
+// los que pidieron reintento. Sin avisos previos, el primero es este. null si no se pudo leer.
+const firstNoticeAt = async (
+	admin: CitaSupabaseClient,
+	topic: string,
+	resourceId: string,
+	nowMs: number
+): Promise<number | null> => {
+	const { data, error } = await admin
+		.from('mp_webhook_events')
+		.select('received_at')
+		.eq('topic', topic)
+		.eq('resource_id', resourceId)
+		.order('received_at', { ascending: true })
+		.limit(1)
+		.maybeSingle();
+	if (error) {
+		logServerFailure('No se pudo leer el primer aviso de Mercado Pago', error);
+		return null;
+	}
+	const receivedAt = data?.received_at ? Date.parse(data.received_at) : Number.NaN;
+	return Number.isFinite(receivedAt) ? receivedAt : nowMs;
+};
+
+const notFoundOutcome = async (
+	admin: CitaSupabaseClient,
+	topic: string,
+	resourceId: string,
+	result: MpProcessResult,
+	nowMs: number
+): Promise<MpProcessResult> => {
+	const firstAt = await firstNoticeAt(admin, topic, resourceId, nowMs);
+	// Si no se pudo leer, se avisa: mejor un aviso de más que un cobro sin registrar.
+	if (firstAt !== null && nowMs - firstAt < MP_NOT_FOUND_RETRY_WINDOW_MS) {
+		return {
+			...result,
+			status: 'error',
+			detail: `${result.detail} Tampoco apareció a los ${MP_NOT_FOUND_RETRY_DELAY_MS / 1000} segundos. Mercado Pago a veces avisa un instante antes de mostrarlo: se pide reintento durante la primera hora del aviso.`,
+			requiresAttention: false
+		};
+	}
+	return {
+		...result,
+		detail: `${result.detail} ${firstAt === null ? 'No se pudo leer cuándo llegó el primer aviso.' : 'Sigue sin aparecer una hora después del primer aviso.'}`,
+		requiresAttention: true
 	};
 };
 
@@ -1122,7 +1204,14 @@ const processPreapprovalTopic = async (
 export const processMpWebhookEvent = async (
 	admin: CitaSupabaseClient,
 	fetchFn: FetchLike,
-	opts: { topic: string | null; resourceId: string | null; origin?: string }
+	opts: {
+		topic: string | null;
+		resourceId: string | null;
+		origin?: string;
+		// Para las pruebas: la espera antes de volver a pedir un recurso que dio 404, y el reloj.
+		sleep?: (ms: number) => Promise<void>;
+		nowMs?: () => number;
+	}
 ): Promise<MpProcessResult> => {
 	const topic = opts.topic?.trim().toLowerCase() ?? '';
 	const resourceId = opts.resourceId?.trim() ?? '';
@@ -1138,15 +1227,17 @@ export const processMpWebhookEvent = async (
 		};
 	}
 
-	try {
+	// Cada procesador pide primero el recurso del aviso y no escribe nada si da 404: repetirlo
+	// entero equivale a volver a pedir el recurso.
+	const processTopic = async (): Promise<MpProcessResult> => {
 		if (topic === 'payment') {
-			return await processPaymentTopic(admin, fetchFn, resourceId, origin);
+			return processPaymentTopic(admin, fetchFn, resourceId, origin);
 		}
 		if (topic === 'subscription_authorized_payment') {
-			return await processAuthorizedPaymentTopic(admin, fetchFn, resourceId, origin);
+			return processAuthorizedPaymentTopic(admin, fetchFn, resourceId, origin);
 		}
 		if (topic === 'subscription_preapproval') {
-			return await processPreapprovalTopic(admin, fetchFn, resourceId);
+			return processPreapprovalTopic(admin, fetchFn, resourceId);
 		}
 		return {
 			status: 'skipped',
@@ -1155,6 +1246,15 @@ export const processMpWebhookEvent = async (
 			grantId: null,
 			requiresAttention: false
 		};
+	};
+
+	try {
+		const first = await processTopic();
+		if (!first.notFound) return first;
+		await (opts.sleep ?? sleepFor)(MP_NOT_FOUND_RETRY_DELAY_MS);
+		const second = await processTopic();
+		if (!second.notFound) return second;
+		return await notFoundOutcome(admin, topic, resourceId, second, (opts.nowMs ?? Date.now)());
 	} catch (error) {
 		return {
 			status: 'error',

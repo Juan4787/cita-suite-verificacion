@@ -79,7 +79,7 @@ Tablas o RPC sin acceso de `authenticated` por diseño, con la autorización hec
 |---|---|---|
 | `routes/odonto/agenda` (recordatorios de mañana) y `routes/odonto/recordatorios` | `push_subscriptions`, `push_devices` | Son dispositivos de pacientes; el consultorio sólo ve si un turno tiene aviso confirmado. |
 | `routes/odonto/turnos/[appointmentId]` | Push y `appointment_google_calendar_events` | Reprogramar reinicia los avisos y sincroniza el calendario. La cola es durable, así que una falla no frena el cambio. |
-| `routes/odonto/configuracion/suscripcion`, `routes/odonto/pago/procesando` | `mp_subscriptions` | Estado del cobro, que sólo escribe el backend. Si no se puede leer, la página dice que no pudo comprobarlo. |
+| `routes/odonto/configuracion/suscripcion`, `routes/odonto/configuracion/suscripcion/estado` y `routes/odonto/pago/procesando` | `mp_subscriptions` | Estado del cobro, que sólo escribe el backend. Si no se puede leer, la página dice que no pudo comprobarlo. La consulta `estado` (3-dic-2026) la hace el panel de pago cada pocos segundos: con los permisos de la página, filtra por el consultorio activo y por la solicitud, y devuelve sólo su estado. |
 
 ## Corregido en la auditoría (21 de octubre)
 

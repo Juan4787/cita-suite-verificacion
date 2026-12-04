@@ -2,9 +2,13 @@
 
 // Página de suscripción (docs/plans/cobros-mercadopago-20261118.md, sección 8): el plan pagado aparte no ofrece
 // Mercado Pago, el acceso provisorio no se anuncia como pago y el precio propio se muestra con su aviso.
-import { cleanup, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import '@testing-library/jest-dom/vitest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const navigation = vi.hoisted(() => ({ goto: vi.fn(async () => {}), invalidateAll: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => navigation);
+
 import Page from './+page.svelte';
 
 const BUTTON = 'Activar suscripción con Mercado Pago';
@@ -63,7 +67,12 @@ const authorizedSubscription = {
 	last_charge_at: null
 };
 
-afterEach(() => cleanup());
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	vi.clearAllMocks();
+});
 
 describe('plan pagado aparte (decisión de Juan del 18-nov-2026)', () => {
 	it('mientras está vigente no ofrece Mercado Pago y dice hasta cuándo está pago', () => {
@@ -156,5 +165,151 @@ describe('correo del pagador (18-nov-2026)', () => {
 	it('después de un error conserva lo que se escribió', () => {
 		render(Page, { params: {}, form: { message: 'Mercado Pago no aceptó la solicitud.', payerEmail: 'escrita@example.test' } as never, data: data({}, access({}, { access_source: 'mercado_pago' })) });
 		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('escrita@example.test');
+	});
+});
+
+describe('panel de pago: en este dispositivo o desde un celular (decisión de Juan del 3-dic-2026)', () => {
+	const LINK = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=pre-panel';
+	const checkout = {
+		preapprovalId: 'pre-panel',
+		initPoint: LINK,
+		payerEmail: 'pagador@example.test',
+		qr: { size: 29, path: 'M4 4h7v1h-7z' }
+	};
+	const pending = { ...authorizedSubscription, preapproval_id: 'pre-panel', status: 'pending', payer_email: 'pagador@example.test' };
+	const restricted = access(
+		{ canUseBusiness: false, commercialStatus: 'restricted', visualStatus: 'restricted', paidUntil: null, graceUntil: null },
+		{ access_source: 'internal' }
+	);
+	const renderPanel = (form: unknown = null) =>
+		render(Page, { params: {}, form: form as never, data: data({ mpSubscription: pending, mpCheckout: checkout }, restricted) });
+	const answer = (status: string | null) => new Response(JSON.stringify({ status }), { status: 200 });
+
+	it('ofrece pagar acá o desde un celular, con el correo con que hay que entrar', () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		const { container } = renderPanel();
+
+		expect(screen.getByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).toBeInTheDocument();
+		expect(screen.getByText('pagador@example.test')).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Ir a Mercado Pago' })).toHaveAttribute('href', LINK);
+		expect(screen.getByRole('img', { name: 'Código QR del enlace de pago' })).toHaveAttribute('viewBox', '0 0 29 29');
+		expect(container.querySelector('#pagar path')).toHaveAttribute('d', 'M4 4h7v1h-7z');
+		const whatsapp = screen.getByRole('link', { name: 'Enviar por WhatsApp' });
+		const text = new URL(whatsapp.getAttribute('href')!).searchParams.get('text');
+		expect(text).toContain('pagador@example.test');
+		expect(text).toContain(LINK);
+		expect(screen.getByRole('link', { name: 'Ya pagué' })).toHaveAttribute('href', '/odonto/pago/procesando?mp=retorno');
+		// El formulario para preparar otro pago queda guardado detrás de «Pagar con otra cuenta».
+		expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('Correo de tu cuenta de Mercado Pago')).not.toBeInTheDocument();
+	});
+
+	it('«Pagar con otra cuenta de Mercado Pago» abre el formulario del correo vacío', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		renderPanel();
+
+		const toggle = screen.getByRole('button', { name: 'Pagar con otra cuenta de Mercado Pago' });
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await fireEvent.click(toggle);
+
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('');
+		expect(screen.getByRole('button', { name: 'Preparar el pago con esta cuenta' })).toBeInTheDocument();
+	});
+
+	it('después de un error con otro correo, el formulario sigue abierto con lo escrito', () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		renderPanel({ message: 'Revisá el correo: no parece una dirección válida.', payerEmail: 'otra@example' });
+
+		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('otra@example');
+		expect(screen.getByRole('button', { name: 'Pagar con otra cuenta de Mercado Pago' })).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('«Generar uno nuevo» manda el mismo correo y la marca de enlace nuevo', () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		renderPanel();
+
+		const form = screen.getByRole('button', { name: '¿El enlace no funciona? Generar uno nuevo' }).closest('form')!;
+		expect(form).toHaveAttribute('action', '?/subscribe');
+		expect(Object.fromEntries(new FormData(form))).toEqual({ payer_email: 'pagador@example.test', nuevo: '1' });
+	});
+
+	it('copia el enlace, y si el navegador no deja, lo muestra para copiarlo a mano', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		const writeText = vi.fn(async () => {});
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+		renderPanel();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+		expect(writeText).toHaveBeenCalledWith(LINK);
+		expect(await screen.findByText('Enlace copiado.')).toBeInTheDocument();
+
+		writeText.mockRejectedValueOnce(new Error('sin permiso'));
+		await fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+		expect(await screen.findByText('No pudimos copiarlo: copiá el enlace de abajo.')).toBeInTheDocument();
+		expect(screen.getByLabelText('Enlace de pago')).toHaveValue(LINK);
+	});
+
+	it('se entera sola de que se pagó desde el celular y sigue a la confirmación', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+		const fetchMock = vi.fn().mockResolvedValueOnce(answer('pending')).mockResolvedValueOnce(answer('authorized'));
+		vi.stubGlobal('fetch', fetchMock);
+		renderPanel();
+
+		await vi.advanceTimersByTimeAsync(8000);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(String(fetchMock.mock.calls[0][0])).toBe('/odonto/configuracion/suscripcion/estado?preapproval_id=pre-panel');
+		expect(navigation.goto).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(8000);
+		expect(navigation.goto).toHaveBeenCalledWith('/odonto/pago/procesando?mp=retorno');
+
+		// Ya resuelto, no vuelve a preguntar.
+		await vi.advanceTimersByTimeAsync(24000);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it('si la solicitud dejó de estar pendiente por otro motivo, vuelve a leer la página', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+		vi.stubGlobal('fetch', vi.fn(async () => answer('cancelled')));
+		renderPanel();
+
+		await vi.advanceTimersByTimeAsync(8000);
+		expect(navigation.invalidateAll).toHaveBeenCalledTimes(1);
+		expect(navigation.goto).not.toHaveBeenCalled();
+	});
+
+	it('sin sesión deja de preguntar y pide tocar «Ya pagué»', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+		const fetchMock = vi.fn(async () => new Response('{}', { status: 401 }));
+		vi.stubGlobal('fetch', fetchMock);
+		renderPanel();
+
+		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(16000);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(screen.getByText('Cuando termines de pagar, tocá «Ya pagué».')).toBeInTheDocument();
+	});
+
+	it('pasada media hora deja de preguntar', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+		const fetchMock = vi.fn(async () => answer('pending'));
+		vi.stubGlobal('fetch', fetchMock);
+		renderPanel();
+
+		await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
+		const calls = fetchMock.mock.calls.length;
+		expect(calls).toBeGreaterThan(200);
+		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+		expect(fetchMock.mock.calls.length).toBe(calls);
+		expect(screen.getByText('Cuando termines de pagar, tocá «Ya pagué».')).toBeInTheDocument();
+	});
+
+	it('una solicitud pendiente sin panel, por ejemplo de otro precio, sigue con el formulario', () => {
+		render(Page, { params: {}, form: null, data: data({ mpSubscription: pending, mpCheckout: null }, restricted) });
+
+		expect(screen.queryByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).not.toBeInTheDocument();
+		expect(screen.getByText(/para «pagador@example.test»/)).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument();
 	});
 });

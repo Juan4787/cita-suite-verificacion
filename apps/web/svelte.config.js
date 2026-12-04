@@ -63,15 +63,14 @@ const config = {
 						],
 						'frame-src': ['https://accounts.google.com', 'https://challenges.cloudflare.com'],
 						'base-uri': ['self'],
-						// Mercado Pago: el action de suscripción responde al POST del
-						// form con un 303 al checkout de MP; los navegadores aplican
-						// form-action a toda la cadena de redirects del envío.
-						// WhatsApp: los mensajes preparados por el personal también son un
-						// POST que termina en un redirect, y wa.me pasa por api.whatsapp.com.
+						// Los navegadores aplican form-action a toda la cadena de redirects del envío.
+						// WhatsApp: los mensajes preparados por el personal son un POST que termina
+						// en un redirect, y wa.me pasa por api.whatsapp.com.
+						// Mercado Pago ya no hace falta desde el 3-dic-2026: la acción de suscribir
+						// lleva al panel de pago de la propia página, y a Mercado Pago se va por un
+						// enlace, que form-action no alcanza.
 						'form-action': [
 							'self',
-							'https://*.mercadopago.com.ar',
-							'https://*.mercadopago.com',
 							'https://wa.me',
 							'https://api.whatsapp.com',
 							'https://web.whatsapp.com'

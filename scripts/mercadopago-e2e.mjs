@@ -182,7 +182,7 @@ const commands = {
 		const body = {
 			reason: 'Cita Suite — Suscripción mensual', external_reference: state.businessId,
 			payer_email: option('--pagador', state.email),
-			back_url: `${APP}/odonto/pago/procesando?mp=retorno`,
+			back_url: `${APP}/pago/mercadopago`,
 			auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: Number(option('--monto', '50000')), currency_id: 'ARS' },
 			status: 'pending'
 		};

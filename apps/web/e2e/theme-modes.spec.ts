@@ -164,7 +164,7 @@ test.describe('color modes', () => {
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		await page.goto('/login');
-		await sweep(page, info, ['/login', '/reset', '/reset/callback', '/confirmar-correo', '/privacidad', '/terminos', '/pagina-que-no-existe'], 'publicas');
+		await sweep(page, info, ['/login', '/reset', '/reset/callback', '/confirmar-correo', '/pago/mercadopago', '/privacidad', '/terminos', '/pagina-que-no-existe'], 'publicas');
 		await context.close();
 	});
 

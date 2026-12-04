@@ -21,6 +21,8 @@ import {
 	isFreshAuthorization,
 	logMpWebhookEvent,
 	logMpWebhookEventOnce,
+	MP_NOT_FOUND_RETRY_DELAY_MS,
+	MP_NOT_FOUND_RETRY_WINDOW_MS,
 	MP_PAYMENT_IDEMPOTENCY_PREFIX,
 	mpRejectionCodes,
 	mpRejectionKind,
@@ -602,15 +604,69 @@ describe('processMpWebhookEvent: topic payment', () => {
 		expect(rpcCalls).toHaveLength(0);
 	});
 
-	it('marca atención ante un 404 de la API (test/prod cruzado) sin pedir reintento', async () => {
+	it('ante un 404 vuelve a pedir el pago a los 2 segundos y, en la primera hora del aviso, pide reintento sin marcar atención', async () => {
+		// Sin avisos previos del recurso (la tabla responde sin filas): éste es el primero.
 		const { admin } = createAdminMock();
+		const { fetchMock, calls } = createFetchMock([['/v1/payments/116', { status: 404, body: {} }]]);
+		const sleep = vi.fn(async () => {});
+		const result = await processMpWebhookEvent(admin, fetchMock, { topic: 'payment', resourceId: '116', sleep });
+		expect(sleep).toHaveBeenCalledWith(MP_NOT_FOUND_RETRY_DELAY_MS);
+		expect(calls.filter((url) => url.includes('/v1/payments/116'))).toHaveLength(2);
+		expect(result.status).toBe('error');
+		expect(result.requiresAttention).toBe(false);
+		expect(result.detail).toContain('se pide reintento durante la primera hora del aviso');
+	});
+
+	it('marca atención sin pedir reintento ante un 404 que sigue una hora después del primer aviso (test/prod cruzado)', async () => {
+		const now = Date.parse('2026-12-03T23:00:54.000Z');
+		const { admin } = createAdminMock({
+			tables: { mp_webhook_events: [{ data: { received_at: new Date(now - MP_NOT_FOUND_RETRY_WINDOW_MS).toISOString() }, error: null }] }
+		});
 		const { fetchMock } = createFetchMock([['/v1/payments/116', { status: 404, body: {} }]]);
 		const result = await processMpWebhookEvent(admin, fetchMock, {
 			topic: 'payment',
-			resourceId: '116'
+			resourceId: '116',
+			sleep: async () => {},
+			nowMs: () => now
 		});
 		expect(result.status).toBe('skipped');
 		expect(result.requiresAttention).toBe(true);
+		expect(result.detail).toContain('Sigue sin aparecer una hora después del primer aviso.');
+	});
+
+	it('sigue pidiendo reintento un minuto antes de cumplirse la hora del primer aviso', async () => {
+		const now = Date.parse('2026-12-03T23:00:54.000Z');
+		const { admin } = createAdminMock({
+			tables: { mp_webhook_events: [{ data: { received_at: new Date(now - MP_NOT_FOUND_RETRY_WINDOW_MS + 60_000).toISOString() }, error: null }] }
+		});
+		const { fetchMock } = createFetchMock([['/v1/payments/116', { status: 404, body: {} }]]);
+		const result = await processMpWebhookEvent(admin, fetchMock, {
+			topic: 'payment',
+			resourceId: '116',
+			sleep: async () => {},
+			nowMs: () => now
+		});
+		expect(result).toMatchObject({ status: 'error', requiresAttention: false });
+	});
+
+	it('marca atención ante un 404 si no puede leer cuándo llegó el primer aviso', async () => {
+		const { admin } = createAdminMock({
+			tables: { mp_webhook_events: [{ data: null, error: { message: 'base caída' } }] }
+		});
+		const { fetchMock } = createFetchMock([['/v1/payments/116', { status: 404, body: {} }]]);
+		const result = await processMpWebhookEvent(admin, fetchMock, { topic: 'payment', resourceId: '116', sleep: async () => {} });
+		expect(result).toMatchObject({ status: 'skipped', requiresAttention: true });
+		expect(result.detail).toContain('No se pudo leer cuándo llegó el primer aviso.');
+	});
+
+	it('no espera ni vuelve a pedir ante un 400: sólo el 404 puede ser un aviso adelantado', async () => {
+		const { admin } = createAdminMock();
+		const { fetchMock, calls } = createFetchMock([['/v1/payments/117', { status: 400, body: {} }]]);
+		const sleep = vi.fn(async () => {});
+		const result = await processMpWebhookEvent(admin, fetchMock, { topic: 'payment', resourceId: '117', sleep });
+		expect(sleep).not.toHaveBeenCalled();
+		expect(calls).toHaveLength(1);
+		expect(result).toMatchObject({ status: 'skipped', requiresAttention: true });
 	});
 
 	it('convierte un 500 de la API en error para forzar el reintento de MP', async () => {
@@ -662,6 +718,43 @@ describe('processMpWebhookEvent: topic subscription_authorized_payment', () => {
 		expect(result.status).toBe('processed');
 		expect(result.businessId).toBe(BUSINESS_ID);
 		expect(rpcCalls[0].args.p_idempotency_key).toBe('mp:payment:555');
+	});
+
+	it('procesa la cuota que Mercado Pago avisó un instante antes de mostrarla (3-dic-2026): 404 y, a los 2 segundos, aprobada', async () => {
+		const { admin, rpcCalls, updateCalls } = createAdminMock({
+			tables: { mp_subscriptions: [{ data: { business_id: BUSINESS_ID }, error: null }] }
+		});
+		const charge = { id: 7034602659, preapproval_id: 'pre-1', status: 'processed', transaction_amount: 15, payment: { id: 193191643540, status: 'approved' } };
+		let reads = 0;
+		const fetchMock = vi.fn(async () => {
+			reads += 1;
+			return reads === 1 ? new Response('{}', { status: 404 }) : new Response(JSON.stringify(charge), { status: 200 });
+		}) as unknown as typeof fetch;
+		const sleep = vi.fn(async () => {});
+		const result = await processMpWebhookEvent(admin, fetchMock, {
+			topic: 'subscription_authorized_payment',
+			resourceId: '7034602659',
+			sleep
+		});
+		expect(sleep).toHaveBeenCalledTimes(1);
+		expect(reads).toBe(2);
+		expect(result).toMatchObject({ status: 'processed', businessId: BUSINESS_ID, requiresAttention: false });
+		expect(result.notFound).toBeUndefined();
+		expect(rpcCalls[0].args.p_idempotency_key).toBe('mp:payment:193191643540');
+		expect(updateCalls).toContainEqual(expect.objectContaining({ table: 'mp_subscriptions', payload: expect.objectContaining({ last_charge_status: 'approved' }) }));
+	});
+
+	it('pide reintento, sin marcar atención, si la cuota sigue sin aparecer en la primera hora del aviso', async () => {
+		const { admin, rpcCalls, insertCalls } = createAdminMock();
+		const { fetchMock } = createFetchMock([['/authorized_payments/7034602659', { status: 404, body: {} }]]);
+		const result = await processMpWebhookEvent(admin, fetchMock, {
+			topic: 'subscription_authorized_payment',
+			resourceId: '7034602659',
+			sleep: async () => {}
+		});
+		expect(result).toMatchObject({ status: 'error', requiresAttention: false, businessId: null });
+		expect(rpcCalls).toHaveLength(0);
+		expect(insertCalls).toHaveLength(0);
 	});
 
 	it('reconstruye el mapeo desde el preapproval cuando no hay fila local', async () => {

@@ -10,6 +10,7 @@ import {
 	getMercadoPagoApiConfigIssue,
 	getPreapproval,
 	getSubscriptionAmountArs,
+	mercadoPagoCheckoutUrl,
 	mpRejectionCodes,
 	mpRejectionKind,
 	payerEmailIssue,
@@ -23,6 +24,7 @@ import {
 	type MpReturnSummary
 } from '$lib/server/integrations/public/mercadopago';
 import { getExternalCallbackSiteUrl } from '$lib/server/integrations/public/messaging';
+import { qrCodeSvg, type QrCodeSvg } from '$lib/server/platform/qr-code';
 import {
 	enforceRateLimits,
 	mpSubscriptionRateLimitRules,
@@ -44,22 +46,61 @@ export type MpSubscriptionView = {
 	last_charge_at: string | null;
 };
 
+// El pago de una solicitud pendiente: el enlace de Mercado Pago, su código QR y el correo con que hay que entrar.
+export type MpCheckoutView = {
+	preapprovalId: string;
+	initPoint: string;
+	payerEmail: string | null;
+	qr: QrCodeSvg;
+};
+
 const PENDING_PREAPPROVAL_REUSE_MS = 15 * 60 * 1000;
+// Después de preparar el pago, la página de suscripción lo muestra en su panel (decisión de Juan del 3-dic-2026):
+// se paga en este dispositivo o desde un celular, en lugar de mandar directo a Mercado Pago.
+const MP_CHECKOUT_PANEL_PATH = '/odonto/configuracion/suscripcion#pagar';
+// Adonde vuelve Mercado Pago al terminar. Es pública: quien paga desde su celular no tiene sesión de Cita Suite
+// ahí, y antes caía en la pantalla de ingreso.
+const MP_RETURN_PATH = '/pago/mercadopago';
 const SUBSCRIPTION_PREPARATION_UNAVAILABLE =
 	'No pudimos preparar el ingreso a Mercado Pago. No se generó ningún cobro. Probá de nuevo en unos minutos; si continúa, contactá a soporte.';
+
+type MpSubscriptionRead = { subscription: MpSubscriptionView | null; initPoint: string | null };
 
 const loadMpSubscription = async (
 	admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
 	businessId: string
-): Promise<MpSubscriptionView | null> => {
+): Promise<MpSubscriptionRead> => {
 	const { data, error } = await admin
 		.from('mp_subscriptions')
-		.select('preapproval_id, status, payer_email, transaction_amount, next_charge_at, updated_at, last_charge_status, last_charge_detail, last_charge_at')
+		.select(
+			'preapproval_id, status, payer_email, transaction_amount, next_charge_at, updated_at, last_charge_status, last_charge_detail, last_charge_at, init_point:raw->>init_point'
+		)
 		.eq('business_id', businessId)
 		.order('created_at', { ascending: false })
 		.limit(5);
 	if (error) throw error;
-	return pickRelevantMpSubscription(data ?? []);
+	const relevant = pickRelevantMpSubscription(data ?? []);
+	if (!relevant) return { subscription: null, initPoint: null };
+	// El enlace no viaja con la suscripción: sólo llega a la página dentro del panel de pago, ya comprobado.
+	const { init_point: initPoint, ...subscription } = relevant;
+	return { subscription, initPoint: typeof initPoint === 'string' ? initPoint : null };
+};
+
+// El panel de pago se muestra mientras la solicitud sirve: pendiente, con un enlace de Mercado Pago y con el precio
+// actual del consultorio. Una de otro precio no se ofrece, porque la acción de suscribir la cancela en lugar de
+// reutilizarla. La conciliación cancela las pendientes de más de siete días.
+const mpCheckoutFor = (read: MpSubscriptionRead, amount: number): MpCheckoutView | null => {
+	const { subscription } = read;
+	if (subscription?.status !== 'pending') return null;
+	if (Number(subscription.transaction_amount) !== amount) return null;
+	const initPoint = mercadoPagoCheckoutUrl(read.initPoint);
+	if (!initPoint) return null;
+	return {
+		preapprovalId: subscription.preapproval_id,
+		initPoint,
+		payerEmail: subscription.payer_email,
+		qr: qrCodeSvg(initPoint)
+	};
 };
 
 export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
@@ -71,6 +112,7 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 			grants: [],
 			demo: true,
 			mpSubscription: null,
+			mpCheckout: null as MpCheckoutView | null,
 			mpSubscriptionUnavailable: false,
 			mpAmount: getSubscriptionAmountArs(),
 			mpPriceLocked: false,
@@ -129,13 +171,13 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 
 	// An unread subscription is not an absent one: offering to subscribe, and hiding the
 	// cancellation, would act on a state nobody checked.
-	const readMpSubscription = async () => {
-		if (!admin) return { subscription: null, unavailable: true };
+	const readMpSubscription = async (): Promise<MpSubscriptionRead & { unavailable: boolean }> => {
+		if (!admin) return { subscription: null, initPoint: null, unavailable: true };
 		try {
-			return { subscription: await loadMpSubscription(admin, context.business.id), unavailable: false };
+			return { ...(await loadMpSubscription(admin, context.business.id)), unavailable: false };
 		} catch (cause) {
 			logServerFailure('Error cargando suscripción de Mercado Pago', cause);
-			return { subscription: null, unavailable: true };
+			return { subscription: null, initPoint: null, unavailable: true };
 		}
 	};
 	// El precio que se le muestra al consultorio es el que va a pagar: el suyo si ya contrató.
@@ -164,13 +206,15 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 		logServerFailure('Error cargando historial de suscripción', error);
 	}
 
+	const mpAmount = subscriptionAmountFor(lockedPrice);
 	return {
 		context,
 		grants: error ? null : (grants ?? []),
 		demo: false,
 		mpSubscription: mp.subscription,
+		mpCheckout: mpCheckoutFor(mp, mpAmount),
 		mpSubscriptionUnavailable: mp.unavailable,
-		mpAmount: subscriptionAmountFor(lockedPrice),
+		mpAmount,
 		mpPriceLocked: lockedPrice !== null,
 		mpEnvironment: getMercadoPagoEnvironment(),
 		mpReturn,
@@ -238,8 +282,10 @@ export const actions: Actions = {
 		if (emailIssue) {
 			return fail(400, { message: emailIssue, payerEmail });
 		}
+		// «Generar un enlace nuevo» del panel de pago: no reutiliza la solicitud pendiente aunque sea reciente.
+		const forceNewLink = form?.get('nuevo') === '1';
 
-		const backUrl = `${getExternalCallbackSiteUrl()}/odonto/pago/procesando?mp=retorno`;
+		const backUrl = `${getExternalCallbackSiteUrl()}${MP_RETURN_PATH}`;
 		const mpConfigIssue = getMercadoPagoApiConfigIssue();
 		if (mpConfigIssue) {
 			logServerFailure('Mercado Pago no está configurado para crear suscripciones', {
@@ -402,8 +448,15 @@ export const actions: Actions = {
 			const reusableHasAmount =
 				Number(reusable?.preapproval.auto_recurring?.transaction_amount ?? Number.NaN) === amount;
 			const reusableHasPayer = (reusable?.preapproval.payer_email ?? '').trim().toLowerCase() === payerEmail;
-			if (reusable && reusable.preapproval.init_point && reusableIsRecent && reusableHasAmount && reusableHasPayer) {
-				throw redirect(303, reusable.preapproval.init_point);
+			if (
+				!forceNewLink &&
+				reusable &&
+				mercadoPagoCheckoutUrl(reusable.preapproval.init_point) &&
+				reusableIsRecent &&
+				reusableHasAmount &&
+				reusableHasPayer
+			) {
+				throw redirect(303, MP_CHECKOUT_PANEL_PATH);
 			}
 
 			if (livePending.length > 0) {
@@ -451,7 +504,7 @@ export const actions: Actions = {
 			});
 		}
 
-		if (!created.ok || !created.data?.id || !created.data.init_point) {
+		if (!created.ok || !created.data?.id || !mercadoPagoCheckoutUrl(created.data.init_point)) {
 			// El registro guarda la categoría del rechazo y los códigos de Mercado Pago, nunca su texto, que puede
 			// traer el correo del pagador; la etiqueta se arma sólo con partes fijas y códigos saneados.
 			const kind = mpRejectionKind(created);
@@ -480,9 +533,9 @@ export const actions: Actions = {
 			});
 		}
 
-		// El mapeo local se guarda ANTES de redirigir: el retorno, la conciliación y el webhook dependen
-		// de él. Si no se puede guardar, la solicitud recién creada se cancela y no se manda a pagar
-		// (hallazgo B1): un cobro de una suscripción sin vínculo sólo lo encontraría un aviso.
+		// El mapeo local se guarda ANTES de mostrar el pago: el retorno, la conciliación, el webhook y el panel
+		// de pago dependen de él. Si no se puede guardar, la solicitud recién creada se cancela y no se manda a
+		// pagar (hallazgo B1): un cobro de una suscripción sin vínculo sólo lo encontraría un aviso.
 		const { error: upsertError } = await admin.from('mp_subscriptions').upsert(
 			{
 				business_id: context.business.id,
@@ -508,7 +561,7 @@ export const actions: Actions = {
 			return fail(503, { payerEmail, message: SUBSCRIPTION_PREPARATION_UNAVAILABLE });
 		}
 
-		throw redirect(303, created.data.init_point);
+		throw redirect(303, MP_CHECKOUT_PANEL_PATH);
 	},
 
 	cancel: async ({ request, locals, fetch, cookies }) => {

@@ -1,0 +1,223 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { must, write, type FixtureClient } from './helpers/fixture-db';
+import { layoutIssues, type LayoutIssue } from './helpers/layout-usability';
+import { ownedAppointmentFixture } from './helpers/owned-appointment-fixture';
+import { observeRenderHealth } from './helpers/render-health';
+import { signInWithPassword } from './helpers/shared-auth';
+import { alignTaskForCapture } from './helpers/task-capture';
+import { chooseTheme, contrastViolations, expectRenderedTheme, type ContrastViolation } from './helpers/theme';
+
+/**
+ * Pago de la suscripción desde el celular (decisión de Juan del 3-dic-2026, docs/plans/cobros-mercadopago-20261118.md,
+ * sección 11): la página de suscripción muestra un panel con «Ir a Mercado Pago», el código QR del mismo enlace,
+ * «Copiar enlace» y «Enviar por WhatsApp», y se entera sola cuando el aviso de Mercado Pago marca la solicitud
+ * autorizada. Mercado Pago vuelve a una página pública, que en el celular de quien pagó no pide ingresar.
+ *
+ * El consultorio es propio de esta prueba, con el acceso pendiente de activar, el precio simbólico de 15 pesos y
+ * una solicitud pendiente guardada como la guarda la app. El entorno no tiene credenciales de Mercado Pago: la
+ * creación de la solicitud la prueban las unidades, y acá no se sale nunca hacia Mercado Pago.
+ */
+
+const CONTROLS = ['a', 'button', 'input:not(.ux-native-source):not(.sr-only):not([type="hidden"])', 'textarea', '.ux-control-trigger']
+	.map((control) => `main ${control}:visible`)
+	.join(', ');
+const WIDTHS = [320, 360, 390, 430, 600, 768, 1024, 1280, 1440];
+const PANEL_TITLE = 'Pagá tu suscripción en Mercado Pago';
+const PASSWORD = 'E2ePagoCelular!2026';
+const PAYER = 'pagador.celular@example.test';
+
+type Fixture = { email: string; userId: string; businessId: string; preapprovalId: string; checkoutUrl: string };
+
+const createFixture = async (admin: FixtureClient): Promise<Fixture> => {
+	const suffix = randomUUID().slice(0, 12);
+	const email = `e2e-pago-celular-${suffix}@example.com`;
+	const created = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+	if (created.error || !created.data.user?.id) throw new Error('The owned checkout panel account was not created.');
+	const userId = created.data.user.id;
+	const business = await must(
+		admin
+			.from('businesses')
+			.insert({
+				name: `E2E Pago celular ${suffix}`,
+				slug: `e2e-pago-celular-${suffix}`,
+				industry: 'odontology',
+				timezone: 'America/Argentina/Buenos_Aires',
+				public_booking_enabled: false,
+				is_active: true
+			})
+			.select('id')
+			.single()
+	);
+	await write(admin.from('allowed_emails').upsert({ email, enabled: true }, { onConflict: 'email' }));
+	await write(
+		admin.from('business_users').insert({
+			business_id: business.id,
+			user_id: userId,
+			role: 'owner',
+			status: 'active',
+			accepted_at: new Date().toISOString()
+		})
+	);
+	await write(
+		admin.from('business_subscriptions').upsert(
+			{
+				business_id: business.id,
+				commercial_access_enabled: true,
+				is_permanent: false,
+				subscription_status: 'restricted',
+				paid_until: null,
+				grace_until: null,
+				restricted_until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+				archived_at: null,
+				last_payment_at: null,
+				mp_price_ars: 15
+			},
+			{ onConflict: 'business_id' }
+		)
+	);
+	const preapprovalId = `e2e${suffix.replaceAll('-', '')}`;
+	const checkoutUrl = `https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=${preapprovalId}`;
+	// Como la guarda la acción de suscribir: el enlace va dentro del dato crudo de Mercado Pago.
+	await write(
+		admin.from('mp_subscriptions').insert({
+			business_id: business.id,
+			preapproval_id: preapprovalId,
+			status: 'pending',
+			payer_email: PAYER,
+			transaction_amount: 15,
+			currency_id: 'ARS',
+			raw: { id: preapprovalId, status: 'pending', external_reference: business.id, payer_email: PAYER, init_point: checkoutUrl, auto_recurring: { transaction_amount: 15, currency_id: 'ARS' } }
+		})
+	);
+	return { email, userId, businessId: business.id, preapprovalId, checkoutUrl };
+};
+
+const removeFixture = async (admin: FixtureClient, fixture: Fixture | null) => {
+	if (!fixture) return;
+	await write(admin.from('mp_subscriptions').delete().eq('business_id', fixture.businessId));
+	await write(admin.from('businesses').delete().eq('id', fixture.businessId));
+	await write(admin.from('allowed_emails').delete().eq('email', fixture.email));
+	const { error } = await admin.auth.admin.deleteUser(fixture.userId);
+	if (error) throw new Error('The owned checkout panel account was not removed.');
+};
+
+const box = async (page: Page, locator: ReturnType<Page['locator']>) => {
+	const measured = await locator.boundingBox();
+	if (!measured) throw new Error('A panel element has no box.');
+	return measured;
+};
+
+test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
+	let fixture: Fixture | null = null;
+	const admin = () => ownedAppointmentFixture().admin;
+
+	test.beforeAll(async () => {
+		fixture = await createFixture(admin());
+	});
+
+	test.afterAll(async () => {
+		await removeFixture(admin(), fixture);
+		if (fixture) expect(await must(admin().from('businesses').select('id').eq('id', fixture.businessId))).toHaveLength(0);
+	});
+
+	test('@candidate-behavior se paga acá o desde un celular, en claro y oscuro y en cada ancho, y se entera sola del pago', async ({ page }, info) => {
+		test.setTimeout(420_000);
+		const own = fixture!;
+		const health = await observeRenderHealth(page);
+		await signInWithPassword(page, own.email, PASSWORD);
+
+		const layout: (LayoutIssue & { theme: string; width: number })[] = [];
+		const contrast: (ContrastViolation & { theme: string; width: number })[] = [];
+		for (const theme of ['light', 'dark'] as const) {
+			await chooseTheme(page, theme);
+			for (const width of WIDTHS) {
+				await page.setViewportSize({ width, height: 900 });
+				await page.goto('/odonto/configuracion/suscripcion#pagar');
+				await expectRenderedTheme(page, theme);
+				const panel = page.locator('#pagar');
+				await expect(panel.getByRole('heading', { name: PANEL_TITLE })).toBeVisible();
+				await expect(panel.getByText(PAYER, { exact: true })).toBeVisible();
+
+				const go = panel.getByRole('link', { name: 'Ir a Mercado Pago' });
+				await expect(go).toHaveAttribute('href', own.checkoutUrl);
+				const qr = panel.getByRole('img', { name: 'Código QR del enlace de pago' });
+				await expect(qr).toBeVisible();
+				const qrBox = await box(page, qr);
+				const goBox = await box(page, go);
+				// Un código cómodo de escanear desde una pantalla, y cuadrado.
+				expect(qrBox.width).toBeGreaterThanOrEqual(180);
+				expect(Math.abs(qrBox.width - qrBox.height)).toBeLessThanOrEqual(1);
+				// En el teléfono el botón va primero; en pantallas anchas, el código queda a su derecha.
+				if (width < 640) expect(goBox.y + goBox.height).toBeLessThanOrEqual(qrBox.y);
+				else expect(qrBox.x).toBeGreaterThanOrEqual(goBox.x + goBox.width);
+				// Negro sobre blanco en los dos modos: las cámaras leen mal un código invertido.
+				expect(
+					await qr.evaluate((svg) => ({
+						paper: getComputedStyle(svg.parentElement as HTMLElement).backgroundColor,
+						ink: getComputedStyle(svg.querySelector('path') as SVGPathElement).fill
+					}))
+				).toEqual({ paper: 'rgb(255, 255, 255)', ink: 'rgb(10, 10, 10)' });
+
+				const whatsapp = panel.getByRole('link', { name: 'Enviar por WhatsApp' });
+				const message = new URL((await whatsapp.getAttribute('href'))!).searchParams.get('text') ?? '';
+				expect(message).toContain(own.checkoutUrl);
+				expect(message).toContain(PAYER);
+				await expect(panel.getByRole('link', { name: 'Ya pagué' })).toHaveAttribute('href', '/odonto/pago/procesando?mp=retorno');
+
+				layout.push(...(await layoutIssues(page, CONTROLS, 'main')).map((issue) => ({ ...issue, theme, width })));
+				contrast.push(...(await contrastViolations(page, '#pagar')).violations.map((violation) => ({ ...violation, theme, width })));
+				if (width === 390 || width === 1280) {
+					await alignTaskForCapture(panel);
+					// La captura de un elemento pasa por la salud de render, que no cuenta el estilo que agrega Playwright.
+					await health.duringCapture(() => panel.screenshot({ path: info.outputPath(`panel-de-pago-${theme}-${width}.png`) }));
+				}
+			}
+		}
+		await info.attach('panel-de-pago', { body: JSON.stringify({ widths: WIDTHS, layout, contrast }, null, 2), contentType: 'application/json' });
+		expect(layout).toEqual([]);
+		expect(contrast).toEqual([]);
+
+		// «Pagar con otra cuenta» abre el formulario del correo, vacío.
+		const panel = page.locator('#pagar');
+		const other = panel.getByRole('button', { name: 'Pagar con otra cuenta de Mercado Pago' });
+		await other.click();
+		await expect(other).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.getByLabel('Correo de tu cuenta de Mercado Pago')).toHaveValue('');
+
+		// El aviso de Mercado Pago marca la solicitud autorizada: la página sigue sola a la confirmación.
+		await write(admin().from('mp_subscriptions').update({ status: 'authorized' }).eq('preapproval_id', own.preapprovalId));
+		await page.waitForURL((url) => url.pathname === '/odonto/pago/procesando' && url.searchParams.get('mp') === 'retorno', { timeout: 30_000 });
+		await health.assertAndAttach(info, 'panel-de-pago-salud');
+	});
+
+	test('@candidate-behavior el celular de quien pagó vuelve a una página propia, sin pedir ingresar', async ({ browser }, info) => {
+		test.setTimeout(240_000);
+		const layout: (LayoutIssue & { theme: string; width: number })[] = [];
+		const contrast: (ContrastViolation & { theme: string; width: number })[] = [];
+		for (const theme of ['light', 'dark'] as const) {
+			const context = await browser.newContext();
+			const page = await context.newPage();
+			await page.goto('/login');
+			await chooseTheme(page, theme);
+			for (const width of WIDTHS) {
+				await page.setViewportSize({ width, height: 800 });
+				// Como vuelve Mercado Pago: con su identificador agregado a la dirección.
+				await page.goto('/pago/mercadopago?preapproval_id=e2e-retorno');
+				expect(new URL(page.url()).pathname).toBe('/pago/mercadopago');
+				await expectRenderedTheme(page, theme);
+				await expect(page.getByRole('heading', { name: 'Volvé a Cita Suite' })).toBeVisible();
+				await expect(page.getByText(/el pago aparece\s+solo en unos segundos/)).toBeVisible();
+				await expect(page.getByRole('link', { name: 'Ingresar a Cita Suite desde acá' })).toHaveAttribute('href', '/login');
+				expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex, nofollow');
+				layout.push(...(await layoutIssues(page, CONTROLS, 'main')).map((issue) => ({ ...issue, theme, width })));
+				contrast.push(...(await contrastViolations(page)).violations.map((violation) => ({ ...violation, theme, width })));
+				if (width === 390) await page.screenshot({ path: info.outputPath(`retorno-publico-${theme}-${width}.png`) });
+			}
+			await context.close();
+		}
+		await info.attach('retorno-publico', { body: JSON.stringify({ widths: WIDTHS, layout, contrast }, null, 2), contentType: 'application/json' });
+		expect(layout).toEqual([]);
+		expect(contrast).toEqual([]);
+	});
+});

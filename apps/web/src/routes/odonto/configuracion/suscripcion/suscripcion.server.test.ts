@@ -28,6 +28,9 @@ const { load, actions } = await import('./+page.server');
 
 const BUSINESS_ID = '33333333-3333-4333-8333-333333333333';
 const PAGE_URL = 'https://app.test/odonto/configuracion/suscripcion';
+// Desde el 3-dic-2026 la acción no manda a Mercado Pago: lleva al panel de pago de la página.
+const CHECKOUT_PANEL = '/odonto/configuracion/suscripcion#pagar';
+const checkoutUrl = (id: string) => `https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=${id}`;
 
 const ownerContext = (
 	overrides?: Partial<{
@@ -198,7 +201,7 @@ describe('action subscribe', () => {
 		expect(server.client.auth.getUser).not.toHaveBeenCalled();
 	});
 
-	it('crea el preapproval con el contrato acordado y redirige a init_point', async () => {
+	it('crea el preapproval con el contrato acordado y lleva al panel de pago', async () => {
 		const server = createDbMock();
 		// 1) chequeo de suscripción existente (vacío) 2) upsert del mapeo
 		const admin = createDbMock({
@@ -212,14 +215,14 @@ describe('action subscribe', () => {
 				'/preapproval',
 				{
 					status: 201,
-					body: { id: 'pre-9', status: 'pending', init_point: 'https://mp.test/init/pre-9' }
+					body: { id: 'pre-9', status: 'pending', init_point: checkoutUrl('pre-9') }
 				}
 			]
 		]);
 
 		await expect(
 			actions.subscribe(makeEvent({ fetchMock }) as never)
-		).rejects.toMatchObject({ status: 303, location: 'https://mp.test/init/pre-9' });
+		).rejects.toMatchObject({ status: 303, location: CHECKOUT_PANEL });
 
 		expect(requests).toHaveLength(1);
 		expect(requests[0].method).toBe('POST');
@@ -228,7 +231,8 @@ describe('action subscribe', () => {
 			reason: 'Cita Suite — Suscripción mensual',
 			external_reference: BUSINESS_ID,
 			payer_email: 'duena@mail.com',
-			back_url: 'https://app.test/odonto/pago/procesando?mp=retorno',
+			// Pública: quien paga desde su celular no tiene sesión ahí (3-dic-2026).
+			back_url: 'https://app.test/pago/mercadopago',
 			status: 'pending',
 			auto_recurring: {
 				frequency: 1,
@@ -393,7 +397,7 @@ describe('action subscribe', () => {
 						id: 'pre-pending',
 						status: 'pending',
 						external_reference: BUSINESS_ID,
-						init_point: 'https://mp.test/init/pre-pending',
+						init_point: checkoutUrl('pre-pending'),
 						payer_email: 'duena@mail.com',
 						auto_recurring: { transaction_amount: 90000, currency_id: 'ARS' }
 					}
@@ -403,7 +407,7 @@ describe('action subscribe', () => {
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init/pre-pending'
+			location: CHECKOUT_PANEL
 		});
 		expect(requests).toHaveLength(1);
 		expect(requests[0].method).toBe('GET');
@@ -441,7 +445,7 @@ describe('action subscribe', () => {
 			id,
 			status: 'pending',
 			external_reference: BUSINESS_ID,
-			init_point: `https://mp.test/init/${id}`,
+			init_point: checkoutUrl(id),
 			payer_email: 'duena@mail.com',
 			auto_recurring: { transaction_amount: 50000, currency_id: 'ARS' }
 		});
@@ -455,14 +459,14 @@ describe('action subscribe', () => {
 				{
 					method: 'POST',
 					status: 201,
-					body: { id: 'pre-new', status: 'pending', init_point: 'https://mp.test/init/pre-new' }
+					body: { id: 'pre-new', status: 'pending', init_point: checkoutUrl('pre-new') }
 				}
 			]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init/pre-new'
+			location: CHECKOUT_PANEL
 		});
 		expect(requests.map((request) => request.method).sort()).toEqual([
 			'GET',
@@ -504,7 +508,7 @@ describe('action subscribe', () => {
 			id,
 			status,
 			external_reference: BUSINESS_ID,
-			init_point: `https://mp.test/init/${id}`,
+			init_point: checkoutUrl(id),
 			payer_email: 'duena@mail.com',
 			auto_recurring: { transaction_amount: 50000, currency_id: 'ARS' }
 		});
@@ -550,7 +554,7 @@ describe('action subscribe', () => {
 			id: 'pre-extra',
 			status: 'pending',
 			external_reference: BUSINESS_ID,
-			init_point: 'https://mp.test/init/pre-extra',
+			init_point: checkoutUrl('pre-extra'),
 			payer_email: 'duena@mail.com',
 			auto_recurring: { transaction_amount: 50000, currency_id: 'ARS' }
 		};
@@ -580,7 +584,7 @@ describe('action subscribe', () => {
 		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
 		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext());
 		const { fetchMock, requests } = createMpFetch([
-			['/preapproval', { status: 201, body: { id: 'p', status: 'pending', init_point: 'https://mp.test/i' } }]
+			['/preapproval', { status: 201, body: { id: 'p', status: 'pending', init_point: checkoutUrl('p') } }]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
@@ -720,14 +724,14 @@ describe('action subscribe', () => {
 				'/preapproval',
 				{
 					status: 201,
-					body: { id: 'pre-vencida', status: 'pending', init_point: 'https://mp.test/init' }
+					body: { id: 'pre-vencida', status: 'pending', init_point: checkoutUrl('pre-vencida') }
 				}
 			]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init'
+			location: CHECKOUT_PANEL
 		});
 		expect(requests).toHaveLength(1);
 	});
@@ -1143,7 +1147,7 @@ describe('action subscribe: correo del pagador y fallas de Mercado Pago (18-nov-
 	it('usa como pagador el correo de Mercado Pago que escribió el consultorio', async () => {
 		preparedOwner({ mp_subscriptions: [{ data: [], error: null }, { error: null }] });
 		const { fetchMock, requests } = createMpFetch([
-			['/preapproval', { status: 201, body: { id: 'pre-9', status: 'pending', init_point: 'https://mp.test/init/pre-9' } }]
+			['/preapproval', { status: 201, body: { id: 'pre-9', status: 'pending', init_point: checkoutUrl('pre-9') } }]
 		]);
 
 		await expect(
@@ -1185,7 +1189,7 @@ describe('action subscribe: correo del pagador y fallas de Mercado Pago (18-nov-
 		preparedOwner({ mp_subscriptions: [{ data: [], error: null }, { error: { message: 'base caída' } }] });
 		const { fetchMock, requests } = createMpFetch([
 			['/preapproval/pre-9', { status: 200, method: 'PUT', body: { id: 'pre-9', status: 'cancelled' } }],
-			['/preapproval', { status: 201, method: 'POST', body: { id: 'pre-9', status: 'pending', init_point: 'https://mp.test/init/pre-9' } }]
+			['/preapproval', { status: 201, method: 'POST', body: { id: 'pre-9', status: 'pending', init_point: checkoutUrl('pre-9') } }]
 		]);
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -1209,12 +1213,12 @@ describe('action subscribe: correo del pagador y fallas de Mercado Pago (18-nov-
 		});
 		const { fetchMock } = createMpFetch([
 			['/preapproval/pre-otro-entorno', { status: 404, method: 'GET', body: { message: 'not found' } }],
-			['/preapproval', { status: 201, method: 'POST', body: { id: 'pre-nueva', status: 'pending', init_point: 'https://mp.test/init/pre-nueva' } }]
+			['/preapproval', { status: 201, method: 'POST', body: { id: 'pre-nueva', status: 'pending', init_point: checkoutUrl('pre-nueva') } }]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init/pre-nueva'
+			location: CHECKOUT_PANEL
 		});
 		const marked = admin.calls.find((c) => c.table === 'mp_subscriptions' && c.method === 'update');
 		expect(marked?.args[0]).toMatchObject({ status: 'not_found' });
@@ -1232,12 +1236,12 @@ describe('precio fijo de quien ya contrató (decisión de Juan del 18-nov-2026)'
 		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
 		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext());
 		const { fetchMock, requests } = createMpFetch([
-			['/preapproval', { status: 201, body: { id: 'pre-fijo', status: 'pending', init_point: 'https://mp.test/init/pre-fijo' } }]
+			['/preapproval', { status: 201, body: { id: 'pre-fijo', status: 'pending', init_point: checkoutUrl('pre-fijo') } }]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init/pre-fijo'
+			location: CHECKOUT_PANEL
 		});
 		expect(requests).toHaveLength(1);
 		expect(requests[0].body).toMatchObject({ auto_recurring: { transaction_amount: 75000, currency_id: 'ARS' } });
@@ -1268,19 +1272,19 @@ describe('precio fijo de quien ya contrató (decisión de Juan del 18-nov-2026)'
 			id: 'pre-viejo',
 			status: 'pending',
 			external_reference: BUSINESS_ID,
-			init_point: 'https://mp.test/init/pre-viejo',
+			init_point: checkoutUrl('pre-viejo'),
 			payer_email: 'duena@mail.com',
 			auto_recurring: { transaction_amount: 90000, currency_id: 'ARS' }
 		};
 		const { fetchMock, requests } = createMpFetch([
 			['/preapproval/pre-viejo', { method: 'GET', body: pending }],
 			['/preapproval/pre-viejo', { method: 'PUT', body: { ...pending, status: 'cancelled' } }],
-			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-nuevo', status: 'pending', init_point: 'https://mp.test/init/pre-nuevo' } }]
+			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-nuevo', status: 'pending', init_point: checkoutUrl('pre-nuevo') } }]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init/pre-nuevo'
+			location: CHECKOUT_PANEL
 		});
 		expect(requests.map((request) => request.method)).toEqual(['GET', 'PUT', 'POST']);
 		expect(requests[2].body).toMatchObject({ auto_recurring: { transaction_amount: 100 } });
@@ -1373,12 +1377,12 @@ describe('plan pagado aparte (decisión de Juan del 18-nov-2026)', () => {
 			access: { ...context.access, subscription: { access_source: 'manual' } }
 		});
 		const { fetchMock } = createMpFetch([
-			['/preapproval', { status: 201, body: { id: 'pre-renovar', status: 'pending', init_point: 'https://mp.test/init/pre-renovar' } }]
+			['/preapproval', { status: 201, body: { id: 'pre-renovar', status: 'pending', init_point: checkoutUrl('pre-renovar') } }]
 		]);
 
 		await expect(actions.subscribe(makeEvent({ fetchMock }) as never)).rejects.toMatchObject({
 			status: 303,
-			location: 'https://mp.test/init/pre-renovar'
+			location: CHECKOUT_PANEL
 		});
 	});
 });
@@ -1406,19 +1410,19 @@ describe('solicitud pendiente con otro pagador (18-nov-2026)', () => {
 			id: 'pre-otro-pagador',
 			status: 'pending',
 			external_reference: BUSINESS_ID,
-			init_point: 'https://mp.test/init/pre-otro-pagador',
+			init_point: checkoutUrl('pre-otro-pagador'),
 			payer_email: 'otra-cuenta@mail.com',
 			auto_recurring: { transaction_amount: 90000, currency_id: 'ARS' }
 		};
 		const { fetchMock, requests } = createMpFetch([
 			['/preapproval/pre-otro-pagador', { method: 'GET', body: pending }],
 			['/preapproval/pre-otro-pagador', { method: 'PUT', body: { ...pending, status: 'cancelled' } }],
-			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-pagador-nuevo', status: 'pending', init_point: 'https://mp.test/init/pre-pagador-nuevo' } }]
+			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-pagador-nuevo', status: 'pending', init_point: checkoutUrl('pre-pagador-nuevo') } }]
 		]);
 
 		await expect(
 			actions.subscribe(makeEvent({ fetchMock, formEntries: { payer_email: 'pagadora@mail.com' } }) as never)
-		).rejects.toMatchObject({ status: 303, location: 'https://mp.test/init/pre-pagador-nuevo' });
+		).rejects.toMatchObject({ status: 303, location: CHECKOUT_PANEL });
 		expect(requests.map((request) => request.method)).toEqual(['GET', 'PUT', 'POST']);
 		expect(requests[2].body).toMatchObject({ payer_email: 'pagadora@mail.com' });
 	});
@@ -1471,5 +1475,172 @@ describe('rechazos de Mercado Pago al crear la suscripción (18-nov-2026)', () =
 		const { result } = await rejectWith(400, { message: 'User bad request', error: 'bad_request', status: 400 });
 		expect(result.status).toBe(400);
 		expect(result.data.message).toContain('Mercado Pago no aceptó «pagadora@mail.com» como correo del pagador');
+	});
+});
+
+describe('panel de pago: en este dispositivo o desde un celular (decisión de Juan del 3-dic-2026)', () => {
+	type CheckoutData = {
+		mpSubscription: Record<string, unknown> | null;
+		mpCheckout: { preapprovalId: string; initPoint: string; payerEmail: string | null; qr: { size: number; path: string } } | null;
+	};
+	const pendingRow = (overrides: Record<string, unknown> = {}) => ({
+		preapproval_id: 'pre-pendiente',
+		status: 'pending',
+		payer_email: 'pagador@mail.com',
+		transaction_amount: 90000,
+		next_charge_at: null,
+		updated_at: null,
+		last_charge_status: null,
+		last_charge_detail: null,
+		last_charge_at: null,
+		init_point: checkoutUrl('pre-pendiente'),
+		...overrides
+	});
+	const loadWith = async (rows: unknown[]) => {
+		const server = createDbMock({ access_grants: [{ data: [], error: null }] });
+		const admin = createDbMock({ mp_subscriptions: [{ data: rows, error: null }] });
+		mocks.createSupabaseServerClient.mockResolvedValue(server.client);
+		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
+		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext({ commercialStatus: 'restricted' }));
+		const { fetchMock, requests } = createMpFetch([]);
+		const data = (await load(makeEvent({ fetchMock }) as never)) as CheckoutData;
+		return { data, admin, requests };
+	};
+
+	it('con una solicitud pendiente da su enlace, su código QR y el correo con que hay que entrar', async () => {
+		const { data, admin, requests } = await loadWith([pendingRow()]);
+
+		expect(requests).toHaveLength(0);
+		expect(data.mpCheckout).toMatchObject({
+			preapprovalId: 'pre-pendiente',
+			initPoint: checkoutUrl('pre-pendiente'),
+			payerEmail: 'pagador@mail.com'
+		});
+		expect(data.mpCheckout!.qr.size).toBeGreaterThan(21);
+		expect(data.mpCheckout!.qr.path).toMatch(/^(M\d+ \d+h\d+v1h-\d+z)+$/);
+		// El enlace sale del dato guardado sin leer el dato crudo entero, y no viaja con la suscripción.
+		const select = admin.calls.find((call) => call.table === 'mp_subscriptions' && call.method === 'select');
+		expect(String(select!.args[0])).toContain('init_point:raw->>init_point');
+		expect(String(select!.args[0]).split(',').map((column) => column.trim())).not.toContain('raw');
+		expect(data.mpSubscription).not.toHaveProperty('init_point');
+		expect(data.mpSubscription?.status).toBe('pending');
+	});
+
+	it('no ofrece una solicitud de otro precio: pagarla cobraría un monto que ya no es el del consultorio', async () => {
+		const { data } = await loadWith([pendingRow({ transaction_amount: 50000 })]);
+
+		expect(data.mpSubscription?.status).toBe('pending');
+		expect(data.mpCheckout).toBeNull();
+	});
+
+	it('nunca convierte en enlace una dirección guardada que no es de Mercado Pago', async () => {
+		for (const initPoint of [
+			'javascript:alert(1)',
+			'http://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=x',
+			'https://mercadopago.com.ar.example.com/subscriptions/checkout',
+			'https://example.com/?u=https://www.mercadopago.com.ar',
+			'https://usuario@www.mercadopago.com.ar/subscriptions/checkout',
+			null
+		]) {
+			const { data } = await loadWith([pendingRow({ init_point: initPoint })]);
+			expect(data.mpCheckout, String(initPoint)).toBeNull();
+		}
+	});
+
+	it('con la suscripción autorizada no hay panel de pago', async () => {
+		const { data } = await loadWith([pendingRow(), pendingRow({ preapproval_id: 'pre-a', status: 'authorized' })]);
+
+		expect(data.mpSubscription?.preapproval_id).toBe('pre-a');
+		expect(data.mpCheckout).toBeNull();
+	});
+
+	it('«Generar un enlace nuevo» no reutiliza la solicitud reciente: la cancela y crea otra', async () => {
+		const server = createDbMock();
+		const admin = createDbMock({
+			mp_subscriptions: [
+				{ data: [{ preapproval_id: 'pre-reciente', status: 'pending', created_at: new Date().toISOString() }], error: null },
+				{ error: null },
+				{ error: null },
+				{ error: null }
+			],
+			businesses: [
+				{ data: { id: BUSINESS_ID }, error: null },
+				{ data: { id: BUSINESS_ID }, error: null }
+			]
+		});
+		mocks.createSupabaseServerClient.mockResolvedValue(server.client);
+		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
+		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext());
+		const reusable = {
+			id: 'pre-reciente',
+			status: 'pending',
+			external_reference: BUSINESS_ID,
+			init_point: checkoutUrl('pre-reciente'),
+			payer_email: 'duena@mail.com',
+			auto_recurring: { transaction_amount: 90000, currency_id: 'ARS' }
+		};
+		const { fetchMock, requests } = createMpFetch([
+			['/preapproval/pre-reciente', { method: 'GET', body: reusable }],
+			['/preapproval/pre-reciente', { method: 'PUT', body: { ...reusable, status: 'cancelled' } }],
+			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-otra', status: 'pending', init_point: checkoutUrl('pre-otra') } }]
+		]);
+
+		await expect(
+			actions.subscribe(makeEvent({ fetchMock, formEntries: { payer_email: 'duena@mail.com', nuevo: '1' } }) as never)
+		).rejects.toMatchObject({ status: 303, location: CHECKOUT_PANEL });
+
+		expect(requests.map((request) => request.method)).toEqual(['GET', 'PUT', 'POST']);
+		expect(requests[1].body).toMatchObject({ status: 'cancelled' });
+	});
+
+	it('sin «Generar un enlace nuevo», la misma solicitud reciente se reutiliza y no se crea otra', async () => {
+		const server = createDbMock();
+		const admin = createDbMock({
+			mp_subscriptions: [
+				{ data: [{ preapproval_id: 'pre-reciente', status: 'pending', created_at: new Date().toISOString() }], error: null },
+				{ error: null }
+			],
+			businesses: [{ data: { id: BUSINESS_ID }, error: null }]
+		});
+		mocks.createSupabaseServerClient.mockResolvedValue(server.client);
+		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
+		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext());
+		const { fetchMock, requests } = createMpFetch([
+			[
+				'/preapproval/pre-reciente',
+				{
+					method: 'GET',
+					body: {
+						id: 'pre-reciente',
+						status: 'pending',
+						external_reference: BUSINESS_ID,
+						init_point: checkoutUrl('pre-reciente'),
+						payer_email: 'duena@mail.com',
+						auto_recurring: { transaction_amount: 90000, currency_id: 'ARS' }
+					}
+				}
+			]
+		]);
+
+		await expect(
+			actions.subscribe(makeEvent({ fetchMock, formEntries: { payer_email: 'duena@mail.com', nuevo: '0' } }) as never)
+		).rejects.toMatchObject({ status: 303, location: CHECKOUT_PANEL });
+		expect(requests.map((request) => request.method)).toEqual(['GET']);
+	});
+
+	it('una solicitud que Mercado Pago devuelve sin un enlace suyo no se guarda ni se ofrece', async () => {
+		const server = createDbMock();
+		const admin = createDbMock({ mp_subscriptions: [{ data: [], error: null }, { error: null }] });
+		mocks.createSupabaseServerClient.mockResolvedValue(server.client);
+		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
+		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext());
+		const { fetchMock } = createMpFetch([
+			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-rara', status: 'pending', init_point: 'https://example.com/pagar' } }]
+		]);
+
+		const result = (await actions.subscribe(makeEvent({ fetchMock }) as never)) as { status: number };
+
+		expect(result.status).toBe(502);
+		expect(admin.calls.some((call) => call.table === 'mp_subscriptions' && call.method === 'upsert')).toBe(false);
 	});
 });

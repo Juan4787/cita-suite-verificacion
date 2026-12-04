@@ -149,7 +149,9 @@ test.describe('Acceso comercial bloqueado', () => {
 		).toBeVisible();
 	};
 
-	test('muestra la pantalla universal y el CTA inicia Mercado Pago sin página intermedia', async ({
+	// Desde el 3-dic-2026 el botón prepara el pago y lleva al panel de pago, que ofrece pagar en este dispositivo o
+	// desde un celular; a Mercado Pago se va desde ahí (e2e/mp-checkout-panel.spec.ts prueba el panel).
+	test('muestra la pantalla universal y el CTA prepara el pago en el panel de pago', async ({
 		page
 	}) => {
 		await loginBlockedAccount(page);
@@ -158,9 +160,13 @@ test.describe('Acceso comercial bloqueado', () => {
 
 		if (!validateMpRedirect) return;
 
+		await page.getByLabel('Correo de tu cuenta de Mercado Pago').fill(process.env.E2E_MP_PAYER_EMAIL ?? 'comprador.e2e@example.com');
 		await cta.click();
+		await page.waitForURL((url) => url.pathname === '/odonto/configuracion/suscripcion' && url.hash === '#pagar', { timeout: 45_000 });
+		const go = page.locator('#pagar').getByRole('link', { name: 'Ir a Mercado Pago' });
+		await expect(go).toHaveAttribute('href', /mercadopago/);
+		await go.click();
 		await page.waitForURL(/mercadopago|mercadolibre/, { timeout: 45_000 });
-		await expect(page).toHaveURL(/mercadopago|mercadolibre/);
 	});
 
 	test('en mobile mantiene salida disponible desde la pantalla de activación', async ({ page }) => {
