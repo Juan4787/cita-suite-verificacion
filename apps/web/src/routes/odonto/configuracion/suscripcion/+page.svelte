@@ -469,17 +469,21 @@
 				{/if}
 			{:else if canActivateWithMp}
 				{#if checkout}
+					<!-- La acción de suscribir lleva a #pagar, y el navegador deja el panel debajo de la barra fija, que mide
+					     61 px hasta 767 de ancho, 156 entre 768 y 1279 (dos filas) y 97 desde 1280: de ahí el margen de cada
+					     ancho. En el celular, un divisor en vez de un segundo recuadro dentro de la tarjeta: a 320 px el
+					     recuadro dejaba 197 px de contenido, partía «Enviar por WhatsApp» y el código se salía (3-dic-2026). -->
 					<section
 						id="pagar"
 						tabindex="-1"
 						aria-labelledby="pagar-titulo"
-						class="mt-5 rounded-2xl border border-line p-5 focus:outline-none sm:p-6"
+						class="mt-5 scroll-mt-28 border-t border-line pt-5 focus:outline-none sm:rounded-2xl sm:border sm:p-6 md:scroll-mt-44 xl:scroll-mt-28"
 					>
 						<h3 id="pagar-titulo" class="text-xl font-bold text-fg">Pagá tu suscripción en Mercado Pago</h3>
 						{#if checkout.payerEmail}
 							<p class="mt-2 text-sm text-fg-55">
 								Mercado Pago te va a pedir entrar con la cuenta de
-								<span class="break-all font-bold text-fg">{checkout.payerEmail}</span>.
+								<span class="break-words font-bold text-fg">{checkout.payerEmail}</span>.
 							</p>
 						{/if}
 						<div class="mt-5 grid gap-6 sm:grid-cols-2 sm:items-start">
@@ -501,11 +505,15 @@
 									<span class="sm:hidden">¿Paga otra persona o desde otro celular?</span>
 									<span class="hidden sm:inline">¿Preferís pagar con el celular?</span>
 								</p>
-								<!-- Blanco y negro en los dos modos: las cámaras leen mejor un código oscuro sobre fondo claro. -->
+								<!-- Blanco y negro en los dos modos: las cámaras leen mejor un código oscuro sobre fondo claro. Con la
+								     letra base de 17 px mide 204 px en el celular, 221 entre 640 y 767 y 272 desde 768, donde se escanea
+								     desde la computadora: a la misma distancia del celular, zbar leyó 10 de 10 fotos con 272 px y 2 de 10
+								     con 221 (docs/plans/cobros-mercadopago-20261118.md, sección 11.13). Entre 640 y 767 la columna mide
+								     237 px y 272 no entra. -->
 								<div class="mt-3 inline-block rounded-xl bg-chip-white p-1 text-ink-n950">
 									<svg
 										viewBox={`0 0 ${checkout.qr.size} ${checkout.qr.size}`}
-										class="block h-48 w-48 sm:h-52 sm:w-52"
+										class="block h-48 w-48 sm:h-52 sm:w-52 md:h-64 md:w-64"
 										role="img"
 										aria-label="Código QR del enlace de pago"
 										shape-rendering="crispEdges"

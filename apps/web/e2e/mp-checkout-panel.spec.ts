@@ -149,8 +149,8 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				const qrBox = await box(page, qr);
 				const goBox = await box(page, go);
 				// Un código cómodo de escanear desde una pantalla, y cuadrado. Desde 768 px se escanea desde la computadora:
-				// más grande, porque a la misma distancia del celular zbar leyó 10 de 10 fotos con 256 px y 5 de 10 con
-				// 208 (docs/plans/cobros-mercadopago-20261118.md, sección 11.13).
+				// más grande, porque a la misma distancia del celular zbar leyó 10 de 10 fotos con 272 px y 2 de 10 con
+				// 221 (docs/plans/cobros-mercadopago-20261118.md, sección 11.13).
 				const minimum = width >= 768 ? 250 : 180;
 				if (qrBox.width < minimum) panelIssues.push({ check: 'qr-small', theme, width, detail: `${Math.round(qrBox.width)} px, mínimo ${minimum}` });
 				expect(Math.abs(qrBox.width - qrBox.height)).toBeLessThanOrEqual(1);
