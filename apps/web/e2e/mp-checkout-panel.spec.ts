@@ -136,7 +136,12 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 			await chooseTheme(page, theme);
 			for (const width of WIDTHS) {
 				await page.setViewportSize({ width, height: 900 });
-				await page.goto('/odonto/configuracion/suscripcion#pagar');
+				// Con el ancla #pagar sobre la misma URL, Chromium y Firefox resuelven la navegación dentro del mismo
+				// documento sin volver a pedir la página al servidor con la cookie del tema nuevo; recargar fuerza el
+				// documento nuevo en los tres motores.
+				const current = new URL(page.url());
+				if (current.pathname === '/odonto/configuracion/suscripcion' && current.hash === '#pagar') await page.reload();
+				else await page.goto('/odonto/configuracion/suscripcion#pagar');
 				await expectRenderedTheme(page, theme);
 				const panel = page.locator('#pagar');
 				await expect(panel.getByRole('heading', { name: PANEL_TITLE })).toBeVisible();
