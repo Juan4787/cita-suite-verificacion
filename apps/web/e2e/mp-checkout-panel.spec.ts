@@ -149,7 +149,8 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				const panel = page.locator('#pagar');
 				await expect(panel.getByRole('heading', { name: PANEL_TITLE })).toBeVisible();
 				await expect(page.getByRole('heading', { name: 'Historial' })).toHaveCount(0);
-				await expect(panel.getByText(PAYER, { exact: true })).toBeVisible();
+				await expect(panel.getByText(/Plan Cita Suite:/)).toHaveCount(0);
+				await expect(panel.getByText(/Mercado Pago te va a pedir entrar/)).toHaveCount(0);
 
 				const go = panel.getByRole('link', { name: 'Ir a Mercado Pago' });
 				await expect(go).toHaveAttribute('href', own.checkoutUrl);
@@ -184,18 +185,6 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				});
 				if (arrival.title < arrival.inset)
 					panelIssues.push({ check: 'title-covered', theme, width, detail: `título en ${arrival.title} px, barra hasta ${arrival.inset} px` });
-				// El correo de quien paga se corta sólo si no entra entero ni en un renglón solo.
-				const email = await panel.getByText(PAYER, { exact: true }).evaluate((span) => {
-					const paragraph = span.parentElement as HTMLElement;
-					const probe = span.cloneNode(true) as HTMLElement;
-					probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
-					paragraph.appendChild(probe);
-					const natural = probe.getBoundingClientRect().width;
-					probe.remove();
-					return { lines: span.getClientRects().length, natural: Math.round(natural), available: Math.round(paragraph.clientWidth) };
-				});
-				if (email.lines > 1 && email.natural <= email.available)
-					panelIssues.push({ check: 'email-split', theme, width, detail: `${email.lines} renglones; mide ${email.natural} px y el renglón ${email.available} px` });
 				// En el teléfono el botón va primero; en pantallas anchas, el código queda a su derecha.
 				if (width < 640) expect(goBox.y + goBox.height).toBeLessThanOrEqual(qrBox.y);
 				else expect(qrBox.x).toBeGreaterThanOrEqual(goBox.x + goBox.width);

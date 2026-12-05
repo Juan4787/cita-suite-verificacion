@@ -48,6 +48,7 @@ const data = (overrides: Record<string, unknown> = {}, accessState = access()) =
 		mpSubscription: null,
 		mpCheckout: null,
 		paymentStep: false,
+		isMobileOrTablet: false,
 		mpSubscriptionUnavailable: false,
 		mpAmount: 90000,
 		mpPriceLocked: false,
@@ -208,23 +209,25 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		{ canUseBusiness: false, commercialStatus: 'restricted', visualStatus: 'restricted', paidUntil: null, graceUntil: null },
 		{ access_source: 'internal' }
 	);
-	const renderPanel = (form: unknown = null, paymentStep = true) =>
+	const renderPanel = (form: unknown = null, paymentStep = true, isMobileOrTablet = false) =>
 		render(Page, {
 			params: {},
 			form: form as never,
-			data: data({ mpSubscription: pending, mpCheckout: checkout, paymentStep }, restricted)
+			data: data({ mpSubscription: pending, mpCheckout: checkout, paymentStep, isMobileOrTablet }, restricted)
 		});
 	const answer = (status: string | null) => new Response(JSON.stringify({ status }), { status: 200 });
 
-	it('ofrece pagar acá o desde un celular, con el correo con que hay que entrar', () => {
+	it('en PC ofrece pagar acá o desde un celular sin texto redundante de plan ni correo', () => {
 		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
-		const { container } = renderPanel();
+		renderPanel();
 
 		expect(screen.getByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).toBeInTheDocument();
-		expect(screen.getByText('pagador@example.test')).toBeInTheDocument();
+		expect(screen.queryByText(/Plan Cita Suite:/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/Mercado Pago te va a pedir entrar/)).not.toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'Ir a Mercado Pago' })).toHaveAttribute('href', LINK);
-		expect(screen.getByRole('img', { name: 'Código QR del enlace de pago' })).toHaveAttribute('viewBox', '0 0 29 29');
-		expect(container.querySelector('#pagar path')).toHaveAttribute('d', 'M4 4h7v1h-7z');
+		const qr = screen.getByRole('img', { name: 'Código QR del enlace de pago' });
+		expect(qr).toHaveAttribute('viewBox', '0 0 29 29');
+		expect(qr.querySelector('path')).toHaveAttribute('d', 'M4 4h7v1h-7z');
 		const whatsapp = screen.getByRole('link', { name: 'Enviar por WhatsApp' });
 		const text = new URL(whatsapp.getAttribute('href')!).searchParams.get('text');
 		expect(text).toContain('pagador@example.test');
@@ -237,6 +240,13 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		expect(screen.queryByText('Estado de acceso del consultorio.')).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/odonto/configuracion/suscripcion');
+	});
+
+	it('en teléfono o tablet «Continuar pago» manda directo a Mercado Pago sin paso intermedio (4-dic-2026)', () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		renderPanel(null, false, true);
+
+		expect(screen.getByRole('link', { name: 'Continuar pago' })).toHaveAttribute('href', LINK);
 	});
 
 	it('al entrar al resumen con pago pendiente muestra Continuar pago y alterna con Volver sin mezclar vistas (4-dic-2026)', async () => {

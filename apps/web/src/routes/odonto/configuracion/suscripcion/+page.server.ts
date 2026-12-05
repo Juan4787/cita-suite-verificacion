@@ -58,6 +58,20 @@ const PENDING_PREAPPROVAL_REUSE_MS = 15 * 60 * 1000;
 // Después de preparar el pago, la página de suscripción lo muestra en su panel (decisión de Juan del 3-dic-2026):
 // se paga en este dispositivo o desde un celular, en lugar de mandar directo a Mercado Pago.
 const MP_CHECKOUT_PANEL_PATH = '/odonto/configuracion/suscripcion?paso=pagar#pagar';
+const MOBILE_OR_TABLET_UA =
+	/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet|Silk|Kindle|PlayBook/i;
+
+const isMobileOrTabletHeader = (request: Request): boolean => {
+	if (request.headers.get('sec-ch-ua-mobile') === '?1') return true;
+	return MOBILE_OR_TABLET_UA.test(request.headers.get('user-agent') ?? '');
+};
+
+const isDirectCheckoutRequest = (request: Request, form: FormData | null): boolean => {
+	const explicit = form?.get('directo');
+	if (explicit === '1') return true;
+	if (explicit === '0') return false;
+	return isMobileOrTabletHeader(request);
+};
 // Adonde vuelve Mercado Pago al terminar. Es pública: quien paga desde su celular no tiene sesión de Cita Suite
 // ahí, y antes caía en la pantalla de ingreso.
 const MP_RETURN_PATH = '/pago/mercadopago';
@@ -103,8 +117,9 @@ const mpCheckoutFor = (read: MpSubscriptionRead, amount: number): MpCheckoutView
 	};
 };
 
-export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
+export const load: PageServerLoad = async ({ locals, fetch, cookies, url, request }) => {
 	if (!locals.auth) throw redirect(303, '/login');
+	const isMobileOrTablet = isMobileOrTabletHeader(request);
 
 	if (env.DEMO_MODE === 'true') {
 		return {
@@ -114,6 +129,7 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 			mpSubscription: null,
 			mpCheckout: null as MpCheckoutView | null,
 			paymentStep: false,
+			isMobileOrTablet,
 			mpSubscriptionUnavailable: false,
 			mpAmount: getSubscriptionAmountArs(),
 			mpPriceLocked: false,
@@ -208,13 +224,19 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 	}
 
 	const mpAmount = subscriptionAmountFor(lockedPrice);
+	const mpCheckout = mpCheckoutFor(mp, mpAmount);
+	const paymentStep = url.searchParams.get('paso') === 'pagar';
+	if (paymentStep && isMobileOrTablet && mpCheckout?.initPoint) {
+		throw redirect(303, mpCheckout.initPoint);
+	}
 	return {
 		context,
 		grants: error ? null : (grants ?? []),
 		demo: false,
 		mpSubscription: mp.subscription,
-		mpCheckout: mpCheckoutFor(mp, mpAmount),
-		paymentStep: url.searchParams.get('paso') === 'pagar',
+		mpCheckout,
+		paymentStep,
+		isMobileOrTablet,
 		mpSubscriptionUnavailable: mp.unavailable,
 		mpAmount,
 		mpPriceLocked: lockedPrice !== null,
@@ -286,6 +308,8 @@ export const actions: Actions = {
 		}
 		// «Generar un enlace nuevo» del panel de pago: no reutiliza la solicitud pendiente aunque sea reciente.
 		const forceNewLink = form?.get('nuevo') === '1';
+		// En teléfono o tablet se salta el paso intermedio con QR y se va directo a la pasarela de Mercado Pago.
+		const directToCheckout = isDirectCheckoutRequest(request, form);
 
 		const backUrl = `${getExternalCallbackSiteUrl()}${MP_RETURN_PATH}`;
 		const mpConfigIssue = getMercadoPagoApiConfigIssue();
@@ -450,15 +474,16 @@ export const actions: Actions = {
 			const reusableHasAmount =
 				Number(reusable?.preapproval.auto_recurring?.transaction_amount ?? Number.NaN) === amount;
 			const reusableHasPayer = (reusable?.preapproval.payer_email ?? '').trim().toLowerCase() === payerEmail;
+			const reusableInitPoint = mercadoPagoCheckoutUrl(reusable?.preapproval.init_point);
 			if (
 				!forceNewLink &&
 				reusable &&
-				mercadoPagoCheckoutUrl(reusable.preapproval.init_point) &&
+				reusableInitPoint &&
 				reusableIsRecent &&
 				reusableHasAmount &&
 				reusableHasPayer
 			) {
-				throw redirect(303, MP_CHECKOUT_PANEL_PATH);
+				throw redirect(303, directToCheckout ? reusableInitPoint : MP_CHECKOUT_PANEL_PATH);
 			}
 
 			if (livePending.length > 0) {
@@ -506,7 +531,8 @@ export const actions: Actions = {
 			});
 		}
 
-		if (!created.ok || !created.data?.id || !mercadoPagoCheckoutUrl(created.data.init_point)) {
+		const createdInitPoint = mercadoPagoCheckoutUrl(created.data?.init_point);
+		if (!created.ok || !created.data?.id || !createdInitPoint) {
 			// El registro guarda la categoría del rechazo y los códigos de Mercado Pago, nunca su texto, que puede
 			// traer el correo del pagador; la etiqueta se arma sólo con partes fijas y códigos saneados.
 			const kind = mpRejectionKind(created);
@@ -563,7 +589,7 @@ export const actions: Actions = {
 			return fail(503, { payerEmail, message: SUBSCRIPTION_PREPARATION_UNAVAILABLE });
 		}
 
-		throw redirect(303, MP_CHECKOUT_PANEL_PATH);
+		throw redirect(303, directToCheckout ? createdInitPoint : MP_CHECKOUT_PANEL_PATH);
 	},
 
 	cancel: async ({ request, locals, fetch, cookies }) => {

@@ -158,6 +158,7 @@ const makeEvent = (opts: {
 	fetchMock: typeof fetch;
 	url?: string;
 	formEntries?: Record<string, string>;
+	headers?: Record<string, string>;
 }) => ({
 	// As hooks leaves it: the identity Auth verified for this request.
 	locals: {
@@ -169,6 +170,7 @@ const makeEvent = (opts: {
 	url: new URL(opts.url ?? PAGE_URL),
 	request: new Request(PAGE_URL, {
 		method: 'POST',
+		headers: opts.headers,
 		// Lo que escribe el consultorio en «Correo de tu cuenta de Mercado Pago» (desde el 18-nov-2026 no se completa solo).
 		body: new URLSearchParams(opts.formEntries ?? { payer_email: 'duena@mail.com' })
 	})
@@ -1642,5 +1644,40 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 
 		expect(result.status).toBe(502);
 		expect(admin.calls.some((call) => call.table === 'mp_subscriptions' && call.method === 'upsert')).toBe(false);
+	});
+
+	it('en teléfono o tablet redirige directo a Mercado Pago sin paso intermedio con QR (4-dic-2026)', async () => {
+		const server = createDbMock();
+		const admin = createDbMock({
+			mp_subscriptions: [{ data: [], error: null }, { error: null }],
+			businesses: [{ data: { id: BUSINESS_ID }, error: null }]
+		});
+		mocks.createSupabaseServerClient.mockResolvedValue(server.client);
+		mocks.createSupabaseAdminClient.mockResolvedValue(admin.client);
+		mocks.resolveActiveBusiness.mockResolvedValue(ownerContext());
+		const directUrl = checkoutUrl('pre-mobile');
+		const { fetchMock } = createMpFetch([
+			['/preapproval', { method: 'POST', status: 201, body: { id: 'pre-mobile', status: 'pending', init_point: directUrl } }]
+		]);
+
+		await expect(
+			actions.subscribe(
+				makeEvent({ fetchMock, formEntries: { payer_email: 'duena@mail.com', directo: '1' } }) as never
+			)
+		).rejects.toMatchObject({ status: 303, location: directUrl });
+
+		const admin2 = createDbMock({
+			mp_subscriptions: [{ data: [], error: null }, { error: null }],
+			businesses: [{ data: { id: BUSINESS_ID }, error: null }]
+		});
+		mocks.createSupabaseAdminClient.mockResolvedValue(admin2.client);
+		await expect(
+			actions.subscribe(
+				makeEvent({
+					fetchMock,
+					headers: { 'user-agent': 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)' }
+				}) as never
+			)
+		).rejects.toMatchObject({ status: 303, location: directUrl });
 	});
 });

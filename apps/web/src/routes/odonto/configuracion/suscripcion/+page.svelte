@@ -45,7 +45,27 @@
 	const generalError = $derived(
 		form && !form.success && !('payerEmail' in form) && form.message ? String(form.message) : ''
 	);
-	const enhanceSubscribe: SubmitFunction = ({ cancel }) => {
+	const detectMobileOrTablet = (): boolean => {
+		if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+		const uaData = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData;
+		if (uaData?.mobile === true) return true;
+		const ua = navigator.userAgent ?? '';
+		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet|Silk|Kindle|PlayBook/i.test(ua)) {
+			return true;
+		}
+		if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+		if (typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+			return true;
+		}
+		return false;
+	};
+	let clientMobileOrTablet = $state(false);
+	$effect(() => {
+		clientMobileOrTablet = detectMobileOrTablet();
+	});
+	const isMobileOrTablet = $derived(clientMobileOrTablet || Boolean(data.isMobileOrTablet));
+
+	const enhanceSubscribe: SubmitFunction = ({ cancel, formData }) => {
 		const issue = validatePayerEmail(payerEmailValue);
 		if (issue) {
 			cancel();
@@ -53,10 +73,15 @@
 			payerEmailInput?.focus();
 			return;
 		}
+		formData.set('directo', detectMobileOrTablet() || Boolean(data.isMobileOrTablet) ? '1' : '0');
 		localEmailError = '';
 		serverErrorDismissed = false;
 		mpSubmitting = true;
 		return async ({ result, update }) => {
+			if (result.type === 'redirect' && /^https?:\/\//i.test(result.location)) {
+				window.location.assign(result.location);
+				return;
+			}
 			mpSubmitting = false;
 			if (result.type === 'redirect') {
 				choosingOtherPayer = false;
@@ -79,9 +104,14 @@
 			}
 		};
 	};
-	const enhanceRegenerate: SubmitFunction = () => {
+	const enhanceRegenerate: SubmitFunction = ({ formData }) => {
+		formData.set('directo', detectMobileOrTablet() || Boolean(data.isMobileOrTablet) ? '1' : '0');
 		mpSubmitting = true;
 		return async ({ result, update }) => {
+			if (result.type === 'redirect' && /^https?:\/\//i.test(result.location)) {
+				window.location.assign(result.location);
+				return;
+			}
 			mpSubmitting = false;
 			if (result.type === 'redirect') {
 				paymentStepLocal = true;
@@ -258,6 +288,11 @@
 				(paymentStepLocal ?? (Boolean(data.paymentStep) || hashIsPagar))
 		)
 	);
+	$effect(() => {
+		if (inPaymentStep && checkout?.initPoint && detectMobileOrTablet()) {
+			window.location.replace(checkout.initPoint);
+		}
+	});
 	const isInitialActivation = $derived(
 		!access.isPermanent &&
 			!access.paidUntil &&
@@ -356,6 +391,7 @@
 		use:enhance={enhanceSubscribe}
 		aria-busy={mpSubmitting}
 	>
+		<input type="hidden" name="directo" value={isMobileOrTablet ? '1' : '0'} />
 		<label class="block max-w-md">
 			<span class="ux-label">Correo de tu cuenta de Mercado Pago</span>
 			<input
@@ -394,9 +430,9 @@
 	</form>
 {/snippet}
 
-<section class="ux-page mx-auto w-full max-w-5xl">
+<section class={`ux-page mx-auto w-full ${inPaymentStep && checkout ? 'max-w-4xl' : 'max-w-5xl'}`}>
 {#if inPaymentStep && checkout}
-	<div class="mb-4">
+	<div>
 		<a
 			href="/odonto/configuracion/suscripcion"
 			onclick={closePaymentStep}
@@ -423,20 +459,13 @@
 		id="pagar"
 		tabindex="-1"
 		aria-labelledby="pagar-titulo"
-		class="ux-card scroll-mt-28 focus:outline-none md:scroll-mt-44 xl:scroll-mt-28"
+		class="ux-card scroll-mt-28 p-5 focus:outline-none sm:p-6 md:scroll-mt-44 md:p-8 xl:scroll-mt-28"
 	>
-		<h1 id="pagar-titulo" class="text-2xl font-bold text-fg sm:text-3xl">Pagá tu suscripción en Mercado Pago</h1>
-		<p class="mt-2 text-sm text-fg-55">
-			Plan Cita Suite: <span class="font-bold text-fg">{money(data.mpAmount)}</span> por mes.{#if data.mpPriceLocked} Precio fijo.{/if}
-		</p>
-		{#if checkout.payerEmail}
-			<p class="mt-1 text-sm text-fg-55">
-				Mercado Pago te va a pedir entrar con la cuenta de
-				<span class="break-words font-bold text-fg">{checkout.payerEmail}</span>.
-			</p>
-		{/if}
+		<h1 id="pagar-titulo" class="text-center text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+			Pagá tu suscripción en Mercado Pago
+		</h1>
 		{#if data.mpEnvironment === 'test'}
-			<div class="ux-alert ux-alert-warning mt-4">
+			<div class="ux-alert ux-alert-warning mt-5">
 				<p class="font-bold">Mercado Pago está en modo de prueba.</p>
 				<p class="mt-1">
 					Abrí el checkout en una ventana privada e ingresá con un comprador de prueba de
@@ -446,29 +475,42 @@
 			</div>
 		{/if}
 		{#if generalError}
-			<p class="ux-alert mt-4" role="alert">{generalError}</p>
+			<p class="ux-alert mt-5" role="alert">{generalError}</p>
 		{/if}
 
-		<div class="mt-6 grid gap-6 sm:grid-cols-2 sm:items-start">
-			<div>
+		<div class="mt-6 grid gap-4 sm:grid-cols-2 sm:items-stretch md:gap-6">
+			<div class="ux-soft-card flex flex-col items-center justify-center gap-5 p-6 text-center md:p-7">
+				<div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent" aria-hidden="true">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7">
+						<rect x="3" y="4" width="18" height="12" rx="2" />
+						<path d="M8 20h8M12 16v4" />
+					</svg>
+				</div>
+				<div class="space-y-1.5">
+					<h2 class="text-lg font-bold text-fg">
+						<span class="sm:hidden">En este dispositivo</span>
+						<span class="hidden sm:inline">En esta computadora</span>
+					</h2>
+					<p class="mx-auto max-w-[16rem] text-sm text-copy-subtle">
+						<span class="sm:hidden">Abrí Mercado Pago directo desde acá.</span>
+						<span class="hidden sm:inline">Abrí Mercado Pago directo en esta ventana.</span>
+					</p>
+				</div>
 				<a
 					href={checkout.initPoint}
 					rel="noopener noreferrer"
-					class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
+					class="ux-btn-primary inline-flex w-full max-w-[16rem] justify-center text-center"
 				>
 					Ir a Mercado Pago
 				</a>
-				<p class="mt-2 text-sm text-copy-subtle">
-					<span class="sm:hidden">Para pagar en este celular.</span>
-					<span class="hidden sm:inline">Para pagar en esta computadora.</span>
-				</p>
 			</div>
-			<div>
-				<p class="font-bold text-fg">
-					<span class="sm:hidden">¿Paga otra persona o desde otro celular?</span>
-					<span class="hidden sm:inline">¿Preferís pagar con el celular?</span>
-				</p>
-				<div class="mt-3 inline-block rounded-xl bg-chip-white p-1 text-ink-n950">
+
+			<div class="ux-soft-card flex flex-col items-center justify-center gap-4 p-3.5 text-center md:p-5 lg:p-7">
+				<h2 class="text-lg font-bold text-fg">
+					<span class="sm:hidden">Desde otro celular</span>
+					<span class="hidden sm:inline">Con tu celular</span>
+				</h2>
+				<div class="inline-block rounded-2xl bg-chip-white p-1 text-ink-n950 shadow-sm lg:p-2">
 					<svg
 						viewBox={`0 0 ${checkout.qr.size} ${checkout.qr.size}`}
 						class="block h-48 w-48 sm:h-52 sm:w-52 md:h-64 md:w-64"
@@ -479,8 +521,8 @@
 						<path d={checkout.qr.path} fill="currentColor" />
 					</svg>
 				</div>
-				<p class="mt-2 text-sm text-copy-subtle">Escanealo con la cámara del celular.</p>
-				<div class="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+				<p class="text-sm text-copy-subtle">Escanealo con la cámara del celular.</p>
+				<div class="flex w-full flex-col justify-center gap-2.5 sm:flex-row sm:flex-wrap">
 					<button type="button" class="ux-btn-secondary" onclick={() => copyCheckoutLink(checkout.initPoint)}>
 						Copiar enlace
 					</button>
@@ -493,33 +535,35 @@
 						Enviar por WhatsApp
 					</a>
 				</div>
-				<p class="mt-2 text-sm font-semibold text-fg-60" role="status">{copyMessage}</p>
+				{#if copyMessage}
+					<p class="text-sm font-semibold text-fg-60" role="status">{copyMessage}</p>
+				{/if}
 				{#if copyFailed}
 					<input
 						bind:this={copyFallback}
 						readonly
 						value={checkout.initPoint}
 						aria-label="Enlace de pago"
-						class="ux-input mt-2"
+						class="ux-input mt-1"
 						onfocus={(event) => event.currentTarget.select()}
 					/>
 				{/if}
 			</div>
 		</div>
 
-		<div class="mt-6 border-t border-line pt-5">
+		<div class="mt-6 flex flex-col items-center justify-between gap-3 border-t border-line pt-5 text-center sm:flex-row sm:text-left">
 			<p class="text-sm text-fg-55">
 				{pollingExpired
 					? 'Cuando termines de pagar, tocá «Ya pagué».'
 					: 'Cuando termines de pagar, esta página se actualiza sola.'}
 			</p>
-			<a href="/odonto/pago/procesando?mp=retorno" class="ux-btn-secondary mt-3 inline-flex">Ya pagué</a>
+			<a href="/odonto/pago/procesando?mp=retorno" class="ux-btn-secondary inline-flex shrink-0">Ya pagué</a>
 		</div>
 
-		<div class="mt-4 flex flex-col items-start gap-1 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
+		<div class="mt-4 flex flex-col items-center justify-center gap-1 border-t border-line pt-3 text-sm sm:flex-row sm:flex-wrap sm:gap-x-8">
 			<button
 				type="button"
-				class="ux-link inline-flex min-h-11 items-center text-left"
+				class="ux-link inline-flex min-h-11 items-center text-center"
 				aria-expanded={showPayerForm}
 				aria-controls="pagar-otra-cuenta"
 				onclick={() => (choosingOtherPayer = !choosingOtherPayer)}
@@ -530,7 +574,7 @@
 				<form method="POST" action="?/subscribe" use:enhance={enhanceRegenerate}>
 					<input type="hidden" name="payer_email" value={checkout.payerEmail} />
 					<input type="hidden" name="nuevo" value="1" />
-					<button type="submit" disabled={mpSubmitting} class="ux-link inline-flex min-h-11 items-center text-left">
+					<button type="submit" disabled={mpSubmitting} class="ux-link inline-flex min-h-11 items-center text-center">
 						¿El enlace no funciona? Generar uno nuevo
 					</button>
 				</form>
@@ -538,7 +582,9 @@
 		</div>
 
 		{#if showPayerForm}
-			{@render payerEmailForm()}
+			<div class="mx-auto mt-4 max-w-md border-t border-line pt-2">
+				{@render payerEmailForm()}
+			</div>
 		{/if}
 	</section>
 {:else}
@@ -762,13 +808,23 @@
 						<p class="text-sm text-fg-55">
 							Tenés un pago pendiente{#if checkout.payerEmail} con <span class="break-words font-bold text-fg">{checkout.payerEmail}</span>{/if}.
 						</p>
-						<a
-							href="/odonto/configuracion/suscripcion?paso=pagar#pagar"
-							onclick={openPaymentStep}
-							class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
-						>
-							Continuar pago
-						</a>
+						{#if isMobileOrTablet}
+							<a
+								href={checkout.initPoint}
+								rel="noopener noreferrer"
+								class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
+							>
+								Continuar pago
+							</a>
+						{:else}
+							<a
+								href="/odonto/configuracion/suscripcion?paso=pagar#pagar"
+								onclick={openPaymentStep}
+								class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
+							>
+								Continuar pago
+							</a>
+						{/if}
 					</div>
 					<div class="mt-3">
 						<button
