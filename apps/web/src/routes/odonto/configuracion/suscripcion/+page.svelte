@@ -432,160 +432,166 @@
 
 <section class={`ux-page mx-auto w-full ${inPaymentStep && checkout ? 'max-w-4xl' : 'max-w-5xl'}`}>
 {#if inPaymentStep && checkout}
-	<div>
-		<a
-			href="/odonto/configuracion/suscripcion"
-			onclick={closePaymentStep}
-			class="group inline-flex w-fit items-center gap-2 rounded-full border border-line-strong bg-fill-13243d-70 px-3 py-2 text-sm font-semibold text-fg-n100 shadow-sm transition hover:-translate-y-0.5 hover:border-accent-600-50 hover:bg-fill-182842 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-accent-600"
-		>
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2.5"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5"
-			>
-				<path d="M19 12H5" />
-				<path d="m12 19-7-7 7-7" />
-			</svg>
-			<span>Volver</span>
-		</a>
-	</div>
-
 	<section
 		id="pagar"
 		tabindex="-1"
 		aria-labelledby="pagar-titulo"
-		class="ux-card scroll-mt-28 p-5 focus:outline-none sm:p-6 md:scroll-mt-44 md:p-8 xl:scroll-mt-28"
+		class="scroll-mt-28 space-y-4 focus:outline-none md:scroll-mt-44 xl:scroll-mt-28"
 	>
-		<h1 id="pagar-titulo" class="text-center text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-			Pagá tu suscripción en Mercado Pago
-		</h1>
-		{#if data.mpEnvironment === 'test'}
-			<div class="ux-alert ux-alert-warning mt-5">
-				<p class="font-bold">Mercado Pago está en modo de prueba.</p>
-				<p class="mt-1">
-					Abrí el checkout en una ventana privada e ingresá con un comprador de prueba de
-					Argentina. No uses tu cuenta personal de Mercado Pago: las tarjetas de prueba se
-					rechazan cuando el comprador o el vendedor pertenece al entorno productivo.
-				</p>
-			</div>
-		{/if}
-		{#if generalError}
-			<p class="ux-alert mt-5" role="alert">{generalError}</p>
-		{/if}
+		<div>
+			<a
+				href="/odonto/configuracion/suscripcion"
+				onclick={closePaymentStep}
+				class="group inline-flex w-fit items-center gap-2 rounded-full border border-line-strong bg-fill-13243d-70 px-3 py-2 text-sm font-semibold text-fg-n100 shadow-sm transition hover:-translate-y-0.5 hover:border-accent-600-50 hover:bg-fill-182842 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-accent-600"
+			>
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5"
+				>
+					<path d="M19 12H5" />
+					<path d="m12 19-7-7 7-7" />
+				</svg>
+				<span>Volver</span>
+			</a>
+		</div>
 
-		<div class="mt-6 grid gap-4 sm:grid-cols-2 sm:items-stretch md:gap-6">
-			<div class="ux-soft-card flex flex-col items-center justify-center gap-5 p-6 text-center md:p-7">
-				<div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent" aria-hidden="true">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7">
-						<rect x="3" y="4" width="18" height="12" rx="2" />
-						<path d="M8 20h8M12 16v4" />
-					</svg>
-				</div>
-				<div class="space-y-1.5">
-					<h2 class="text-lg font-bold text-fg">
-						<span class="sm:hidden">En este dispositivo</span>
-						<span class="hidden sm:inline">En esta computadora</span>
-					</h2>
-					<p class="mx-auto max-w-[16rem] text-sm text-copy-subtle">
-						<span class="sm:hidden">Abrí Mercado Pago directo desde acá.</span>
-						<span class="hidden sm:inline">Abrí Mercado Pago directo en esta ventana.</span>
+		<div class="ux-card p-5 sm:p-6 md:p-7">
+			<h1 id="pagar-titulo" class="text-center text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+				Pagá tu suscripción en Mercado Pago
+			</h1>
+			{#if data.mpEnvironment === 'test'}
+				<div class="ux-alert ux-alert-warning mt-5">
+					<p class="font-bold">Mercado Pago está en modo de prueba.</p>
+					<p class="mt-1">
+						Abrí el checkout en una ventana privada e ingresá con un comprador de prueba de
+						Argentina. No uses tu cuenta personal de Mercado Pago: las tarjetas de prueba se
+						rechazan cuando el comprador o el vendedor pertenece al entorno productivo.
 					</p>
 				</div>
-				<a
-					href={checkout.initPoint}
-					rel="noopener noreferrer"
-					class="ux-btn-primary inline-flex w-full max-w-[16rem] justify-center text-center"
-				>
-					Ir a Mercado Pago
-				</a>
-			</div>
+			{/if}
+			{#if generalError}
+				<p class="ux-alert mt-5" role="alert">{generalError}</p>
+			{/if}
 
-			<div class="ux-soft-card flex flex-col items-center justify-center gap-4 p-3.5 text-center md:p-5 lg:p-7">
-				<h2 class="text-lg font-bold text-fg">
-					<span class="sm:hidden">Desde otro celular</span>
-					<span class="hidden sm:inline">Con tu celular</span>
-				</h2>
-				<div class="inline-block rounded-2xl bg-chip-white p-1 text-ink-n950 shadow-sm lg:p-2">
-					<svg
-						viewBox={`0 0 ${checkout.qr.size} ${checkout.qr.size}`}
-						class="block h-48 w-48 sm:h-52 sm:w-52 md:h-64 md:w-64"
-						role="img"
-						aria-label="Código QR del enlace de pago"
-						shape-rendering="crispEdges"
-					>
-						<path d={checkout.qr.path} fill="currentColor" />
-					</svg>
-				</div>
-				<p class="text-sm text-copy-subtle">Escanealo con la cámara del celular.</p>
-				<div class="flex w-full flex-col justify-center gap-2.5 sm:flex-row sm:flex-wrap">
-					<button type="button" class="ux-btn-secondary" onclick={() => copyCheckoutLink(checkout.initPoint)}>
-						Copiar enlace
-					</button>
+			<div class="mt-5 grid gap-4 sm:grid-cols-2 sm:items-stretch md:gap-5">
+				<div class="ux-soft-card flex flex-col items-center justify-center gap-4 p-5 text-center md:p-6">
+					<div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7">
+							<rect x="3" y="4" width="18" height="12" rx="2" />
+							<path d="M8 20h8M12 16v4" />
+						</svg>
+					</div>
+					<div class="space-y-1">
+						<h2 class="text-lg font-bold text-fg">
+							<span class="sm:hidden">En este dispositivo</span>
+							<span class="hidden sm:inline">En esta computadora</span>
+						</h2>
+						<p class="mx-auto max-w-[16rem] text-sm text-copy-subtle">
+							<span class="sm:hidden">Abrí Mercado Pago directo desde acá.</span>
+							<span class="hidden sm:inline">Abrí Mercado Pago directo en esta ventana.</span>
+						</p>
+					</div>
 					<a
-						href={whatsappHref(checkout.initPoint, checkout.payerEmail)}
-						target="_blank"
+						href={checkout.initPoint}
 						rel="noopener noreferrer"
-						class="ux-btn-secondary inline-flex justify-center text-center"
+						class="ux-btn-primary inline-flex w-full max-w-[16rem] justify-center text-center"
 					>
-						Enviar por WhatsApp
+						Ir a Mercado Pago
 					</a>
 				</div>
-				{#if copyMessage}
-					<p class="text-sm font-semibold text-fg-60" role="status">{copyMessage}</p>
-				{/if}
-				{#if copyFailed}
-					<input
-						bind:this={copyFallback}
-						readonly
-						value={checkout.initPoint}
-						aria-label="Enlace de pago"
-						class="ux-input mt-1"
-						onfocus={(event) => event.currentTarget.select()}
-					/>
+
+				<div class="ux-soft-card flex flex-col items-center justify-center gap-3.5 p-3.5 text-center md:p-5 lg:p-6">
+					<h2 class="text-lg font-bold text-fg">
+						<span class="sm:hidden">Desde otro celular</span>
+						<span class="hidden sm:inline">Con tu celular</span>
+					</h2>
+					<div class="inline-block rounded-2xl bg-chip-white p-1 text-ink-n950 shadow-sm lg:p-2">
+						<svg
+							viewBox={`0 0 ${checkout.qr.size} ${checkout.qr.size}`}
+							class="block h-48 w-48 sm:h-52 sm:w-52 md:h-64 md:w-64"
+							role="img"
+							aria-label="Código QR del enlace de pago"
+							shape-rendering="crispEdges"
+						>
+							<path d={checkout.qr.path} fill="currentColor" />
+						</svg>
+					</div>
+					<p class="text-sm text-copy-subtle">Escanealo con la cámara del celular.</p>
+					<div class="flex w-full flex-col justify-center gap-2 sm:flex-row sm:flex-wrap">
+						<button
+							type="button"
+							class="ux-btn-secondary !px-3.5 text-sm whitespace-nowrap"
+							onclick={() => copyCheckoutLink(checkout.initPoint)}
+						>
+							Copiar enlace
+						</button>
+						<a
+							href={whatsappHref(checkout.initPoint, checkout.payerEmail)}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="ux-btn-secondary inline-flex justify-center !px-3.5 text-center text-sm whitespace-nowrap"
+						>
+							Enviar por WhatsApp
+						</a>
+					</div>
+					{#if copyMessage}
+						<p class="text-sm font-semibold text-fg-60" role="status">{copyMessage}</p>
+					{/if}
+					{#if copyFailed}
+						<input
+							bind:this={copyFallback}
+							readonly
+							value={checkout.initPoint}
+							aria-label="Enlace de pago"
+							class="ux-input mt-1"
+							onfocus={(event) => event.currentTarget.select()}
+						/>
+					{/if}
+				</div>
+			</div>
+
+			<div class="mt-5 flex flex-col items-center justify-between gap-3 border-t border-line pt-4 text-center sm:flex-row sm:text-left">
+				<p class="text-sm text-fg-55">
+					{pollingExpired
+						? 'Cuando termines de pagar, tocá «Ya pagué».'
+						: 'Cuando termines de pagar, esta página se actualiza sola.'}
+				</p>
+				<a href="/odonto/pago/procesando?mp=retorno" class="ux-btn-secondary inline-flex shrink-0">Ya pagué</a>
+			</div>
+
+			<div class="mt-3 flex flex-col items-center justify-center gap-1 border-t border-line pt-2 text-sm sm:flex-row sm:flex-wrap sm:gap-x-8">
+				<button
+					type="button"
+					class="ux-link inline-flex min-h-11 items-center text-center"
+					aria-expanded={showPayerForm}
+					aria-controls="pagar-otra-cuenta"
+					onclick={() => (choosingOtherPayer = !choosingOtherPayer)}
+				>
+					Pagar con otra cuenta de Mercado Pago
+				</button>
+				{#if checkout.payerEmail}
+					<form method="POST" action="?/subscribe" use:enhance={enhanceRegenerate}>
+						<input type="hidden" name="payer_email" value={checkout.payerEmail} />
+						<input type="hidden" name="nuevo" value="1" />
+						<button type="submit" disabled={mpSubmitting} class="ux-link inline-flex min-h-11 items-center text-center">
+							¿El enlace no funciona? Generar uno nuevo
+						</button>
+					</form>
 				{/if}
 			</div>
-		</div>
 
-		<div class="mt-6 flex flex-col items-center justify-between gap-3 border-t border-line pt-5 text-center sm:flex-row sm:text-left">
-			<p class="text-sm text-fg-55">
-				{pollingExpired
-					? 'Cuando termines de pagar, tocá «Ya pagué».'
-					: 'Cuando termines de pagar, esta página se actualiza sola.'}
-			</p>
-			<a href="/odonto/pago/procesando?mp=retorno" class="ux-btn-secondary inline-flex shrink-0">Ya pagué</a>
-		</div>
-
-		<div class="mt-4 flex flex-col items-center justify-center gap-1 border-t border-line pt-3 text-sm sm:flex-row sm:flex-wrap sm:gap-x-8">
-			<button
-				type="button"
-				class="ux-link inline-flex min-h-11 items-center text-center"
-				aria-expanded={showPayerForm}
-				aria-controls="pagar-otra-cuenta"
-				onclick={() => (choosingOtherPayer = !choosingOtherPayer)}
-			>
-				Pagar con otra cuenta de Mercado Pago
-			</button>
-			{#if checkout.payerEmail}
-				<form method="POST" action="?/subscribe" use:enhance={enhanceRegenerate}>
-					<input type="hidden" name="payer_email" value={checkout.payerEmail} />
-					<input type="hidden" name="nuevo" value="1" />
-					<button type="submit" disabled={mpSubmitting} class="ux-link inline-flex min-h-11 items-center text-center">
-						¿El enlace no funciona? Generar uno nuevo
-					</button>
-				</form>
+			{#if showPayerForm}
+				<div class="mx-auto mt-4 max-w-md border-t border-line pt-2">
+					{@render payerEmailForm()}
+				</div>
 			{/if}
 		</div>
-
-		{#if showPayerForm}
-			<div class="mx-auto mt-4 max-w-md border-t border-line pt-2">
-				{@render payerEmailForm()}
-			</div>
-		{/if}
 	</section>
 {:else}
 	<header>
