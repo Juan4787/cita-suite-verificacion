@@ -57,7 +57,7 @@ export type MpCheckoutView = {
 const PENDING_PREAPPROVAL_REUSE_MS = 15 * 60 * 1000;
 // Después de preparar el pago, la página de suscripción lo muestra en su panel (decisión de Juan del 3-dic-2026):
 // se paga en este dispositivo o desde un celular, en lugar de mandar directo a Mercado Pago.
-const MP_CHECKOUT_PANEL_PATH = '/odonto/configuracion/suscripcion#pagar';
+const MP_CHECKOUT_PANEL_PATH = '/odonto/configuracion/suscripcion?paso=pagar#pagar';
 // Adonde vuelve Mercado Pago al terminar. Es pública: quien paga desde su celular no tiene sesión de Cita Suite
 // ahí, y antes caía en la pantalla de ingreso.
 const MP_RETURN_PATH = '/pago/mercadopago';
@@ -113,6 +113,7 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 			demo: true,
 			mpSubscription: null,
 			mpCheckout: null as MpCheckoutView | null,
+			paymentStep: false,
 			mpSubscriptionUnavailable: false,
 			mpAmount: getSubscriptionAmountArs(),
 			mpPriceLocked: false,
@@ -213,6 +214,7 @@ export const load: PageServerLoad = async ({ locals, fetch, cookies, url }) => {
 		demo: false,
 		mpSubscription: mp.subscription,
 		mpCheckout: mpCheckoutFor(mp, mpAmount),
+		paymentStep: url.searchParams.get('paso') === 'pagar',
 		mpSubscriptionUnavailable: mp.unavailable,
 		mpAmount,
 		mpPriceLocked: lockedPrice !== null,

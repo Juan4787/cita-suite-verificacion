@@ -46,6 +46,8 @@ const data = (overrides: Record<string, unknown> = {}, accessState = access()) =
 		grants: [],
 		demo: false,
 		mpSubscription: null,
+		mpCheckout: null,
+		paymentStep: false,
 		mpSubscriptionUnavailable: false,
 		mpAmount: 90000,
 		mpPriceLocked: false,
@@ -206,8 +208,12 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		{ canUseBusiness: false, commercialStatus: 'restricted', visualStatus: 'restricted', paidUntil: null, graceUntil: null },
 		{ access_source: 'internal' }
 	);
-	const renderPanel = (form: unknown = null) =>
-		render(Page, { params: {}, form: form as never, data: data({ mpSubscription: pending, mpCheckout: checkout }, restricted) });
+	const renderPanel = (form: unknown = null, paymentStep = true) =>
+		render(Page, {
+			params: {},
+			form: form as never,
+			data: data({ mpSubscription: pending, mpCheckout: checkout, paymentStep }, restricted)
+		});
 	const answer = (status: string | null) => new Response(JSON.stringify({ status }), { status: 200 });
 
 	it('ofrece pagar acá o desde un celular, con el correo con que hay que entrar', () => {
@@ -227,6 +233,27 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		// El formulario para preparar otro pago queda guardado detrás de «Pagar con otra cuenta».
 		expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument();
 		expect(screen.queryByLabelText('Correo de tu cuenta de Mercado Pago')).not.toBeInTheDocument();
+		// Vista enfocada solo en pagar: sin tarjeta de estado/vencimientos ni Historial.
+		expect(screen.queryByText('Estado de acceso del consultorio.')).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/odonto/configuracion/suscripcion');
+	});
+
+	it('al entrar al resumen con pago pendiente muestra Continuar pago y alterna con Volver sin mezclar vistas (4-dic-2026)', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
+		renderPanel(null, false);
+
+		expect(screen.getByRole('heading', { name: 'Historial' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).not.toBeInTheDocument();
+		const resume = screen.getByRole('link', { name: 'Continuar pago' });
+		await fireEvent.click(resume);
+
+		expect(screen.getByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+		expect(screen.getByRole('heading', { name: 'Historial' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).not.toBeInTheDocument();
 	});
 
 	it('«Pagar con otra cuenta de Mercado Pago» abre el formulario del correo vacío', async () => {

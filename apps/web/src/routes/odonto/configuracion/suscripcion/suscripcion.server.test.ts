@@ -29,7 +29,7 @@ const { load, actions } = await import('./+page.server');
 const BUSINESS_ID = '33333333-3333-4333-8333-333333333333';
 const PAGE_URL = 'https://app.test/odonto/configuracion/suscripcion';
 // Desde el 3-dic-2026 la acción no manda a Mercado Pago: lleva al panel de pago de la página.
-const CHECKOUT_PANEL = '/odonto/configuracion/suscripcion#pagar';
+const CHECKOUT_PANEL = '/odonto/configuracion/suscripcion?paso=pagar#pagar';
 const checkoutUrl = (id: string) => `https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=${id}`;
 
 const ownerContext = (

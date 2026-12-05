@@ -140,11 +140,15 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				// documento sin volver a pedir la página al servidor con la cookie del tema nuevo; recargar fuerza el
 				// documento nuevo en los tres motores.
 				const current = new URL(page.url());
-				if (current.pathname === '/odonto/configuracion/suscripcion' && current.hash === '#pagar') await page.reload();
-				else await page.goto('/odonto/configuracion/suscripcion#pagar');
+				if (current.pathname === '/odonto/configuracion/suscripcion' && current.searchParams.get('paso') === 'pagar') {
+					await page.reload();
+				} else {
+					await page.goto('/odonto/configuracion/suscripcion?paso=pagar#pagar');
+				}
 				await expectRenderedTheme(page, theme);
 				const panel = page.locator('#pagar');
 				await expect(panel.getByRole('heading', { name: PANEL_TITLE })).toBeVisible();
+				await expect(page.getByRole('heading', { name: 'Historial' })).toHaveCount(0);
 				await expect(panel.getByText(PAYER, { exact: true })).toBeVisible();
 
 				const go = panel.getByRole('link', { name: 'Ir a Mercado Pago' });
