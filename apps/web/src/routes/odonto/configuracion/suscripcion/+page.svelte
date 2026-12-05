@@ -5,12 +5,14 @@
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll, pushState } from '$app/navigation';
+	import { createClientReadiness } from '$lib/client/readiness.svelte';
 	import BackLink from '$lib/components/BackLink.svelte';
 	import type { BusinessSubscriptionRow } from '$lib/access/commercial-access';
 	import { visibleCommercialAccessNote } from '$lib/utils/commercial-access-copy';
 	import { formatAccessRemaining, formatDate as formatZonedDate, formatDateTime as formatZonedDateTime } from '$lib/utils/format';
 
 	let { data, form }: PageProps = $props();
+	const client = createClientReadiness();
 
 	const access = $derived(data.context.access);
 	const subscription = $derived((access.subscription ?? {}) as Partial<BusinessSubscriptionRow>);
@@ -71,6 +73,7 @@
 			cancel();
 			localEmailError = issue;
 			payerEmailInput?.focus();
+			void tick().then(() => payerEmailInput?.focus());
 			return;
 		}
 		formData.set('directo', detectMobileOrTablet() || Boolean(data.isMobileOrTablet) ? '1' : '0');
@@ -456,7 +459,7 @@
 	</form>
 {/snippet}
 
-<section class={`ux-page mx-auto w-full ${inPaymentStep && checkout ? 'max-w-xl' : 'max-w-3xl'}`}>
+<section class={`ux-page mx-auto w-full ${inPaymentStep && checkout ? 'max-w-xl' : 'max-w-3xl'}`} data-ready={client.ready ? 'true' : undefined}>
 {#if inPaymentStep && checkout}
 	<section
 		id="pagar"
@@ -833,7 +836,7 @@
 						{/if}
 					</div>
 					<p class="text-xl font-bold text-fg tabular-nums">
-						{money(data.mpAmount)}<span class="text-sm font-semibold text-copy-subtle"> / mes</span>
+						{money(data.mpAmount)}<span class="ml-1 text-sm font-semibold text-copy-subtle">/&nbsp;mes</span>
 					</p>
 				</div>
 				{#if access.commercialStatus === 'active' && access.paidUntil}

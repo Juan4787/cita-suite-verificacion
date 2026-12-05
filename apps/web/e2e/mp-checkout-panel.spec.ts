@@ -265,6 +265,7 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 		const health = await observeRenderHealth(page);
 		await signInWithPassword(page, own.email, PASSWORD);
 		await page.goto('/odonto/configuracion/suscripcion');
+		await expect(page.locator('main section[data-ready="true"]')).toBeVisible();
 
 		// Marca en window para demostrar que validar y mostrar errores en vivo NO recarga la página.
 		await page.evaluate(() => {
