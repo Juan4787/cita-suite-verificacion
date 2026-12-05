@@ -46,6 +46,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({
 				activated: true,
 				mpReturnRequested: true,
@@ -72,6 +73,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 	it('cuando vuelve con solicitud cancelada lo explica en español claro sin códigos crudos', () => {
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({
 				activated: true,
 				mpReturnRequested: true,
@@ -86,6 +88,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 	it('con acceso provisorio muestra confirmación clara con enlace a la agenda y suscripción', () => {
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({
 				activated: true,
 				mpReturnRequested: true,
@@ -103,6 +106,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 	it('con pago acreditado anuncia suscripción activada', () => {
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({
 				activated: true,
 				mpReturnRequested: true,
@@ -117,6 +121,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 	it('con bloqueo manual informa que requiere soporte', () => {
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({ manualBlock: true })
 		});
 
@@ -127,6 +132,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 	it('sin acceso y esperando confirmación prioriza comprobar de nuevo sin mencionar webhook ni inglés', () => {
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({
 				activated: false,
 				mpReturnRequested: true,
@@ -142,6 +148,7 @@ describe('/odonto/pago/procesando (UI)', () => {
 	it('sin acceso y con solicitud cancelada prioriza volver a pagar sin exponer cancelled', () => {
 		render(Page, {
 			params: {},
+			form: null,
 			data: baseData({
 				activated: false,
 				mpReturnRequested: true,

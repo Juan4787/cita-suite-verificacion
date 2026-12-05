@@ -915,7 +915,7 @@
 							{/if}
 						</div>
 						<div class="shrink-0 sm:text-right">
-							{#if grant.amount !== null && grant.amount !== undefined && grant.amount !== ''}
+							{#if grant.amount !== null && grant.amount !== undefined}
 								<p class="font-bold text-fg tabular-nums">{money(grant.amount)}</p>
 							{/if}
 							<time class="block text-sm text-copy-subtle">{formatSummaryDate(grant.created_at)}</time>
