@@ -24,8 +24,10 @@
 	let confirmingCancel = $state(false);
 	// Tras un rechazo, el correo escrito; si no, el de ingreso.
 	// Vacío al empezar: el consultorio escribe el correo de la cuenta de Mercado Pago con la que va a pagar, que puede
-	// ser otro que el de ingreso (18-nov-2026). Tras un error, lo que escribió.
-	const payerEmailValue = $derived(
+	// ser otro que el de ingreso (18-nov-2026). Tras un error, lo que escribió. Es $derived editable con bind:value
+	// (no value={} unidireccional): en Svelte 5 tras hidratar SSR, un value={} que comparte template_effect con
+	// mpSubmitting vuelve a escribir '' en input.value durante onsubmit, antes de que el navegador arme el POST (4-dic-2026).
+	let payerEmailValue = $derived(
 		String((form && 'payerEmail' in form ? form.payerEmail : undefined) ?? '')
 	);
 	const lastChargeRejected = $derived(
@@ -605,7 +607,7 @@
 							required
 							autocomplete="email"
 							placeholder="El correo con el que entrás a Mercado Pago"
-							value={payerEmailValue}
+							bind:value={payerEmailValue}
 							class="ux-input"
 						/>
 					</label>

@@ -166,6 +166,20 @@ describe('correo del pagador (18-nov-2026)', () => {
 		render(Page, { params: {}, form: { message: 'Mercado Pago no aceptó la solicitud.', payerEmail: 'escrita@example.test' } as never, data: data({}, access({}, { access_source: 'mercado_pago' })) });
 		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('escrita@example.test');
 	});
+
+	it('al enviar el formulario nativo conserva el correo escrito aunque deshabilite el botón (4-dic-2026)', async () => {
+		render(Page, { params: {}, form: null, data: data({}, access({}, { access_source: 'mercado_pago' })) });
+		const input = screen.getByLabelText('Correo de tu cuenta de Mercado Pago') as HTMLInputElement;
+		const form = input.closest('form')!;
+		await fireEvent.input(input, { target: { value: 'amigo.lemon@example.test' } });
+		expect(input.value).toBe('amigo.lemon@example.test');
+
+		// En Svelte 5, si value={} es unidireccional y comparte template_effect con mpSubmitting,
+		// el onsubmit vacía input.value antes de que el navegador arme el cuerpo del POST.
+		await fireEvent.submit(form);
+		expect(input.value).toBe('amigo.lemon@example.test');
+		expect(Object.fromEntries(new FormData(form))).toEqual({ payer_email: 'amigo.lemon@example.test' });
+	});
 });
 
 describe('panel de pago: en este dispositivo o desde un celular (decisión de Juan del 3-dic-2026)', () => {

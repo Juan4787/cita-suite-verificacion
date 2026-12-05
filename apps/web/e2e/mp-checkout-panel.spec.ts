@@ -241,6 +241,33 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 		await health.assertAndAttach(info, 'panel-de-pago-salud');
 	});
 
+	test('@candidate-behavior el formulario de suscripción hidratado envía el correo escrito al servidor (4-dic-2026)', async ({ page }, info) => {
+		const own = fixture!;
+		// Con la suscripción anterior cancelada, el servidor entrega el formulario de pago en el primer HTML (SSR).
+		// Antes del 4-dic-2026, value={} unidireccional junto a onsubmit={() => (mpSubmitting = true)} pisaba
+		// input.value con '' tras hidratar y el servidor recibía payer_email vacío.
+		await write(admin().from('mp_subscriptions').update({ status: 'cancelled' }).eq('preapproval_id', own.preapprovalId));
+		const health = await observeRenderHealth(
+			page,
+			(failure) => failure.status === 400 && failure.method === 'POST' && failure.path === '/odonto/configuracion/suscripcion',
+			1
+		);
+		await signInWithPassword(page, own.email, PASSWORD);
+		await page.goto('/odonto/configuracion/suscripcion');
+
+		// Un correo con «+» alcanza para comprobar que el servidor recibió lo escrito sin tocar Mercado Pago.
+		const typed = 'pagador+prueba@example.test';
+		const input = page.getByLabel('Correo de tu cuenta de Mercado Pago');
+		await expect(input).toHaveValue('');
+		await input.fill(typed);
+		await page.getByRole('button', { name: 'Activar suscripción con Mercado Pago' }).click();
+
+		await expect(page.getByText(/Mercado Pago no acepta correos con «\+»/)).toBeVisible();
+		await expect(page.getByText('Escribí el correo de tu cuenta de Mercado Pago.')).toHaveCount(0);
+		await expect(page.getByLabel('Correo de tu cuenta de Mercado Pago')).toHaveValue(typed);
+		await health.assertAndAttach(info, 'formulario-suscripcion-salud');
+	});
+
 	test('@candidate-behavior el celular de quien pagó vuelve a una página propia, sin pedir ingresar', async ({ browser }, info) => {
 		test.setTimeout(240_000);
 		const layout: (LayoutIssue & { theme: string; width: number })[] = [];
