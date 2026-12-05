@@ -163,7 +163,7 @@ test.describe('Acceso comercial bloqueado', () => {
 		await page.getByLabel('Correo de tu cuenta de Mercado Pago').fill(process.env.E2E_MP_PAYER_EMAIL ?? 'comprador.e2e@example.com');
 		await cta.click();
 		await page.waitForURL((url) => url.pathname === '/odonto/configuracion/suscripcion' && url.hash === '#pagar', { timeout: 45_000 });
-		const go = page.locator('#pagar').getByRole('link', { name: 'Ir a Mercado Pago' });
+		const go = page.locator('#pagar').getByRole('link', { name: 'Pagar desde esta computadora' });
 		await expect(go).toHaveAttribute('href', /mercadopago/);
 		await go.click();
 		await page.waitForURL(/mercadopago|mercadolibre/, { timeout: 45_000 });

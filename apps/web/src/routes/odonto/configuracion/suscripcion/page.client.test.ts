@@ -6,7 +6,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const navigation = vi.hoisted(() => ({ goto: vi.fn(async () => {}), invalidateAll: vi.fn(async () => {}) }));
+const navigation = vi.hoisted(() => ({
+	goto: vi.fn(async () => {}),
+	invalidateAll: vi.fn(async () => {}),
+	pushState: vi.fn()
+}));
 vi.mock('$app/navigation', () => navigation);
 
 import Page from './+page.svelte';
@@ -217,14 +221,16 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		});
 	const answer = (status: string | null) => new Response(JSON.stringify({ status }), { status: 200 });
 
-	it('en PC ofrece pagar acá o desde un celular sin texto redundante de plan ni correo', () => {
+	it('en PC muestra el QR como protagonista minimalista y deja pagar desde PC en jerarquía mínima', () => {
 		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
 		renderPanel();
 
-		expect(screen.getByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Pagá con Mercado Pago' })).toBeInTheDocument();
 		expect(screen.queryByText(/Plan Cita Suite:/)).not.toBeInTheDocument();
 		expect(screen.queryByText(/Mercado Pago te va a pedir entrar/)).not.toBeInTheDocument();
-		expect(screen.getByRole('link', { name: 'Ir a Mercado Pago' })).toHaveAttribute('href', LINK);
+		const pcLink = screen.getByRole('link', { name: 'Pagar desde esta computadora' });
+		expect(pcLink).toHaveAttribute('href', LINK);
+		expect(pcLink).not.toHaveClass('ux-btn-primary');
 		const qr = screen.getByRole('img', { name: 'Código QR del enlace de pago' });
 		expect(qr).toHaveAttribute('viewBox', '0 0 29 29');
 		expect(qr.querySelector('path')).toHaveAttribute('d', 'M4 4h7v1h-7z');
@@ -233,7 +239,7 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		expect(text).toContain('pagador@example.test');
 		expect(text).toContain(LINK);
 		expect(screen.getByRole('link', { name: 'Ya pagué' })).toHaveAttribute('href', '/odonto/pago/procesando?mp=retorno');
-		// El formulario para preparar otro pago queda guardado detrás de «Pagar con otra cuenta».
+		// El formulario para preparar otro pago queda guardado detrás de «Usar otra cuenta».
 		expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument();
 		expect(screen.queryByLabelText('Correo de tu cuenta de Mercado Pago')).not.toBeInTheDocument();
 		// Vista enfocada solo en pagar: sin tarjeta de estado/vencimientos ni Historial.
@@ -254,23 +260,27 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		renderPanel(null, false);
 
 		expect(screen.getByRole('heading', { name: 'Historial' })).toBeInTheDocument();
-		expect(screen.queryByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Pagá con Mercado Pago' })).not.toBeInTheDocument();
 		const resume = screen.getByRole('link', { name: 'Continuar pago' });
 		await fireEvent.click(resume);
 
-		expect(screen.getByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Pagá con Mercado Pago' })).toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
+		expect(navigation.pushState).toHaveBeenCalledWith('/odonto/configuracion/suscripcion?paso=pagar#pagar', {});
+		expect(navigation.goto).not.toHaveBeenCalled();
 
 		await fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
 		expect(screen.getByRole('heading', { name: 'Historial' })).toBeInTheDocument();
-		expect(screen.queryByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Pagá con Mercado Pago' })).not.toBeInTheDocument();
+		expect(navigation.pushState).toHaveBeenCalledWith('/odonto/configuracion/suscripcion', {});
+		expect(navigation.goto).not.toHaveBeenCalled();
 	});
 
-	it('«Pagar con otra cuenta de Mercado Pago» abre el formulario del correo vacío', async () => {
+	it('«Usar otra cuenta» abre el formulario del correo vacío', async () => {
 		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
 		renderPanel();
 
-		const toggle = screen.getByRole('button', { name: 'Pagar con otra cuenta de Mercado Pago' });
+		const toggle = screen.getByRole('button', { name: 'Usar otra cuenta' });
 		expect(toggle).toHaveAttribute('aria-expanded', 'false');
 		await fireEvent.click(toggle);
 
@@ -284,14 +294,14 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		renderPanel({ message: 'Revisá el correo: no parece una dirección válida.', payerEmail: 'otra@example' });
 
 		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('otra@example');
-		expect(screen.getByRole('button', { name: 'Pagar con otra cuenta de Mercado Pago' })).toHaveAttribute('aria-expanded', 'true');
+		expect(screen.getByRole('button', { name: 'Usar otra cuenta' })).toHaveAttribute('aria-expanded', 'true');
 	});
 
-	it('«Generar uno nuevo» manda el mismo correo y la marca de enlace nuevo', () => {
+	it('«Generar nuevo enlace» manda el mismo correo y la marca de enlace nuevo', () => {
 		vi.stubGlobal('fetch', vi.fn(async () => answer('pending')));
 		renderPanel();
 
-		const form = screen.getByRole('button', { name: '¿El enlace no funciona? Generar uno nuevo' }).closest('form')!;
+		const form = screen.getByRole('button', { name: 'Generar nuevo enlace' }).closest('form')!;
 		expect(form).toHaveAttribute('action', '?/subscribe');
 		expect(Object.fromEntries(new FormData(form))).toEqual({ payer_email: 'pagador@example.test', nuevo: '1' });
 	});
@@ -370,7 +380,7 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 	it('una solicitud pendiente sin panel, por ejemplo de otro precio, sigue con el formulario', () => {
 		render(Page, { params: {}, form: null, data: data({ mpSubscription: pending, mpCheckout: null }, restricted) });
 
-		expect(screen.queryByRole('heading', { name: 'Pagá tu suscripción en Mercado Pago' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Pagá con Mercado Pago' })).not.toBeInTheDocument();
 		expect(screen.getByText(/para «pagador@example.test»/)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument();
 	});

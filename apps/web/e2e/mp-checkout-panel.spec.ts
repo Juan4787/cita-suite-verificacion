@@ -24,7 +24,7 @@ const CONTROLS = ['a', 'button', 'input:not(.ux-native-source):not(.sr-only):not
 	.join(', ');
 // 640 es el ancho más angosto con dos columnas: el código y los botones tienen ahí su columna más chica.
 const WIDTHS = [320, 360, 390, 430, 600, 640, 768, 1024, 1280, 1440];
-const PANEL_TITLE = 'Pagá tu suscripción en Mercado Pago';
+const PANEL_TITLE = 'Pagá con Mercado Pago';
 const PASSWORD = 'E2ePagoCelular!2026';
 const PAYER = 'pagador.celular@example.test';
 
@@ -152,25 +152,28 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				await expect(panel.getByText(/Plan Cita Suite:/)).toHaveCount(0);
 				await expect(panel.getByText(/Mercado Pago te va a pedir entrar/)).toHaveCount(0);
 
-				const go = panel.getByRole('link', { name: 'Ir a Mercado Pago' });
+				const go = panel.getByRole('link', { name: 'Pagar desde esta computadora' });
 				await expect(go).toHaveAttribute('href', own.checkoutUrl);
+				await expect(go).not.toHaveClass(/ux-btn-primary/);
 				const qr = panel.getByRole('img', { name: 'Código QR del enlace de pago' });
 				await expect(qr).toBeVisible();
 				const qrBox = await box(page, qr);
 				const goBox = await box(page, go);
-				// Un código cómodo de escanear desde una pantalla, y cuadrado. Desde 768 px se escanea desde la computadora:
-				// más grande, porque a la misma distancia del celular zbar leyó 10 de 10 fotos con 272 px y 2 de 10 con
-				// 221 (docs/plans/cobros-mercadopago-20261118.md, sección 11.13).
-				const minimum = width >= 768 ? 250 : 180;
+				// Un código cómodo de escanear desde una pantalla, y cuadrado. Desde 640 px mide 272 px (10/10 en zbar).
+				const minimum = width >= 640 ? 250 : 180;
 				if (qrBox.width < minimum) panelIssues.push({ check: 'qr-small', theme, width, detail: `${Math.round(qrBox.width)} px, mínimo ${minimum}` });
 				expect(Math.abs(qrBox.width - qrBox.height)).toBeLessThanOrEqual(1);
-				// El recuadro blanco del código no se sale de su columna.
-				const overflow = await qr.evaluate((svg) => {
+				// El recuadro blanco del código no se sale de su columna y está centrado simétricamente.
+				const qrAlignment = await qr.evaluate((svg) => {
 					const paper = (svg.parentElement as HTMLElement).getBoundingClientRect();
 					const column = (svg.parentElement!.parentElement as HTMLElement).getBoundingClientRect();
-					return Math.round(paper.right - column.right);
+					return {
+						overflow: Math.round(paper.right - column.right),
+						asymmetry: Math.round(Math.abs((paper.left - column.left) - (column.right - paper.right)))
+					};
 				});
-				if (overflow > 0) panelIssues.push({ check: 'qr-overflow', theme, width, detail: `${overflow} px fuera de la columna` });
+				if (qrAlignment.overflow > 0) panelIssues.push({ check: 'qr-overflow', theme, width, detail: `${qrAlignment.overflow} px fuera de la columna` });
+				expect(qrAlignment.asymmetry).toBeLessThanOrEqual(2);
 				// Así llega quien tocó «Activar»: el navegador salta a #pagar. La barra fija de arriba no tapa el título.
 				const arrival = await page.evaluate(() => {
 					document.getElementById('pagar')!.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -185,9 +188,8 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 				});
 				if (arrival.title < arrival.inset)
 					panelIssues.push({ check: 'title-covered', theme, width, detail: `título en ${arrival.title} px, barra hasta ${arrival.inset} px` });
-				// En el teléfono el botón va primero; en pantallas anchas, el código queda a su derecha.
-				if (width < 640) expect(goBox.y + goBox.height).toBeLessThanOrEqual(qrBox.y);
-				else expect(qrBox.x).toBeGreaterThanOrEqual(goBox.x + goBox.width);
+				// Jerarquía minimalista (decisión de Juan del 4-dic-2026): el QR es protagonista arriba y «Pagar desde esta computadora» queda abajo.
+				expect(qrBox.y + qrBox.height).toBeLessThanOrEqual(goBox.y);
 				// Negro sobre blanco en los dos modos: las cámaras leen mal un código invertido.
 				expect(
 					await qr.evaluate((svg) => ({
@@ -221,12 +223,31 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 		// Una sola comparación: si algo falla, el mensaje muestra todos los problemas de todos los anchos juntos.
 		expect({ layout, contrast, panel: panelIssues }).toEqual({ layout: [], contrast: [], panel: [] });
 
-		// «Pagar con otra cuenta» abre el formulario del correo, vacío.
+		// «Usar otra cuenta» abre el formulario del correo, vacío.
 		const panel = page.locator('#pagar');
-		const other = panel.getByRole('button', { name: 'Pagar con otra cuenta de Mercado Pago' });
+		const other = panel.getByRole('button', { name: 'Usar otra cuenta' });
 		await other.click();
 		await expect(other).toHaveAttribute('aria-expanded', 'true');
 		await expect(page.getByLabel('Correo de tu cuenta de Mercado Pago')).toHaveValue('');
+
+		// Transición sin parpadeo: «Volver» y «Continuar pago» alternan sin disparar esqueleto de carga.
+		await page.evaluate(() => {
+			(window as unknown as { __sawSkeleton?: boolean }).__sawSkeleton = false;
+			const main = document.querySelector('main');
+			if (!main) return;
+			const obs = new MutationObserver(() => {
+				if (main.getAttribute('aria-busy') === 'true' || main.querySelector('.skeleton-base')) {
+					(window as unknown as { __sawSkeleton?: boolean }).__sawSkeleton = true;
+				}
+			});
+			obs.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy'] });
+		});
+		await panel.getByRole('link', { name: 'Volver' }).click();
+		await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
+		await page.getByRole('link', { name: 'Continuar pago' }).click();
+		await expect(panel.getByRole('heading', { name: PANEL_TITLE })).toBeVisible();
+		await page.waitForTimeout(300);
+		expect(await page.evaluate(() => (window as unknown as { __sawSkeleton?: boolean }).__sawSkeleton)).toBe(false);
 
 		// El aviso de Mercado Pago marca la solicitud autorizada: la página sigue sola a la confirmación.
 		await write(admin().from('mp_subscriptions').update({ status: 'authorized' }).eq('preapproval_id', own.preapprovalId));
