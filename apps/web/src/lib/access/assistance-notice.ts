@@ -24,6 +24,6 @@ export const assistanceNoticeMode = ({
 	if (isAssisting) return assistance.status === 'active' ? 'assisting' : null;
 	if (assistance.status === 'active') return assistance.showBanner ? 'active' : null;
 	if (assistance.status !== 'available' && assistance.showBanner) return 'ended';
-	const configuring = ['/odonto/configuracion', '/odonto/profesionales', '/odonto/mis-preguntas'].some((path) => pathname.startsWith(path));
+	const configuring = ['/odonto/configuracion', '/odonto/profesionales', '/odonto/mis-preguntas', '/odonto/pago'].some((path) => pathname.startsWith(path));
 	return !configuring && assistance.canActivate ? 'offer' : null;
 };

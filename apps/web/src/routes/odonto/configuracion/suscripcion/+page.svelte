@@ -8,7 +8,7 @@
 	import BackLink from '$lib/components/BackLink.svelte';
 	import type { BusinessSubscriptionRow } from '$lib/access/commercial-access';
 	import { visibleCommercialAccessNote } from '$lib/utils/commercial-access-copy';
-	import { formatAccessRemaining, formatDateTime as formatZonedDateTime } from '$lib/utils/format';
+	import { formatAccessRemaining, formatDate as formatZonedDate, formatDateTime as formatZonedDateTime } from '$lib/utils/format';
 
 	let { data, form }: PageProps = $props();
 
@@ -308,28 +308,35 @@
 	const mainTitle = $derived.by(() => {
 		if (isInitialActivation) return 'Activá tu suscripción';
 		if (access.commercialStatus === 'active' || access.commercialStatus === 'grace') {
-			return 'Suscripción de Cita Suite';
+			return 'Suscripción';
 		}
 		if (isManualBlock) return 'Tu cuenta requiere soporte';
 		return 'Tu acceso a Cita Suite venció';
 	});
 	const mainDescription = $derived.by(() => {
 		if (isInitialActivation) {
-			return 'Tu cuenta ya está creada. Activá tu suscripción para comenzar a gestionar turnos, pacientes y tu agenda.';
-		}
-		if (manualPlanInForce) return 'Gestioná el acceso del consultorio.';
-		if (access.commercialStatus === 'active' || access.commercialStatus === 'grace') {
-			return 'Gestioná el acceso del consultorio y la suscripción mensual.';
+			return 'Tu cuenta ya está creada. Activá tu suscripción para empezar a usar Cita Suite.';
 		}
 		if (isManualBlock) {
-			return 'El acceso fue suspendido por el administrador del sistema. Contactá soporte; un pago no lo reactiva automáticamente.';
+			return 'El acceso fue pausado por el administrador. Contactá soporte; un pago no lo reactiva automáticamente.';
 		}
-		return 'Tu agenda, pacientes y configuración siguen guardados. Activá tu suscripción para volver a usar Cita Suite.';
+		if (access.commercialStatus === 'restricted' || access.commercialStatus === 'archived') {
+			return 'Tu agenda, pacientes y configuración siguen guardados. Activá tu suscripción para volver a entrar.';
+		}
+		return '';
 	});
 
 	const businessTimeZone = $derived(data.context.business.timezone);
 	const formatDateTime = (value?: string | null, empty = 'No vence') =>
 		value ? formatZonedDateTime(value, businessTimeZone) : empty;
+	const formatSummaryDate = (value?: string | null, includeTime = false, empty = 'Sin fecha') =>
+		value ? (includeTime ? formatZonedDateTime(value, businessTimeZone) : formatZonedDate(value, businessTimeZone)) : empty;
+	const showTimeOnPaidUntil = $derived(
+		provisionalInForce ||
+			(typeof access.hoursUntilExpiration === 'number' &&
+				access.hoursUntilExpiration > 0 &&
+				access.hoursUntilExpiration <= 48)
+	);
 
 	const money = (value?: number | string | null) => {
 		if (value === null || value === undefined || value === '') return 'Sin registrar';
@@ -338,28 +345,41 @@
 		return parsed.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 	};
 
+	const MP_AUTO_CREDITED_NOTE = /^Pago de Mercado Pago\s+(\d+)\s+acreditado automáticamente\.?$/i;
+
 	const grantTitle = (grant: { operation: string; source?: string | null }) => {
 		if (grant.operation === 'set_permanent') return 'Acceso permanente';
 		if (grant.operation === 'grant_access' || grant.operation === 'extend_access') return 'Acceso actualizado';
-		if (grant.operation === 'payment_registered') return grant.source === 'mercado_pago' ? 'Pago de Mercado Pago' : 'Pago registrado';
+		if (grant.operation === 'payment_registered') return grant.source === 'mercado_pago' ? 'Pago con Mercado Pago' : 'Pago registrado';
 		if (grant.operation === 'payment_cancelled') return 'Reembolso o contracargo';
 		if (grant.operation === 'provisional_access') return 'Acceso provisorio';
 		return 'Cambio registrado';
 	};
 
-	const howToContinue = $derived.by(() => {
-		if (access.isPermanent) return 'Contactá soporte del sistema.';
-		if (isManualBlock) return 'Contactá soporte.';
-		if (manualPlanInForce) {
-			return access.visualStatus === 'expiring'
-				? 'Tu plan manual vence pronto. Coordiná la renovación con soporte antes del vencimiento.'
-				: 'Tu plan está pago: no necesitás suscribirte ahora.';
+	const grantSummaryLine = (grant: {
+		operation: string;
+		is_permanent_grant?: boolean | null;
+		paid_until_after?: string | null;
+		note?: string | null;
+	}) => {
+		const parts: string[] = [];
+		if (grant.is_permanent_grant) {
+			parts.push('Sin vencimiento');
+		} else if (grant.paid_until_after) {
+			parts.push(`Vigente hasta el ${formatSummaryDate(grant.paid_until_after, grant.operation === 'provisional_access')}`);
 		}
-		if (mpSub?.status === 'authorized') return 'Tu suscripción se renueva sola cada mes con Mercado Pago.';
-		if (mpSub?.status === 'paused') return 'Tu suscripción está pausada en Mercado Pago.';
-		if (checkout) return 'Tenés un pago pendiente con Mercado Pago más abajo.';
-		return 'Activá la suscripción con Mercado Pago más abajo.';
-	});
+		const autoMatch = grant.note ? MP_AUTO_CREDITED_NOTE.exec(grant.note.trim()) : null;
+		if (autoMatch) {
+			parts.push(`Comprobante ${autoMatch[1]}`);
+		}
+		return parts.join(' ·\u00a0');
+	};
+
+	const grantExtraNote = (grant: { note?: string | null }) => {
+		const trimmed = grant.note?.trim() ?? '';
+		if (!trimmed || MP_AUTO_CREDITED_NOTE.test(trimmed)) return '';
+		return trimmed;
+	};
 
 	const statusLabel = $derived.by(() => {
 		if (!access.commercialAccessEnabled) return 'Acceso pausado';
@@ -436,7 +456,7 @@
 	</form>
 {/snippet}
 
-<section class={`ux-page mx-auto w-full ${inPaymentStep && checkout ? 'max-w-xl' : 'max-w-5xl'}`}>
+<section class={`ux-page mx-auto w-full ${inPaymentStep && checkout ? 'max-w-xl' : 'max-w-3xl'}`}>
 {#if inPaymentStep && checkout}
 	<section
 		id="pagar"
@@ -599,192 +619,186 @@
 {:else}
 	<header>
 		{#if access.canUseBusiness}
-			<BackLink href="/odonto/configuracion" label="Configuración" class="mb-5" />
+			<BackLink href="/odonto/configuracion" label="Configuración" class="mb-4" />
 		{/if}
 		<h1 class="ux-title">{mainTitle}</h1>
-		<p class="ux-subtitle">{mainDescription}</p>
+		{#if mainDescription}
+			<p class="ux-subtitle">{mainDescription}</p>
+		{/if}
 	</header>
 
-	<div class="ux-card">
-		<div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-			<div>
-				<span class={statusClass}>{statusLabel}</span>
-				<h2 class="mt-4 text-3xl font-bold text-fg">{data.context.business.name}</h2>
-				<p class="mt-2 text-sm text-fg-55">
-					{access.isPermanent ? 'Tu cuenta no tiene vencimiento.' : 'Estado de acceso del consultorio.'}
-				</p>
+	<div class="ux-card p-5 sm:p-7">
+		<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2.5">
+					<h2 class="text-xl font-bold tracking-tight text-fg">{data.context.business.name}</h2>
+					<span class={statusClass}>{statusLabel}</span>
+				</div>
+				{#if access.commercialStatus === 'grace' && access.graceUntil}
+					<p class="mt-1.5 text-sm font-semibold text-warning">
+						Límite antes de suspensión: {formatSummaryDate(access.graceUntil, true)}
+					</p>
+				{:else if access.commercialStatus === 'restricted' && !isInitialActivation && access.restrictedUntil}
+					<p class="mt-1.5 text-sm text-copy-subtle">
+						Tus datos se conservan hasta el {formatSummaryDate(access.restrictedUntil)}.
+					</p>
+				{/if}
 			</div>
-			<div class="grid gap-3 sm:grid-cols-2 lg:min-w-[34rem]">
-				<div class="ux-soft-card p-4">
-					<p class="text-sm font-bold text-copy-subtle">Vencimiento</p>
-					<p class="mt-2 font-bold text-fg">{access.isPermanent ? 'No vence' : formatDateTime(access.paidUntil, 'Sin pago registrado')}</p>
-				</div>
-				<div class="ux-soft-card p-4">
-					<p class="text-sm font-bold text-copy-subtle">Límite antes de suspensión</p>
-					<p class="mt-2 font-bold text-fg">{access.isPermanent ? 'No vence' : formatDateTime(access.graceUntil, 'Sin pago registrado')}</p>
-				</div>
-				<div class="ux-soft-card p-4">
-					<p class="text-sm font-bold text-copy-subtle">Límite antes de archivo</p>
-					<p class="mt-2 font-bold text-fg">{access.isPermanent ? 'No vence' : formatDateTime(access.restrictedUntil, 'Sin fecha')}</p>
-				</div>
-				<div class="ux-soft-card p-4">
-					<p class="text-sm font-bold text-copy-subtle">Último pago</p>
-					<p class="mt-2 font-bold text-fg">{money(subscription.last_payment_amount)}</p>
-				</div>
-			</div>
-		</div>
 
-		<div class="mt-6 grid gap-3 md:grid-cols-2">
-			<div class="ux-soft-card p-4">
-				<p class="text-sm font-bold text-copy-subtle">Última actualización</p>
-				<p class="mt-2 font-bold text-fg">{formatDateTime(subscription.updated_at, 'Sin registrar')}</p>
-			</div>
-			<div class="ux-soft-card p-4">
-				<p class="text-sm font-bold text-copy-subtle">Cómo continuar</p>
-				<p class="mt-2 font-bold text-fg">{howToContinue}</p>
-			</div>
+			{#if access.isPermanent}
+				<div class="shrink-0 sm:text-right">
+					<p class="text-sm text-copy-subtle">Acceso</p>
+					<p class="mt-0.5 text-base font-bold text-fg">Sin vencimiento</p>
+				</div>
+			{:else if access.paidUntil}
+				<div class="shrink-0 sm:text-right">
+					<p class="text-sm text-copy-subtle">
+						{access.commercialStatus === 'grace' || access.commercialStatus === 'restricted' || access.commercialStatus === 'archived'
+							? 'Venció el'
+							: 'Vigente hasta'}
+					</p>
+					<p class="mt-0.5 text-base font-bold text-fg">
+						{formatSummaryDate(access.paidUntil, showTimeOnPaidUntil)}
+					</p>
+				</div>
+			{/if}
 		</div>
 
 		{#if accessNote}
-			<p class={`ux-alert mt-5 ${access.canUseBusiness ? 'ux-alert-success' : 'ux-alert-warning'}`}>
+			<p class={`ux-alert mt-4 ${access.canUseBusiness ? 'ux-alert-success' : 'ux-alert-warning'}`}>
 				{accessNote}
 			</p>
 		{/if}
-	</div>
-
-	{#if manualPlanInForce}
-		<div class="ux-card">
-			<h2 class="ux-section-title">Tu plan</h2>
-			{#if access.visualStatus === 'expiring'}
-				<p class="ux-alert ux-alert-warning mt-4" role="status">
-					Tu plan manual vence el {formatDateTime(access.paidUntil, 'próximo vencimiento')}. Coordiná la
-					renovación con soporte antes de esa fecha para evitar interrupciones en la agenda y las reservas online.
+		{#if provisionalInForce}
+			<p class="ux-alert ux-alert-success mt-4">
+				Tenés acceso provisorio hasta el {formatDateTime(access.paidUntil, 'momento del primer cobro')}, mientras
+				Mercado Pago procesa el primer cobro (puede tardar hasta una hora). Al acreditarse, el acceso se extiende solo.
+			</p>
+		{/if}
+		{#if data.mpEnvironment === 'test' && !manualPlanInForce && !access.isPermanent}
+			<div class="ux-alert ux-alert-warning mt-4">
+				<p class="font-bold">Mercado Pago está en modo de prueba.</p>
+				<p class="mt-1">
+					Abrí el checkout en una ventana privada e ingresá con un comprador de prueba de
+					Argentina. No uses tu cuenta personal de Mercado Pago: las tarjetas de prueba se
+					rechazan cuando el comprador o el vendedor pertenece al entorno productivo.
+				</p>
+			</div>
+		{/if}
+		{#if generalError}
+			<p class="ux-alert mt-4" role="alert">{generalError}</p>
+		{/if}
+		{#if form?.success}
+			<p class="ux-alert ux-alert-success mt-4">{form.message}</p>
+		{/if}
+		{#if mpReturn}
+			{#if mpReturn.accessBlocked}
+				<p class="ux-alert ux-alert-warning mt-4">
+					Tu pago se registró correctamente, pero la habilitación del acceso requiere una
+					revisión del administrador. Ya quedó avisado.
+				</p>
+			{:else if mpPaid}
+				<p class="ux-alert ux-alert-success mt-4">
+					¡Pago acreditado! Tu acceso ya está activo y se renueva automáticamente cada mes.
+				</p>
+			{:else if mpReturn.subscriptionStatus === 'authorized' && !provisionalInForce}
+				<p class="ux-alert ux-alert-success mt-4">
+					Suscripción autorizada. Mercado Pago puede tardar hasta una hora en procesar el
+					primer cobro; tu acceso se acredita solo.
+				</p>
+			{:else if mpReturn.subscriptionStatus === 'authorized'}
+				<p class="ux-alert ux-alert-success mt-4">
+					Suscripción autorizada. Ya podés usar Cita Suite con el acceso provisorio de arriba.
+				</p>
+			{:else if mpReturn.subscriptionStatus === 'pending'}
+				<p class="ux-alert ux-alert-warning mt-4">
+					La autorización quedó pendiente en Mercado Pago. Si la completaste recién, dale
+					unos minutos; si no, podés retomarla desde acá.
 				</p>
 			{:else}
-				<p class="mt-2 text-sm text-fg-55">
-					Tu plan está pago hasta el {formatDateTime(access.paidUntil, 'vencimiento de tu plan')}. No necesitás
-					suscribirte ahora: te avisamos con 30 días de anticipación para coordinar la renovación.
+				<p class="ux-alert ux-alert-warning mt-4">
+					Todavía no vimos una suscripción activa. Si autorizaste el débito recién, se
+					acredita sola en unos minutos.
 				</p>
 			{/if}
-		</div>
-	{:else if !access.isPermanent}
-		<div class="ux-card">
-			<h2 class="ux-section-title">Suscripción con Mercado Pago</h2>
-			<p class="mt-2 text-sm text-fg-55">
-				Plan Cita Suite: <span class="font-bold text-fg">{money(data.mpAmount)}</span> por mes.{#if data.mpPriceLocked} Precio fijo para tu consultorio.{/if}
+		{:else if data.mpReturnFailed}
+			<p class="ux-alert ux-alert-warning mt-4">
+				No pudimos confirmar con Mercado Pago en este momento. Si autorizaste la
+				suscripción, el pago se acredita automáticamente; no hace falta pagar de nuevo.
 			</p>
-			{#if provisionalInForce}
-				<p class="ux-alert ux-alert-success mt-4">
-					Tenés acceso provisorio hasta el {formatDateTime(access.paidUntil, 'momento del primer cobro')}, mientras
-					Mercado Pago procesa el primer cobro, que puede tardar hasta una hora. Cuando se acredite, el acceso
-					se extiende solo.
-				</p>
-			{/if}
-			{#if data.mpEnvironment === 'test'}
-				<div class="ux-alert ux-alert-warning mt-4">
-					<p class="font-bold">Mercado Pago está en modo de prueba.</p>
-					<p class="mt-1">
-						Abrí el checkout en una ventana privada e ingresá con un comprador de prueba de
-						Argentina. No uses tu cuenta personal de Mercado Pago: las tarjetas de prueba se
-						rechazan cuando el comprador o el vendedor pertenece al entorno productivo.
-					</p>
-				</div>
-			{/if}
-			{#if access.commercialStatus === 'active' && access.paidUntil && !data.mpSubscriptionUnavailable && mpSub?.status !== 'authorized' && mpSub?.status !== 'paused'}
-				<p class="mt-2 text-sm text-fg-55">
-					Tu tiempo vigente se conserva: cada cobro suma un mes a tu vencimiento actual.
-				</p>
-			{/if}
+		{/if}
 
-			{#if generalError}
-				<p class="ux-alert mt-4" role="alert">{generalError}</p>
-			{/if}
-			{#if form?.success}
-				<p class="ux-alert ux-alert-success mt-4">{form.message}</p>
-			{/if}
-
-			{#if mpReturn}
-				{#if mpReturn.accessBlocked}
-					<p class="ux-alert ux-alert-warning mt-4">
-						Tu pago se registró correctamente, pero la habilitación del acceso requiere una
-						revisión del administrador. Ya quedó avisado.
-					</p>
-				{:else if mpPaid}
-					<p class="ux-alert ux-alert-success mt-4">
-						¡Pago acreditado! Tu acceso ya está activo y se renueva automáticamente cada mes.
-					</p>
-				{:else if mpReturn.subscriptionStatus === 'authorized' && !provisionalInForce}
-					<p class="ux-alert ux-alert-success mt-4">
-						Suscripción autorizada. Mercado Pago puede tardar hasta una hora en procesar el
-						primer cobro; tu acceso se acredita solo. Podés actualizar esta página para verlo.
-					</p>
-				{:else if mpReturn.subscriptionStatus === 'authorized'}
-					<p class="ux-alert ux-alert-success mt-4">
-						Suscripción autorizada. Ya podés usar Cita Suite con el acceso provisorio de arriba.
-					</p>
-				{:else if mpReturn.subscriptionStatus === 'pending'}
-					<p class="ux-alert ux-alert-warning mt-4">
-						La autorización quedó pendiente en Mercado Pago. Si la completaste recién, dale
-						unos minutos; si no, podés reintentar desde acá.
+		<div class="mt-5 border-t border-line pt-5">
+			{#if access.isPermanent}
+				<p class="text-sm text-copy-subtle">Tu cuenta tiene acceso permanente y no necesita renovación.</p>
+			{:else if manualPlanInForce}
+				{#if access.visualStatus === 'expiring'}
+					<p class="ux-alert ux-alert-warning" role="status">
+						Tu plan manual vence el {formatSummaryDate(access.paidUntil, showTimeOnPaidUntil, 'próximo vencimiento')}. Coordiná la
+						renovación con soporte antes de esa fecha para evitar interrupciones.
 					</p>
 				{:else}
-					<p class="ux-alert ux-alert-warning mt-4">
-						Todavía no vimos una suscripción activa. Si autorizaste el débito recién, el
-						sistema la acredita solo en unos minutos.
+					<p class="text-sm text-copy-subtle">
+						Tu plan está pago hasta el <span class="font-bold text-fg">{formatSummaryDate(access.paidUntil, showTimeOnPaidUntil, 'vencimiento de tu plan')}</span>. No necesitás suscribirte ahora; te avisamos antes del vencimiento.
 					</p>
 				{/if}
-			{:else if data.mpReturnFailed}
-				<p class="ux-alert ux-alert-warning mt-4">
-					No pudimos confirmar con Mercado Pago en este momento. Si autorizaste la
-					suscripción, el pago se acredita automáticamente; no hace falta pagar de nuevo.
-				</p>
-			{/if}
-
-			{#if isManualBlock}
-				<p class="ux-alert ux-alert-warning mt-5">
+			{:else if isManualBlock}
+				<p class="ux-alert ux-alert-warning">
 					El acceso fue suspendido por el administrador del sistema. No inicies un pago desde
 					acá: contactá soporte para regularizar la cuenta.
 				</p>
-				<p class="mt-4 text-sm font-semibold text-fg-55">¿Necesitás ayuda? Contactar soporte</p>
+				<p class="mt-3 text-sm font-semibold text-copy-subtle">¿Necesitás ayuda? Contactar soporte</p>
 			{:else if data.mpSubscriptionUnavailable}
-				<p class="ux-alert ux-alert-warning mt-5">
+				<p class="ux-alert ux-alert-warning">
 					No pudimos comprobar el estado de tu suscripción en Mercado Pago. Volvé a intentar en
 					unos minutos antes de suscribirte o cancelar.
 				</p>
 			{:else if mpSub?.status === 'authorized' || mpSub?.status === 'paused'}
-				<div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-					<div class="ux-soft-card p-4">
-						<p class="text-sm font-bold text-copy-subtle">Estado</p>
-						<p class="mt-2 font-bold text-fg">{mpSub.status === 'authorized' ? 'Activa' : 'Pausada'}</p>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div class="flex flex-wrap items-center gap-2.5">
+						<h3 class="text-base font-bold text-fg">Suscripción con Mercado Pago</h3>
+						<span class={mpSub.status === 'authorized' ? 'ux-badge ux-badge-success' : 'ux-badge ux-badge-warning'}>
+							{mpSub.status === 'authorized' ? 'Activa' : 'Pausada'}
+						</span>
 					</div>
-					<div class="ux-soft-card p-4">
-						<p class="text-sm font-bold text-copy-subtle">Monto mensual</p>
-						<p class="mt-2 font-bold text-fg">{money(mpSub.transaction_amount)}</p>
-					</div>
-					<div class="ux-soft-card p-4">
-						<p class="text-sm font-bold text-copy-subtle">Próximo cobro</p>
-						<p class="mt-2 font-bold text-fg">{formatDateTime(mpSub.next_charge_at, 'Programado por MP')}</p>
-					</div>
-					<div class="ux-soft-card p-4">
-						<p class="text-sm font-bold text-copy-subtle">Pagador</p>
-						<p class="mt-2 break-all font-bold text-fg">{mpSub.payer_email ?? 'Sin registrar'}</p>
-					</div>
+					{#if data.mpPriceLocked}
+						<span class="text-sm text-copy-subtle">Precio fijo para tu consultorio</span>
+					{/if}
 				</div>
+
+				<dl class="ux-soft-card mt-4 grid gap-4 p-4 sm:grid-cols-3">
+					<div class="min-w-0">
+						<dt class="text-sm text-copy-subtle">Monto mensual</dt>
+						<dd class="mt-1 font-bold text-fg tabular-nums">{money(mpSub.transaction_amount)}</dd>
+					</div>
+					<div class="min-w-0">
+						<dt class="text-sm text-copy-subtle">Próximo cobro</dt>
+						<dd class="mt-1 font-bold text-fg">
+							{mpSub.next_charge_at ? formatSummaryDate(mpSub.next_charge_at) : 'Programado por MP'}
+						</dd>
+					</div>
+					<div class="min-w-0">
+						<dt class="text-sm text-copy-subtle">Cuenta de Mercado Pago</dt>
+						<dd class="mt-1 break-all font-bold text-fg">{mpSub.payer_email ?? 'Sin registrar'}</dd>
+					</div>
+				</dl>
+
 				{#if mpSub.status === 'paused'}
 					<p class="ux-alert ux-alert-warning mt-4">
 						Esta suscripción está pausada en Mercado Pago y no genera cobros. Podés revisarla
-						desde tu cuenta de Mercado Pago, o cancelarla acá y crear una nueva.
+						desde Mercado Pago, o cancelarla acá y crear una nueva.
 					</p>
 				{/if}
 				{#if lastChargeRejected}
 					<p class="ux-alert ux-alert-warning mt-4">
-						Mercado Pago no pudo cobrar la última cuota{mpSub.last_charge_at ? ` (${formatDateTime(mpSub.last_charge_at)})` : ''}.
-						Va a reintentar durante unos días: revisá o cambiá tu medio de pago en tu cuenta de
-						Mercado Pago para no perder el acceso.
+						Mercado Pago no pudo cobrar la última cuota{mpSub.last_charge_at ? ` (${formatSummaryDate(mpSub.last_charge_at)})` : ''}.
+						Va a reintentar durante unos días: revisá o cambiá tu medio de pago en Mercado Pago
+						para no perder el acceso.
 					</p>
 				{/if}
+
 				{#if confirmingCancel}
-					<form method="POST" action="?/cancel" class="mt-5" onsubmit={() => (mpSubmitting = true)}>
+					<form method="POST" action="?/cancel" class="mt-4" onsubmit={() => (mpSubmitting = true)}>
 						<input type="hidden" name="preapproval_id" value={mpSub.preapproval_id} />
 						<p class="ux-alert ux-alert-warning">
 							¿Cancelar la suscripción? Mercado Pago no permite reactivarla: para volver a
@@ -801,27 +815,46 @@
 						</div>
 					</form>
 				{:else}
-					<div class="mt-5">
-						<button type="button" class="ux-btn-secondary" onclick={() => (confirmingCancel = true)}>
+					<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+						<p class="text-sm text-copy-subtle">
+							Al cancelar no se generan más cobros; el tiempo ya pagado sigue vigente.
+						</p>
+						<button type="button" class="ux-btn-secondary w-full shrink-0 sm:w-auto" onclick={() => (confirmingCancel = true)}>
 							Cancelar suscripción
 						</button>
-						<p class="mt-2 text-sm text-copy-subtle">
-							Al cancelar no se generan más cobros; el tiempo ya pagado sigue vigente hasta su
-							vencimiento.
-						</p>
 					</div>
 				{/if}
 			{:else if canActivateWithMp}
+				<div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+					<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+						<h3 class="text-base font-bold text-fg">Plan Cita Suite</h3>
+						{#if data.mpPriceLocked}
+							<span class="text-sm text-copy-subtle">·&nbsp;Precio fijo para tu consultorio</span>
+						{/if}
+					</div>
+					<p class="text-xl font-bold text-fg tabular-nums">
+						{money(data.mpAmount)}<span class="text-sm font-semibold text-copy-subtle"> / mes</span>
+					</p>
+				</div>
+				{#if access.commercialStatus === 'active' && access.paidUntil}
+					<p class="mt-1 text-sm text-copy-subtle">
+						Cada cobro suma un mes a tu vencimiento actual.
+					</p>
+				{/if}
+
 				{#if checkout}
-					<div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-						<p class="text-sm text-fg-55">
-							Tenés un pago pendiente{#if checkout.payerEmail} con <span class="break-words font-bold text-fg">{checkout.payerEmail}</span>{/if}.
-						</p>
+					<div class="ux-soft-card mt-4 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+						<div class="min-w-0 flex-1">
+							<p class="font-bold text-fg">Pago pendiente con Mercado Pago</p>
+							{#if checkout.payerEmail}
+								<p class="mt-0.5 break-all text-sm text-copy-subtle">{checkout.payerEmail}</p>
+							{/if}
+						</div>
 						{#if isMobileOrTablet}
 							<a
 								href={checkout.initPoint}
 								rel="noopener noreferrer"
-								class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
+								class="ux-btn-primary w-full shrink-0 justify-center text-center sm:w-auto"
 							>
 								Continuar pago
 							</a>
@@ -829,13 +862,13 @@
 							<a
 								href="/odonto/configuracion/suscripcion?paso=pagar#pagar"
 								onclick={openPaymentStep}
-								class="ux-btn-primary inline-flex w-full justify-center text-center sm:w-auto"
+								class="ux-btn-primary w-full shrink-0 justify-center text-center sm:w-auto"
 							>
 								Continuar pago
 							</a>
 						{/if}
 					</div>
-					<div class="mt-3">
+					<div class="mt-2">
 						<button
 							type="button"
 							class="ux-link inline-flex min-h-11 items-center text-left text-sm"
@@ -843,14 +876,13 @@
 							aria-controls="pagar-otra-cuenta"
 							onclick={() => (choosingOtherPayer = !choosingOtherPayer)}
 						>
-							Pagar con otra cuenta de Mercado Pago
+							Usar otra cuenta de Mercado Pago
 						</button>
 					</div>
 				{:else if mpSub?.status === 'pending'}
-					<p class="mt-4 text-sm text-fg-55">
+					<p class="mt-3 text-sm text-copy-subtle">
 						Hay una autorización pendiente sin completar{mpSub.payer_email ? ` para «${mpSub.payer_email}»` : ''}.
-						En Mercado Pago sólo se puede confirmar entrando con esa cuenta; si vas a pagar con otra, escribí su
-						correo abajo y activá de nuevo.
+						En Mercado Pago sólo se puede confirmar entrando con esa cuenta; si vas a pagar con otra, escribila abajo.
 					</p>
 				{/if}
 				{#if showPayerForm}
@@ -858,44 +890,40 @@
 				{/if}
 			{/if}
 		</div>
-	{/if}
+	</div>
 
-	<div class="ux-card">
-		<div class="flex items-center justify-between gap-4">
-			<div>
-				<h2 class="ux-section-title">Historial</h2>
-				<p class="mt-2 text-sm text-fg-55">Cambios de acceso registrados.</p>
-			</div>
-		</div>
+	<div class="ux-card p-5 sm:p-7">
+		<h2 class="ux-section-title">Historial</h2>
 
-		<div class="mt-5 space-y-3">
-			{#if data.grants === null}
-				<p class="ux-alert ux-alert-warning">No pudimos cargar el historial. Volvé a intentar en unos minutos.</p>
-			{:else if data.grants.length === 0}
-				<p class="ux-empty">Sin movimientos registrados.</p>
-			{:else}
-				{#each data.grants as grant}
-					<div class="ux-soft-card p-4">
-						<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-							<div>
-								<p class="font-bold text-fg">{grantTitle(grant)}</p>
-								<p class="mt-1 text-sm text-fg-55">
-									{money(grant.amount)}
-								</p>
-							</div>
-							<time class="text-sm font-bold text-copy-subtle">{formatDateTime(grant.created_at)}</time>
+		{#if data.grants === null}
+			<p class="ux-alert ux-alert-warning mt-4">No pudimos cargar el historial. Volvé a intentar en unos minutos.</p>
+		{:else if data.grants.length === 0}
+			<p class="ux-empty mt-4">Sin movimientos registrados.</p>
+		{:else}
+			<ul class="mt-4 divide-y divide-line">
+				{#each data.grants as grant (grant.id)}
+					{@const summary = grantSummaryLine(grant)}
+					{@const extraNote = grantExtraNote(grant)}
+					<li class="flex flex-col gap-1.5 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+						<div class="min-w-0 flex-1">
+							<p class="font-bold text-fg">{grantTitle(grant)}</p>
+							{#if summary}
+								<p class="mt-0.5 text-sm text-copy-subtle">{summary}</p>
+							{/if}
+							{#if extraNote}
+								<p class="mt-1 text-sm text-fg-65">{extraNote}</p>
+							{/if}
 						</div>
-						<div class="mt-3 grid gap-3 text-sm md:grid-cols-2">
-							<p class="text-fg-55">Antes: <span class="font-bold text-fg">{formatDateTime(grant.paid_until_before)}</span></p>
-							<p class="text-fg-55">Después: <span class="font-bold text-fg">{formatDateTime(grant.paid_until_after)}</span></p>
+						<div class="shrink-0 sm:text-right">
+							{#if grant.amount !== null && grant.amount !== undefined && grant.amount !== ''}
+								<p class="font-bold text-fg tabular-nums">{money(grant.amount)}</p>
+							{/if}
+							<time class="block text-sm text-copy-subtle">{formatSummaryDate(grant.created_at)}</time>
 						</div>
-						{#if grant.note}
-							<p class="mt-3 text-sm text-fg-70">{grant.note}</p>
-						{/if}
-					</div>
+					</li>
 				{/each}
-			{/if}
-		</div>
+			</ul>
+		{/if}
 	</div>
 {/if}
 </section>

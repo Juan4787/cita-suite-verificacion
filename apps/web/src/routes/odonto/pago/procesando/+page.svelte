@@ -1,18 +1,12 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 
+	import { invalidateAll } from '$app/navigation';
+	import Icon from '$lib/components/Icon.svelte';
+
 	let { data }: PageProps = $props();
 
-	const money = (value?: number | string | null) => {
-		if (value === null || value === undefined || value === '') return 'ARS 0';
-		const parsed = Number(value);
-		if (!Number.isFinite(parsed)) return String(value);
-		return parsed.toLocaleString('es-AR', {
-			style: 'currency',
-			currency: 'ARS',
-			maximumFractionDigits: 0
-		});
-	};
+	let rechecking = $state(false);
 
 	const confirmedByReturn = $derived(
 		Boolean(
@@ -42,91 +36,157 @@
 	const returnedWithoutSubscription = $derived(
 		data.activated && data.mpReturnRequested && !subscribed && !data.mpReturnFailed
 	);
+	const mpStatus = $derived(data.mpReturn?.subscriptionStatus ?? null);
+	const paymentInterrupted = $derived(mpStatus === 'cancelled' || mpStatus === 'paused');
+
+	const recheck = async (event: MouseEvent) => {
+		event.preventDefault();
+		if (rechecking) return;
+		rechecking = true;
+		try {
+			await invalidateAll();
+		} finally {
+			rechecking = false;
+		}
+	};
 </script>
 
-<section class="ux-page">
-	<div class="mx-auto max-w-2xl">
-		<div class="ux-card text-center">
-			{#if returnedWithoutSubscription}
-				<h1 class="ux-title">Tu acceso sigue vigente</h1>
-				<p class="mx-auto mt-4 max-w-lg text-base font-semibold text-fg-65">
-					No vemos una suscripción autorizada en Mercado Pago{data.mpReturn?.subscriptionStatus ? ` (estado: ${data.mpReturn.subscriptionStatus})` : ''}.
-					Si cerraste la página de pago sin confirmar, podés intentarlo de nuevo.
-				</p>
-				<div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-					<a href={refreshHref} class="ux-btn-secondary text-center">Actualizar estado</a>
-					<a href="/odonto/configuracion/suscripcion" class="ux-btn-primary text-center">Ir a mi suscripción</a>
-				</div>
-			{:else if data.activated && provisionalDeadline}
-				<h1 class="ux-title">Suscripción autorizada</h1>
-				<p class="mx-auto mt-4 max-w-lg text-base font-semibold text-fg-65">
-					Mientras Mercado Pago procesa el primer cobro, que puede tardar hasta una hora, tenés acceso
-					provisorio hasta el {provisionalDeadline}. Cuando se acredite, el acceso se extiende solo.
-				</p>
-				<a href="/odonto/disponibilidad" class="ux-btn-primary mt-7 inline-flex">
-					Configurar mi agenda
-				</a>
-			{:else if data.activated}
-				<h1 class="ux-title">Suscripción activada</h1>
-				<p class="mx-auto mt-4 max-w-lg text-base font-semibold text-fg-65">
-					Ahora configurá tu agenda para empezar a recibir turnos.
-				</p>
-				<a href="/odonto/disponibilidad" class="ux-btn-primary mt-7 inline-flex">
-					Configurar mi agenda
-				</a>
-				{#if confirmedByReturn}
-					<p class="mt-4 text-sm font-semibold text-copy-subtle">
-						Confirmamos el pago directamente con Mercado Pago.
-					</p>
+<section class="ux-page mx-auto w-full max-w-lg py-2 sm:py-8">
+	<div class="ux-card p-6 text-center sm:p-8" aria-busy={rechecking}>
+		{#if returnedWithoutSubscription}
+			<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-warning-soft text-warning" aria-hidden="true">
+				<Icon name={paymentInterrupted ? 'alert' : 'refresh'} class="h-6 w-6" />
+			</div>
+			<h1 class="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+				{paymentInterrupted ? 'El pago no se completó' : 'El pago todavía no se confirmó'}
+			</h1>
+			<p class="mx-auto mt-2.5 max-w-md text-sm leading-6 text-copy-subtle">
+				{#if paymentInterrupted}
+					Tu acceso sigue vigente, pero esa solicitud no está activa en Mercado Pago. Podés generar un pago nuevo cuando quieras.
+				{:else}
+					Tu acceso sigue vigente, pero Mercado Pago todavía no registra la suscripción. Si cerraste sin confirmar, podés retomarlo ahora.
 				{/if}
-			{:else if data.manualBlock}
-				<h1 class="ux-title">Tu cuenta requiere soporte</h1>
-				<p class="mx-auto mt-4 max-w-lg text-base font-semibold text-fg-65">
-					El acceso fue suspendido por el administrador del sistema. Un pago no lo
-					reactiva automáticamente.
-				</p>
-				<a href="/odonto/configuracion/suscripcion" class="ux-btn-secondary mt-7 inline-flex">
-					Ver estado de suscripción
+			</p>
+			<div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+				<a href="/odonto/configuracion/suscripcion" class="ux-btn-primary text-center">
+					Ir a mi suscripción
 				</a>
-			{:else}
-				<h1 class="ux-title">Estamos confirmando tu pago</h1>
-				<p class="mx-auto mt-4 max-w-lg text-base font-semibold text-fg-65">
-					Mercado Pago puede tardar hasta una hora en procesar el primer cobro. Tu cuenta y tus datos
-					ya están guardados; no hace falta pagar de nuevo.
-				</p>
-
-				<div class="mx-auto mt-7 max-w-sm rounded-2xl border border-line bg-fill-04 p-5 text-left">
-					<p class="text-sm font-bold text-copy-subtle">Plan Cita Suite</p>
-					<p class="mt-2 text-2xl font-bold text-fg">{money(data.mpAmount)} por mes</p>
-					<p class="mt-2 text-sm font-semibold text-fg-55">
-						Acceso completo a agenda, pacientes, turnos y recordatorios.
-					</p>
-				</div>
-
+				<a
+					href={refreshHref}
+					onclick={recheck}
+					aria-disabled={rechecking || undefined}
+					class="ux-btn-secondary text-center"
+				>
+					{rechecking ? 'Comprobando…' : 'Comprobar de nuevo'}
+				</a>
+			</div>
+		{:else if data.activated && provisionalDeadline}
+			<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-success-soft text-success" aria-hidden="true">
+				<Icon name="check" class="h-6 w-6" />
+			</div>
+			<h1 class="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+				Suscripción autorizada
+			</h1>
+			<p class="mx-auto mt-2.5 max-w-md text-sm leading-6 text-copy-subtle">
+				Ya podés usar Cita Suite. Tenés acceso provisorio hasta el {provisionalDeadline} mientras Mercado Pago acredita el primer cobro.
+			</p>
+			<div class="mt-6 flex flex-col items-center gap-2">
+				<a href="/odonto/agenda" class="ux-btn-primary w-full justify-center text-center sm:w-auto">
+					Ir a mi agenda
+				</a>
+				<a href="/odonto/configuracion/suscripcion" class="ux-link inline-flex min-h-11 items-center text-sm">
+					Ver mi suscripción
+				</a>
+			</div>
+		{:else if data.activated}
+			<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-success-soft text-success" aria-hidden="true">
+				<Icon name="check" class="h-6 w-6" />
+			</div>
+			<h1 class="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+				Suscripción activada
+			</h1>
+			<p class="mx-auto mt-2.5 max-w-md text-sm leading-6 text-copy-subtle">
+				{confirmedByReturn
+					? 'Confirmamos tu pago con Mercado Pago. Tu consultorio ya está activo.'
+					: 'Tu consultorio ya está activo y listo para usar.'}
+			</p>
+			<div class="mt-6 flex flex-col items-center gap-2">
+				<a href="/odonto/agenda" class="ux-btn-primary w-full justify-center text-center sm:w-auto">
+					Ir a mi agenda
+				</a>
+				<a href="/odonto/configuracion/suscripcion" class="ux-link inline-flex min-h-11 items-center text-sm">
+					Ver mi suscripción
+				</a>
+			</div>
+		{:else if data.manualBlock}
+			<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-warning-soft text-warning" aria-hidden="true">
+				<Icon name="alert" class="h-6 w-6" />
+			</div>
+			<h1 class="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+				Tu cuenta requiere soporte
+			</h1>
+			<p class="mx-auto mt-2.5 max-w-md text-sm leading-6 text-copy-subtle">
+				El acceso fue pausado por el administrador del sistema. Un pago no lo reactiva automáticamente.
+			</p>
+			<div class="mt-6 flex justify-center">
+				<a href="/odonto/configuracion/suscripcion" class="ux-btn-secondary w-full justify-center text-center sm:w-auto">
+					Ver mi suscripción
+				</a>
+			</div>
+		{:else}
+			<div
+				class={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl ${
+					paymentInterrupted || data.mpReturnFailed
+						? 'bg-warning-soft text-warning'
+						: 'bg-accent-soft text-accent'
+				}`}
+				aria-hidden="true"
+			>
+				<Icon name={paymentInterrupted || data.mpReturnFailed ? 'alert' : 'refresh'} class="h-6 w-6" />
+			</div>
+			<h1 class="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+				{paymentInterrupted ? 'El pago no se completó' : 'Confirmando tu pago'}
+			</h1>
+			<p class="mx-auto mt-2.5 max-w-md text-sm leading-6 text-copy-subtle">
 				{#if data.mpReturnFailed}
-					<p class="ux-alert ux-alert-warning mt-6 text-left">
-						No pudimos confirmar con Mercado Pago en este momento. Si autorizaste la
-						suscripción, el webhook la acredita automáticamente; no hace falta pagar de nuevo.
-					</p>
-				{:else if data.mpReturn?.subscriptionStatus === 'pending'}
-					<p class="ux-alert ux-alert-warning mt-6 text-left">
-						La autorización todavía figura pendiente en Mercado Pago. Si acabás de aprobarla,
-						actualizá esta pantalla en unos segundos.
-					</p>
-				{:else if data.mpReturn?.subscriptionStatus && data.mpReturn.subscriptionStatus !== 'authorized'}
-					<p class="ux-alert ux-alert-warning mt-6 text-left">
-						Mercado Pago devolvió el estado "{data.mpReturn.subscriptionStatus}". Si el pago no
-						se completó, podés volver a activar la suscripción.
-					</p>
+					No pudimos consultar con Mercado Pago en este momento. Si ya aprobaste la suscripción, se acredita sola; no hace falta pagar de nuevo.
+				{:else if mpStatus === 'pending'}
+					La suscripción todavía figura pendiente en Mercado Pago. Si acabás de aprobarla, comprobá de nuevo en unos segundos.
+				{:else if mpStatus === 'cancelled'}
+					La solicitud figura cancelada en Mercado Pago. Podés volver e iniciar un pago nuevo.
+				{:else if mpStatus === 'paused'}
+					La suscripción figura pausada en Mercado Pago. Podés revisarla o generar una nueva.
+				{:else}
+					Mercado Pago puede tardar hasta una hora en acreditar el primer cobro. Tus datos siguen guardados; no hace falta pagar de nuevo.
 				{/if}
-
-				<div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-					<a href={refreshHref} class="ux-btn-secondary text-center">Actualizar estado</a>
+			</p>
+			<div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+				{#if paymentInterrupted}
 					<a href="/odonto/configuracion/suscripcion" class="ux-btn-primary text-center">
-						Volver a activación
+						Volver a pagar
 					</a>
-				</div>
-			{/if}
-		</div>
+					<a
+						href={refreshHref}
+						onclick={recheck}
+						aria-disabled={rechecking || undefined}
+						class="ux-btn-secondary text-center"
+					>
+						{rechecking ? 'Comprobando…' : 'Comprobar de nuevo'}
+					</a>
+				{:else}
+					<a
+						href={refreshHref}
+						onclick={recheck}
+						aria-disabled={rechecking || undefined}
+						class="ux-btn-primary text-center"
+					>
+						{rechecking ? 'Comprobando…' : 'Comprobar de nuevo'}
+					</a>
+					<a href="/odonto/configuracion/suscripcion" class="ux-btn-secondary text-center">
+						Ir a mi suscripción
+					</a>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </section>

@@ -18,6 +18,7 @@ describe('assistance notice in the shell', () => {
 		expect(owner('/odonto/agenda', view('expired', false))).toBe('offer');
 		expect(owner('/odonto/configuracion/negocio', view('expired', false))).toBeNull();
 		expect(owner('/odonto/profesionales/x', view('available', true))).toBeNull();
+		expect(owner('/odonto/pago/procesando', view('available', true))).toBeNull();
 		expect(owner('/odonto/agenda', view('available', true))).toBe('offer');
 	});
 

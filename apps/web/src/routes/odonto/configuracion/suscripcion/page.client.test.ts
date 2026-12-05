@@ -87,7 +87,9 @@ describe('plan pagado aparte (decisión de Juan del 18-nov-2026)', () => {
 		expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument();
 		expect(screen.queryByText('Suscripción con Mercado Pago')).not.toBeInTheDocument();
 		expect(screen.getByText(/Tu plan está pago hasta el/)).toBeInTheDocument();
-		expect(screen.getByText('Tu plan está pago: no necesitás suscribirte ahora.')).toBeInTheDocument();
+		expect(screen.getByText(/No necesitás suscribirte ahora/)).toBeInTheDocument();
+		expect(screen.queryByText('Límite antes de suspensión')).not.toBeInTheDocument();
+		expect(screen.queryByText('Límite antes de archivo')).not.toBeInTheDocument();
 	});
 
 	it('una suscripción de Mercado Pago que ya existe se sigue mostrando, para gestionarla', () => {
@@ -96,9 +98,10 @@ describe('plan pagado aparte (decisión de Juan del 18-nov-2026)', () => {
 		expect(screen.queryByText(/Tu plan está pago hasta el/)).not.toBeInTheDocument();
 	});
 
-	it('vencido el plan, vuelve a ofrecer Mercado Pago', () => {
+	it('vencido el plan, vuelve a ofrecer Mercado Pago y muestra límite antes de suspensión', () => {
 		render(Page, { params: {}, form: null, data: data({}, access({ commercialStatus: 'grace', visualStatus: 'grace' })) });
 		expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument();
+		expect(screen.getByText(/Límite antes de suspensión/)).toBeInTheDocument();
 	});
 
 	it('con acceso de Mercado Pago, sin suscripción activa, sigue ofreciendo suscribirse', () => {
@@ -134,7 +137,41 @@ describe('acceso provisorio y precio propio (20261118020000)', () => {
 		});
 		expect(screen.getByText(/Tenés acceso provisorio hasta el/)).toBeInTheDocument();
 		expect(screen.getAllByText('Acceso provisorio').length).toBeGreaterThan(0);
+		expect(screen.queryByText('Sin registrar')).not.toBeInTheDocument();
 		expect(screen.queryByText(/Pago acreditado/)).not.toBeInTheDocument();
+	});
+
+	it('el historial resume pagos de Mercado Pago con comprobante y vigencia, sin jerga Antes/Después', () => {
+		render(Page, {
+			params: {},
+			form: null,
+			data: data(
+				{
+					mpAmount: 15,
+					mpPriceLocked: true,
+					grants: [
+						{
+							id: 'grant-mp-1',
+							operation: 'payment_registered',
+							source: 'mercado_pago',
+							note: 'Pago de Mercado Pago 193191643540 acreditado automáticamente.',
+							amount: 15,
+							created_at: '2026-12-03T23:00:00.000Z',
+							paid_until_before: null,
+							paid_until_after: '2027-01-06T23:00:00.000Z',
+							is_permanent_grant: false
+						}
+					]
+				},
+				access({ paidUntil: '2027-01-06T23:00:00.000Z' }, { access_source: 'mercado_pago', last_payment_amount: 15 })
+			)
+		});
+
+		expect(screen.getByText('Pago con Mercado Pago')).toBeInTheDocument();
+		expect(screen.getByText(/Comprobante 193191643540/)).toBeInTheDocument();
+		expect(screen.getByText(/Vigente hasta el/)).toBeInTheDocument();
+		expect(screen.queryByText(/Antes:/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/acreditado automáticamente/)).not.toBeInTheDocument();
 	});
 
 	it('el precio propio se muestra con el aviso de que se conserva', () => {
@@ -243,7 +280,7 @@ describe('panel de pago: en este dispositivo o desde un celular (decisión de Ju
 		expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument();
 		expect(screen.queryByLabelText('Correo de tu cuenta de Mercado Pago')).not.toBeInTheDocument();
 		// Vista enfocada solo en pagar: sin tarjeta de estado/vencimientos ni Historial.
-		expect(screen.queryByText('Estado de acceso del consultorio.')).not.toBeInTheDocument();
+		expect(screen.queryByText('Consultorio de prueba')).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/odonto/configuracion/suscripcion');
 	});

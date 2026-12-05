@@ -112,6 +112,7 @@
 
 	const activeBusiness = $derived(data?.activeBusiness);
 	const isMasterPage = $derived($page.url.pathname.startsWith('/odonto/maestro'));
+	const isPaymentFlowRoute = $derived($page.url.pathname.startsWith('/odonto/pago'));
 	const patientRevisionBusinessId = $derived(
 		String(activeBusiness?.business?.id ?? '').trim()
 	);
@@ -574,6 +575,7 @@
 		if (path.startsWith('/odonto/turnos')) return 'Turno';
 		if (path.startsWith('/odonto/pacientes')) return 'Pacientes';
 		if (path.startsWith('/odonto/exportar-datos')) return 'Exportar datos';
+		if (path.startsWith('/odonto/configuracion/suscripcion') || path.startsWith('/odonto/pago')) return 'Suscripción';
 		if (path.startsWith('/odonto/configuracion/usuarios')) return 'Equipo';
 		if (path.startsWith('/odonto/configuracion/ayuda')) return 'Ayuda';
 		if (path.startsWith('/odonto/profesionales')) return 'Equipo';
@@ -609,6 +611,7 @@
 		if (path.startsWith('/odonto/seguimientos/importantes')) return '/odonto/seguimientos';
 		if (path.startsWith('/odonto/profesionales/')) return '/odonto/configuracion/usuarios';
 		if (path.startsWith('/odonto/configuracion/usuarios')) return '/odonto/agenda';
+		if (path.startsWith('/odonto/pago')) return '/odonto/configuracion/suscripcion';
 		if (path.startsWith('/odonto/configuracion/')) return '/odonto/configuracion';
 		if (path.startsWith('/odonto/maestro')) return '/odonto/agenda';
 		if (path.startsWith('/odonto/mis-turnos')) return '/odonto/agenda';
@@ -1149,7 +1152,7 @@
 				{data.businessError}
 			</div>
 		{/if}
-		{#if (commercialNotice && !commercialAccessRestricted) || masterAssistanceRequests.length > 0 || shouldShowMissingAddress || assistanceNoticeMode !== null || (!commercialAccessRestricted && (data?.followUps?.count > 0 || data?.slotReleases?.count > 0)) || unavailableNotices.length > 0}
+		{#if !isPaymentFlowRoute && ((commercialNotice && !commercialAccessRestricted) || masterAssistanceRequests.length > 0 || shouldShowMissingAddress || assistanceNoticeMode !== null || (!commercialAccessRestricted && (data?.followUps?.count > 0 || data?.slotReleases?.count > 0)) || unavailableNotices.length > 0)}
 			<div class="mb-6 grid gap-3" aria-label="Avisos importantes">
 				{#if commercialNotice && !commercialAccessRestricted}
 					<div

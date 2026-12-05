@@ -244,6 +244,8 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 		});
 		await panel.getByRole('link', { name: 'Volver' }).click();
 		await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
+		await expect(page.getByText('Pago pendiente con Mercado Pago')).toBeVisible();
+		await expect(page.getByText(/Límite antes de suspensión/)).toHaveCount(0);
 		await page.getByRole('link', { name: 'Continuar pago' }).click();
 		await expect(panel.getByRole('heading', { name: PANEL_TITLE })).toBeVisible();
 		await page.waitForTimeout(300);
@@ -252,6 +254,8 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 		// El aviso de Mercado Pago marca la solicitud autorizada: la página sigue sola a la confirmación.
 		await write(admin().from('mp_subscriptions').update({ status: 'authorized' }).eq('preapproval_id', own.preapprovalId));
 		await page.waitForURL((url) => url.pathname === '/odonto/pago/procesando' && url.searchParams.get('mp') === 'retorno', { timeout: 30_000 });
+		await expect(page.getByText('¿Querés que te ayudemos con tu cuenta?')).toHaveCount(0);
+		await expect(page.getByText(/estado:\s*pending/i)).toHaveCount(0);
 		await health.assertAndAttach(info, 'panel-de-pago-salud');
 	});
 
