@@ -468,7 +468,7 @@
 		</div>
 
 		<div class="ux-card p-4 text-center sm:p-7">
-			<h1 id="pagar-titulo" class="text-2xl font-bold tracking-tight text-fg sm:text-[1.75rem]">
+			<h1 id="pagar-titulo" class="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
 				Pagá con Mercado Pago
 			</h1>
 			<p class="mt-1.5 text-sm text-copy-subtle">
