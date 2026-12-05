@@ -140,7 +140,7 @@ describe('acceso provisorio y precio propio (20261118020000)', () => {
 			)
 		});
 		expect(screen.getByText(/\$\s10/)).toBeInTheDocument();
-		expect(screen.getByText(/Es el precio de tu suscripción/)).toBeInTheDocument();
+		expect(screen.getByText(/Precio fijo para tu consultorio/)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument();
 	});
 });
@@ -149,7 +149,7 @@ describe('correo del pagador (18-nov-2026)', () => {
 	it('el campo empieza vacío: no propone el correo de ingreso', () => {
 		render(Page, { params: {}, form: null, data: data({}, access({}, { access_source: 'mercado_pago' })) });
 		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('');
-		expect(screen.getByText(/puede ser distinto del que usás en\s+Cita Suite/)).toBeInTheDocument();
+		expect(screen.getByText(/El mismo correo con el que vas a entrar a Mercado Pago/)).toBeInTheDocument();
 	});
 
 	it('con una solicitud pendiente dice para qué correo quedó y que se confirma entrando con esa cuenta', () => {
@@ -162,23 +162,34 @@ describe('correo del pagador (18-nov-2026)', () => {
 		expect(screen.getByText(/sólo se puede confirmar entrando con esa cuenta/)).toBeInTheDocument();
 	});
 
-	it('después de un error conserva lo que se escribió', () => {
+	it('después de un error conserva lo que se escribió y remarca el cuadro', () => {
 		render(Page, { params: {}, form: { message: 'Mercado Pago no aceptó la solicitud.', payerEmail: 'escrita@example.test' } as never, data: data({}, access({}, { access_source: 'mercado_pago' })) });
-		expect(screen.getByLabelText('Correo de tu cuenta de Mercado Pago')).toHaveValue('escrita@example.test');
+		const input = screen.getByLabelText('Correo de tu cuenta de Mercado Pago');
+		expect(input).toHaveValue('escrita@example.test');
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		expect(input).toHaveClass('ux-state-required');
+		expect(screen.getByRole('alert')).toHaveTextContent('Mercado Pago no aceptó la solicitud.');
 	});
 
-	it('al enviar el formulario nativo conserva el correo escrito aunque deshabilite el botón (4-dic-2026)', async () => {
+	it('al enviar vacío o con «+» muestra el error en vivo, remarca el cuadro y lo limpia al escribir (4-dic-2026)', async () => {
 		render(Page, { params: {}, form: null, data: data({}, access({}, { access_source: 'mercado_pago' })) });
 		const input = screen.getByLabelText('Correo de tu cuenta de Mercado Pago') as HTMLInputElement;
 		const form = input.closest('form')!;
-		await fireEvent.input(input, { target: { value: 'amigo.lemon@example.test' } });
-		expect(input.value).toBe('amigo.lemon@example.test');
 
-		// En Svelte 5, si value={} es unidireccional y comparte template_effect con mpSubmitting,
-		// el onsubmit vacía input.value antes de que el navegador arme el cuerpo del POST.
 		await fireEvent.submit(form);
-		expect(input.value).toBe('amigo.lemon@example.test');
-		expect(Object.fromEntries(new FormData(form))).toEqual({ payer_email: 'amigo.lemon@example.test' });
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		expect(input).toHaveClass('ux-state-required');
+		expect(document.activeElement).toBe(input);
+		expect(screen.getByRole('alert')).toHaveTextContent('Escribí el correo de tu cuenta de Mercado Pago.');
+
+		await fireEvent.input(input, { target: { value: 'amigo+lemon@example.test' } });
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		expect(input).not.toHaveAttribute('aria-invalid');
+
+		await fireEvent.submit(form);
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByRole('alert')).toHaveTextContent(/no acepta correos con «\+»/);
+		expect(input.value).toBe('amigo+lemon@example.test');
 	});
 });
 

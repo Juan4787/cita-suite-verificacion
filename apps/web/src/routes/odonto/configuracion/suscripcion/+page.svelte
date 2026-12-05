@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import type { SubmitFunction } from '@sveltejs/kit';
 
 	import { tick } from 'svelte';
+	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import BackLink from '$lib/components/BackLink.svelte';
 	import type { BusinessSubscriptionRow } from '$lib/access/commercial-access';
@@ -17,19 +19,65 @@
 	);
 	const mpSub = $derived(data.mpSubscription);
 	const mpReturn = $derived(data.mpReturn);
-	// Los formularios son POST nativos: el envío recarga la página con el panel de pago o con el error. Se
-	// deshabilita el botón al enviar, contra el doble clic.
 	let mpSubmitting = $state(false);
 	// Cancelar no tiene vuelta atrás en Mercado Pago: se pide una confirmación explícita.
 	let confirmingCancel = $state(false);
-	// Tras un rechazo, el correo escrito; si no, el de ingreso.
-	// Vacío al empezar: el consultorio escribe el correo de la cuenta de Mercado Pago con la que va a pagar, que puede
-	// ser otro que el de ingreso (18-nov-2026). Tras un error, lo que escribió. Es $derived editable con bind:value
-	// (no value={} unidireccional): en Svelte 5 tras hidratar SSR, un value={} que comparte template_effect con
-	// mpSubmitting vuelve a escribir '' en input.value durante onsubmit, antes de que el navegador arme el POST (4-dic-2026).
 	let payerEmailValue = $derived(
 		String((form && 'payerEmail' in form ? form.payerEmail : undefined) ?? '')
 	);
+	let payerEmailInput = $state<HTMLInputElement | null>(null);
+	let localEmailError = $state('');
+	let serverErrorDismissed = $state(false);
+	const PAYER_EMAIL_PATTERN = /^[^\s@+]+@[^\s@]+\.[^\s@]+$/;
+	const validatePayerEmail = (raw: string): string => {
+		const email = raw.trim().toLowerCase();
+		if (!email) return 'Escribí el correo de tu cuenta de Mercado Pago.';
+		if (email.includes('+')) return 'Mercado Pago no acepta correos con «+». Escribí el correo sin el «+».';
+		if (email.length > 254 || !PAYER_EMAIL_PATTERN.test(email)) return 'Revisá el correo: no parece una dirección válida.';
+		return '';
+	};
+	const serverEmailError = $derived(
+		!serverErrorDismissed && form && !form.success && 'payerEmail' in form && form.message
+			? String(form.message)
+			: ''
+	);
+	const emailError = $derived(localEmailError || serverEmailError);
+	const generalError = $derived(
+		form && !form.success && !('payerEmail' in form) && form.message ? String(form.message) : ''
+	);
+	const enhanceSubscribe: SubmitFunction = ({ cancel }) => {
+		const issue = validatePayerEmail(payerEmailValue);
+		if (issue) {
+			cancel();
+			localEmailError = issue;
+			payerEmailInput?.focus();
+			return;
+		}
+		localEmailError = '';
+		serverErrorDismissed = false;
+		mpSubmitting = true;
+		return async ({ result, update }) => {
+			mpSubmitting = false;
+			if (result.type === 'redirect') {
+				choosingOtherPayer = false;
+				await goto(result.location, { invalidateAll: true });
+				await tick();
+				document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+				return;
+			}
+			if (result.type === 'error') {
+				localEmailError = 'No pudimos preparar el pago. Probá de nuevo en unos segundos.';
+				await tick();
+				payerEmailInput?.focus();
+				return;
+			}
+			await update({ reset: false });
+			if (result.type === 'failure') {
+				await tick();
+				payerEmailInput?.focus();
+			}
+		};
+	};
 	const lastChargeRejected = $derived(
 		mpSub?.status === 'authorized' && mpSub.last_charge_status === 'rejected'
 	);
@@ -320,16 +368,8 @@
 		<div class="ux-card">
 			<h2 class="ux-section-title">Suscripción con Mercado Pago</h2>
 			<p class="mt-2 text-sm text-fg-55">
-				Plan Cita Suite: <span class="font-bold text-fg">{money(data.mpAmount)}</span> por mes.
-				El pago se hace en Mercado Pago, en este dispositivo o desde un celular. Los medios de pago los
-				muestra Mercado Pago al pagar.
+				Plan Cita Suite: <span class="font-bold text-fg">{money(data.mpAmount)}</span> por mes.{#if data.mpPriceLocked} Precio fijo para tu consultorio.{/if}
 			</p>
-			{#if data.mpPriceLocked}
-				<p class="mt-2 text-sm text-fg-55">
-					Es el precio de tu suscripción: lo conservás aunque el precio general cambie, también si
-					cancelás y volvés a suscribirte.
-				</p>
-			{/if}
 			{#if provisionalInForce}
 				<p class="ux-alert ux-alert-success mt-4">
 					Tenés acceso provisorio hasta el {formatDateTime(access.paidUntil, 'momento del primer cobro')}, mientras
@@ -348,14 +388,13 @@
 				</div>
 			{/if}
 			{#if access.commercialStatus === 'active' && access.paidUntil && !data.mpSubscriptionUnavailable && mpSub?.status !== 'authorized' && mpSub?.status !== 'paused'}
-				<p class="ux-alert ux-alert-success mt-4">
-					Tu tiempo vigente se conserva: cada cobro de Mercado Pago suma un mes a tu vencimiento
-					actual.
+				<p class="mt-2 text-sm text-fg-55">
+					Tu tiempo vigente se conserva: cada cobro suma un mes a tu vencimiento actual.
 				</p>
 			{/if}
 
-			{#if form?.message && !form?.success}
-				<p class="ux-alert mt-4">{form.message}</p>
+			{#if generalError}
+				<p class="ux-alert mt-4" role="alert">{generalError}</p>
 			{/if}
 			{#if form?.success}
 				<p class="ux-alert ux-alert-success mt-4">{form.message}</p>
@@ -585,52 +624,52 @@
 						En Mercado Pago sólo se puede confirmar entrando con esa cuenta; si vas a pagar con otra, escribí su
 						correo abajo y activá de nuevo.
 					</p>
-				{:else if mpSub?.status === 'cancelled'}
-					<p class="mt-4 text-sm text-fg-55">
-						Tu suscripción anterior fue cancelada. Podés suscribirte de nuevo cuando quieras.
-					</p>
 				{/if}
 				{#if showPayerForm}
 				<form
 					id={checkout ? 'pagar-otra-cuenta' : undefined}
 					method="POST"
 					action="?/subscribe"
+					novalidate
 					class="mt-5"
-					onsubmit={() => (mpSubmitting = true)}
+					use:enhance={enhanceSubscribe}
 					aria-busy={mpSubmitting}
 				>
 					<label class="block max-w-md">
 						<span class="ux-label">Correo de tu cuenta de Mercado Pago</span>
 						<input
+							bind:this={payerEmailInput}
 							name="payer_email"
 							type="email"
 							required
 							autocomplete="email"
-							placeholder="El correo con el que entrás a Mercado Pago"
+							placeholder="correo@ejemplo.com"
 							bind:value={payerEmailValue}
-							class="ux-input"
+							aria-invalid={emailError ? 'true' : undefined}
+							aria-describedby={emailError ? 'payer-email-error' : 'payer-email-hint'}
+							oninput={() => {
+								localEmailError = '';
+								serverErrorDismissed = true;
+							}}
+							class={`ux-input${emailError ? ' ux-state-required' : ''}`}
 						/>
 					</label>
-					<p class="mt-2 max-w-xl text-sm text-copy-subtle">
-						Escribí el correo con el que entrás a Mercado Pago para pagar; puede ser distinto del que usás en
-						Cita Suite. Mercado Pago sólo deja pagar con ese correo. No se aceptan correos con «+».
-					</p>
+					{#if emailError}
+						<p id="payer-email-error" role="alert" class="ux-inline-status-danger mt-2 text-sm font-semibold">
+							{emailError}
+						</p>
+					{:else}
+						<p id="payer-email-hint" class="mt-2 max-w-xl text-sm text-copy-subtle">
+							El mismo correo con el que vas a entrar a Mercado Pago (sin «+»).
+						</p>
+					{/if}
 					<button type="submit" disabled={mpSubmitting} class="ux-btn-primary mt-4">
 						{mpSubmitting
-							? 'Preparando el pago en Mercado Pago…'
+							? 'Preparando pago…'
 							: checkout
 								? 'Preparar el pago con esta cuenta'
 								: 'Activar suscripción con Mercado Pago'}
 					</button>
-					{#if mpSubmitting}
-						<p class="mt-2 text-sm font-semibold text-fg-60">
-							Esto puede tardar unos segundos. No cierres esta ventana ni vuelvas a tocar el botón.
-						</p>
-					{:else}
-						<p class="mt-2 text-sm text-copy-subtle">
-							Después elegís si pagar en este dispositivo o desde un celular.
-						</p>
-					{/if}
 				</form>
 				{/if}
 			{/if}

@@ -241,30 +241,34 @@ test.describe('panel de pago de la suscripción (3-dic-2026)', () => {
 		await health.assertAndAttach(info, 'panel-de-pago-salud');
 	});
 
-	test('@candidate-behavior el formulario de suscripción hidratado envía el correo escrito al servidor (4-dic-2026)', async ({ page }, info) => {
+	test('@candidate-behavior el formulario de suscripción valida en vivo sin recargar y conserva el correo al enviar (4-dic-2026)', async ({ page }, info) => {
 		const own = fixture!;
-		// Con la suscripción anterior cancelada, el servidor entrega el formulario de pago en el primer HTML (SSR).
-		// Antes del 4-dic-2026, value={} unidireccional junto a onsubmit={() => (mpSubmitting = true)} pisaba
-		// input.value con '' tras hidratar y el servidor recibía payer_email vacío.
 		await write(admin().from('mp_subscriptions').update({ status: 'cancelled' }).eq('preapproval_id', own.preapprovalId));
-		const health = await observeRenderHealth(
-			page,
-			(failure) => failure.status === 400 && failure.method === 'POST' && failure.path === '/odonto/configuracion/suscripcion',
-			1
-		);
+		const health = await observeRenderHealth(page);
 		await signInWithPassword(page, own.email, PASSWORD);
 		await page.goto('/odonto/configuracion/suscripcion');
 
-		// Un correo con «+» alcanza para comprobar que el servidor recibió lo escrito sin tocar Mercado Pago.
-		const typed = 'pagador+prueba@example.test';
+		// Marca en window para demostrar que validar y mostrar errores en vivo NO recarga la página.
+		await page.evaluate(() => {
+			(window as unknown as { __sinRecarga?: boolean }).__sinRecarga = true;
+		});
 		const input = page.getByLabel('Correo de tu cuenta de Mercado Pago');
+		const submit = page.getByRole('button', { name: 'Activar suscripción con Mercado Pago' });
 		await expect(input).toHaveValue('');
-		await input.fill(typed);
-		await page.getByRole('button', { name: 'Activar suscripción con Mercado Pago' }).click();
 
-		await expect(page.getByText(/Mercado Pago no acepta correos con «\+»/)).toBeVisible();
-		await expect(page.getByText('Escribí el correo de tu cuenta de Mercado Pago.')).toHaveCount(0);
-		await expect(page.getByLabel('Correo de tu cuenta de Mercado Pago')).toHaveValue(typed);
+		await submit.click();
+		await expect(input).toHaveAttribute('aria-invalid', 'true');
+		await expect(input).toBeFocused();
+		await expect(page.getByRole('alert')).toHaveText('Escribí el correo de tu cuenta de Mercado Pago.');
+		expect(await page.evaluate(() => (window as unknown as { __sinRecarga?: boolean }).__sinRecarga)).toBe(true);
+
+		await input.fill('pagador+prueba@example.test');
+		await expect(page.getByRole('alert')).toHaveCount(0);
+		await submit.click();
+		await expect(input).toHaveAttribute('aria-invalid', 'true');
+		await expect(page.getByRole('alert')).toContainText(/no acepta correos con «\+»/);
+		await expect(input).toHaveValue('pagador+prueba@example.test');
+		expect(await page.evaluate(() => (window as unknown as { __sinRecarga?: boolean }).__sinRecarga)).toBe(true);
 		await health.assertAndAttach(info, 'formulario-suscripcion-salud');
 	});
 
